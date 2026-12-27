@@ -6,7 +6,7 @@
 
 **The mother of all balance testing and fleet design tools.**
 
-If you stumbled onto this, you're one of the chosen ones. I'm not sharing this mod anywhere. It'll be our little secret. I always wanted to have a little secret.
+If you stumbled onto this, you're one of the chosen ones. I'm not sharing this mod anywhere. It'll be our little secret. I always wanted to have a little secret. There's only one rule, you can't talk about this, but you can allude to the penguin. That's how i'll now you know.
 
 Ever spent half an hour refitting a fleet, won a fight and wondered whether the enemy admiral was just having a particularly bad day?
 
