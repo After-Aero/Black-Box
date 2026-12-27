@@ -18,7 +18,6 @@ Fleet Trials lets you pit your campaign fleet against *any* bounty or a vanilla 
 
 You can now measure missile saturation, count individual micromissiles and see how many were airborne at any given time.
 EMP weapons also get some much-needed attention. You can see how much EMP went through shields, which weapons and engines were disabled, and what was responsible for disabling them. And then there's performance against fighters on top of the usual PD metrics.
-
 The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-fleet-trials-adds-to-dcr).
 
 Fleet trials lets you do *A LOT* of things. Keep reading bozoids.
