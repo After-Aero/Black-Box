@@ -6,7 +6,7 @@
 
 **THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS, by your boy A/A**
 
-If you're reading this, or you stumbled onto this, you're one of the chosen ones. I'm keeping this one private. It'll be our little secret. I always wanted to have a little secret.
+If you stumbled onto this, you're one of the chosen ones. I'm keeping this one private. It'll be our little secret. I always wanted to have a little secret.
 
 Ever spent half an hour refitting a fleet, won a fight and wondered whether the enemy admiral was just having a particularly bad day?
 
