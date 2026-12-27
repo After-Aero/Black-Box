@@ -4,7 +4,7 @@
 
 # Fleet Trials
 
-**THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS, by your boy A/A**
+**The mother of all balance testing and fleet design tools.**
 
 If you stumbled onto this, you're one of the chosen ones. I'm keeping this one private. It'll be our little secret. I always wanted to have a little secret.
 
