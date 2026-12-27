@@ -5,7 +5,7 @@
   "version":"0.3.0",
   "gameVersion":"0.98.5a-RC10",
   "utility":true,
-  "description":"Shift + F9 on the campaign map to copy a MagicBounty or preset to your fleet, export ships and officers, or run repeated Admiral AI battles between two fleets. Shift + F8 toggles the admiral for campaign battles. Includes ship and fighter damage, micromissile counts and EMP breakdowns for DCR.",
+  "description":"THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS. Pick a bounty or a vanilla fleet, let the AI fight it out up to 500 times and see who did the work. Copy a fleet, refit it and export the ships and officers. Shift + F9 opens Fleet Trials on the campaign map. Shift + F8 hands ordinary battles to the AI. Requires MagicLib, Detailed Combat Results, PatchLib and LazyLib.",
   "jars":["jars/fleet-trials.jar"],
   "modPlugin":"fleettrials.Trials",
   "dependencies":[
