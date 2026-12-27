@@ -10,6 +10,12 @@ Make him do it again. Fifty times, hundred times, a MORBILLION TIMES.
 
 Fleet Trials lets you pit your campaign fleet against a bounty or a vanilla fleet and leave both sides to Starsector's Admiral AI. It saves a combat report after each fight. Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let these bozos copy their variants like medieval scribes at candle light. Pathethic. Only goated modders allowed here.
 
+**Fleet Trials also expands Detailed Combat Results (DCR), even in ordinary campaign battles.** In one of our tests, a Manticore's Assault Chaingun did 949 armor damage and 2,177 hull damage to enemy fighters. How many fighter kills did it get?
+
+Zero.
+
+The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-fleet-trials-adds-to-dcr).
+
 Fleet trials lets you do A LOT of things. Keep reading bozoids.
 
 ## What you need
@@ -65,7 +71,17 @@ You'll find a single `.data` file in `saves/common/FleetTrials/Exports/`. That's
 
 With a boss flagship selected, the ZIP also includes `Handcrafted/` with the Diable fleet definition, shared variants and MagicBounty files. Read `For the coder.txt` before using them. You'll still need to write the contract and choose a location.
 
-## Who actually did the work?
+## What Fleet Trials adds to DCR
+
+**In game**, the combat summary separates damage to ships from damage to fighters for both fleets. The weapon table puts **Ship dmg** and **Fighter dmg** alongside the kill counts. Both damage columns include shields, armor and hull.
+
+**In the exported TSV**, look in `saves/common/DetailedCombatResults/` for the individual fight.
+
+- **Damage** — Filter **Target Ship** to **Fighters**. Each row gives one ship's damage with one weapon against all enemy fighters combined, with separate columns for shields, armor and hull. Fighter-sized drones count too.
+- **EMP damage by target** — See which weapon hit which ship, how much EMP got through and which hits disabled weapons or engines. **Through shield** marks a piercing arc. **Exposed** can still mean a hit on armor. Disables from EMP alone and hits that also dealt physical damage have separate columns.
+- **Micromissile launches** — For Diable micromissiles, check how many went up, how many were in flight on average and how many were airborne at once at the busiest point. Use the **Fleet** rows for totals. The ship and hull rows break down those same launches. Thrush splits have their own entries.
+
+## Comparing a whole batch
 
 Open `saves/common/FleetTrials/` and find your batch by timestamp. Start with `summary.tsv.data`. These are tab-separated text files. If your spreadsheet asks for a delimiter, pick **Tab**.
 
@@ -78,9 +94,7 @@ Open `saves/common/FleetTrials/` and find your batch by timestamp. Start with `s
 | `1_ships` | How long each ship was on the field, what it did and whether it came home. |
 | `weapons` | Damage and interceptions by side, ship class and weapon across the batch. |
 
-You'll find the individual combat reports in `saves/common/DetailedCombatResults/`.
-
-A destroyer that spent half the fight in reserve had half the time to shoot. Check **Deployed seconds** before condemning the poor thing. For anti-fighter work, **Fighter hull** tells you how much damage landed, whoever got the kill. For Diable micromissiles, **Mean airborne** tells you how many were in flight on average. Thrush splits count separately.
+A destroyer that spent half the fight in reserve had half the time to shoot. Check **Deployed seconds** before condemning the poor thing. The batch files count only hull damage under **Fighter hull**. For the full picture, check the shield and armor columns in the individual DCR export.
 
 ## Watch an ordinary battle
 
