@@ -10,11 +10,13 @@ Make him do it again. Fifty times, hundred times, a MORBILLION TIMES.
 
 Fleet Trials lets you pit your campaign fleet against a bounty or a vanilla fleet and leave both sides to Starsector's Admiral AI. It saves a combat report after each fight. Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let these bozos copy their variants like medieval scribes at candle light. Pathethic. Only goated modders allowed here.
 
-**Fleet Trials also expands Detailed Combat Results (DCR), even in ordinary campaign battles.** In one of our tests, a Manticore's Assault Chaingun did 949 armor damage and 2,177 hull damage to enemy fighters. How many fighter kills did it get?
-
-Zero.
+**Fleet Trials also expands Detailed Combat Results (DCR), even in ordinary campaign battles.** 
+You can now measure missile saturation, count individual micromissiles and see how many were airborne at any given time. This was originally developed for balancing The Only Mod That Matters.
+EMP weapons also get some much-needed attention. You can see how much EMP went through shields, which weapons and engines were disabled, and what was responsible for disabling them. And then there's fighter damage.
+In one of our tests, a Manticore's Assault Chaingun did 949 armor damage and 2,177 hull damage to enemy fighters. Yet the weapon had 0 fighter kills.
 
 The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-fleet-trials-adds-to-dcr).
+
 
 Fleet trials lets you do A LOT of things. Keep reading bozoids.
 
