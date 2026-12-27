@@ -12,7 +12,7 @@ Ever spent half an hour refitting a fleet, won a fight and wondered whether the 
 
 Make him do it again. Fifty times, hundred times, a MORBILLION TIMES.
 
-Fleet Trials lets you pit your campaign fleet against a bounty or a vanilla fleet and leave both sides to Starsector's Admiral AI. It saves a combat report after each fight. Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let these bozos copy their variants like medieval scribes at candle light. Pathethic :)
+Fleet Trials lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic* list and leave both sides to Starsector's Admiral AI. It saves a combat report after each fight. Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let these bozos copy their variants like medieval scribes at candle light. Pathethic :)
 
 **Fleet Trials also expands Detailed Combat Results (DCR), even in ordinary campaign battles.** 
 
