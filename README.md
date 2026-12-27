@@ -24,9 +24,11 @@ Fleet trials lets you do *A LOT* of things. Keep reading bozoids.
 
 ## What you need
 
-Fleet Trials 0.3.0 runs on **Starsector 0.98.5a RC10**. Put the Fleet Trials folder in `mods` and enable it in the launcher along with **MagicLib 1.6.4**, **Detailed Combat Results 6.0.2**, **PatchLib 1.1.2** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib. The compiled mod is included.
+Fleet Trials 0.3.1 runs on **Starsector 0.98.5a RC10**. Put the Fleet Trials folder in `mods` and enable it in the launcher along with **MagicLib 1.6.4**, **Detailed Combat Results 6.0.2**, **PatchLib 1.1.2** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib. The compiled mod is included.
 
 LunaLib is optional. It adds **Deploy All** for ordinary battles under **Fleet Trials** in its settings (you can toggle the admiral AI inside your vanilla playthrough, if needed). If you want to fight a bounty from another mod, you'll need that mod too.
+
+If you play **Diable Avionics**, use the build with the new handcrafted fleets for The Answer and The Last Line. Diable is optional.
 
 ## Pick a fight
 
@@ -73,7 +75,7 @@ Finish your refits, return to the campaign map and choose **Shift + F9 → Expor
 
 You'll find a single `.data` file in `saves/common/FleetTrials/Exports/`. That's all the fleet author needs. To get the individual files, open [Unpack Fleet.html](Unpack%20Fleet.html) from the mod folder, drop the file onto the page and click **Download ZIP**. It works offline.
 
-With a boss flagship selected, the ZIP also includes `Handcrafted/` with the Diable fleet definition, shared variants and MagicBounty files. Read `For the coder.txt` before using them. You'll still need to write the contract and choose a location.
+With a boss flagship selected, the ZIP also includes `Handcrafted/` with the Diable fleet definition, shared variants and MagicBounty files. The `ships` list pairs each escort with its captain. If you change the number of ships after export, update `fleet_preset_ships` in the bounty file too. Leave the flagship out of that count. Read `For the coder.txt` before using the files. You'll still need to write the contract and choose a location.
 
 ## What Fleet Trials adds to DCR
 

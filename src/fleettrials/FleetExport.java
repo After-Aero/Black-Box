@@ -98,7 +98,6 @@ final class FleetExport {
         final Map<Map<String,Object>,String> shared=new HashMap<>();
         final List<Map<String,Object>> roster=new ArrayList<>(), escorts=new ArrayList<>();
         final Map<Integer,String> shipNames=new HashMap<>();
-        final Map<String,List<Object>> seats=new LinkedHashMap<>();
         Map<String,Object> originalFlagship, bossFlagship;
 
         Writer(String title,boolean crew,Ship lead) {
@@ -185,8 +184,6 @@ final class FleetExport {
             else if (lead!=null) {
                 staged.put("officer",captain);
                 escorts.add(staged);
-                Object seat=staged.containsKey("ship_name")?Map.of("officer",captain,"ship_name",staged.get("ship_name")):captain;
-                seats.computeIfAbsent(fit,k->new ArrayList<>()).add(seat);
             }
         }
 
@@ -309,7 +306,7 @@ final class FleetExport {
         void handoff() {
             String path="data/config/fleets/"+key+".json";
             files.put("Handcrafted/"+path,Map.of("fleet_name",title,"faction","diableavionics_unknown",
-                    "officers",officers,"commander","admiral","flagship",bossFlagship,"ships",escorts,"assignments",seats));
+                    "officers",officers,"commander","admiral","flagship",bossFlagship,"ships",escorts));
             String trigger="DAFleetPicked_"+key;
             var job=new LinkedHashMap<String,Object>();
             job.put("job_name",title.toUpperCase(Locale.ROOT));
@@ -322,7 +319,7 @@ final class FleetExport {
             job.put("fleet_flagship_autofit",false);
             job.put("fleet_preset_autofit",false);
             var counts=new LinkedHashMap<String,Integer>();
-            seats.forEach((fit,group)->counts.put(fit,group.size()));
+            for (var ship:escorts) counts.merge((String)ship.get("variant"),1,Integer::sum);
             job.put("fleet_preset_ships",counts);
             var admiral=(Map<?,?>)officers.get("admiral");
             admiral.forEach((k,v)->job.put("target_"+("ai_core".equals(k)?"aiCoreId":k),v));
@@ -338,7 +335,7 @@ final class FleetExport {
             lines.add("Merge data into a test copy of Diable. Restart after adding variants.");
             lines.add("Quest    DAFleetBuilder.create(\""+key+"\") reads ships. Place the returned fleet in the quest.");
             lines.add("MagicBounty    Merge bounty-roster.json into the contract. Append rule-row.csv to data/campaign/rules.csv.");
-            lines.add("Supply terms, location, reward and victory condition. Keep escort counts aligned with assignments.");
+            lines.add("Supply terms, location, reward and victory condition. Match fleet_preset_ships to the escorts in ships.");
             lines.add("Source preserves the original roster. Re-export after refitting.");
             lines.addAll(notes);
             if (!dependencies.isEmpty()) {

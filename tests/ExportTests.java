@@ -105,9 +105,14 @@ public final class ExportTests {
         assert officers.getJSONObject("officers").getJSONObject("admiral").getJSONObject("skills").getInt("gunnery_implants")==2;
         var roster=files.getJSONObject("Handcrafted/data/config/fleets/da_signal_lost.json");
         assert roster.getJSONObject("flagship").getString("ship_name").equals("Night's Answer");
-        var seats=roster.getJSONObject("assignments").getJSONArray("da_signal_lost_parent");
-        assert seats.length()==2 && seats.getJSONObject(1).isNull("officer");
-        assert seats.getJSONObject(1).getString("ship_name").equals("Cold Approach (2)");
+        assert !roster.has("assignments");
+        var escorts=roster.getJSONArray("ships");
+        assert escorts.length()==2;
+        assert escorts.getJSONObject(0).getString("variant").equals("da_signal_lost_parent");
+        assert escorts.getJSONObject(1).getString("variant").equals("da_signal_lost_parent");
+        assert escorts.getJSONObject(0).getString("officer").equals("captain_01");
+        assert escorts.getJSONObject(1).has("officer") && escorts.getJSONObject(1).isNull("officer");
+        assert escorts.getJSONObject(1).getString("ship_name").equals("Cold Approach (2)");
         assert files.getJSONObject("Handcrafted/bounty-roster.json").getJSONObject("da_signal_lost")
                 .getJSONObject("fleet_preset_ships").getInt("da_signal_lost_parent")==2;
         assert !files.getJSONObject("Handcrafted/data/variants/da_signal_lost/da_signal_lost_parent.variant").getBoolean("goalVariant");

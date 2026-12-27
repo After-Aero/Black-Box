@@ -30,7 +30,9 @@ final class DiableCrewTests {
         job.target_skills=Map.of();
         var definition=new JSONObject("""
             {"officers":{"gunner":{"level":2,"skills":{"point_defense":2}}},
-              "assignments":{"haze":"gunner","haze_so":null}}
+              "ships":[{"variant":"haze_so","officer":null},
+                       {"variant":"haze","officer":"gunner"},
+                       {"variant":"haze","officer":null}]}
             """);
         boolean[] enabled={false};
         Global.setSettings(stub(SettingsAPI.class,(s,a)->switch(s) {
@@ -50,7 +52,7 @@ final class DiableCrewTests {
         job.existing_target_memkey=null;
         var source=Tests.fleet(true);
         var faction=stub(FactionAPI.class,(s,a)->s.equals("createRandomPerson")?AdversaryTests.pilot():null);
-        for(String variant:List.of("haze","haze_so")) {
+        for(String variant:List.of("haze","haze_so","haze")) {
             var v=stub(ShipVariantAPI.class,(s,a)->s.equals("getHullVariantId")?variant:null);
             source.getFleetData().addFleetMember(Tests.member(v,AdversaryTests.pilot()));
         }
@@ -65,7 +67,8 @@ final class DiableCrewTests {
         Diable.applyCrewRule(id,fleet,job);
         List<FleetMemberAPI> ships=fleet.getFleetData().getMembersListCopy();
         assert ships.get(1).getCaptain().getStats().getSkillLevel("point_defense")==2;
-        assert ships.get(2).getCaptain()==null;
+        assert ships.get(2).getCaptain()==null && ships.get(3).getCaptain()==null;
+        assert ships.get(0)==source.getFlagship();
         System.out.println("Diable crew rule, optional mod, persistent target exclusion and disposable fleet checks passed.");
     }
 }

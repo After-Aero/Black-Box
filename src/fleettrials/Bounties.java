@@ -15,10 +15,8 @@ final class Bounties {
         return SPECIAL.contains(id) && Global.getSettings().getModManager().isModEnabled("diableavionics");
     }
     static boolean crewRule(String id, MagicBountySpec spec) {
-        return spec.existing_target_memkey==null && spec.job_pick_script!=null
-                && spec.job_pick_script.startsWith("DAFleetPicked_")
-                && Global.getSettings().getModManager().isModEnabled("diableavionics")
-                && Diable.hasCrewRule(id,spec.job_pick_script);
+        return spec.existing_target_memkey==null && ("DAFleetPicked_"+id).equals(spec.job_pick_script)
+                && Global.getSettings().getModManager().isModEnabled("diableavionics");
     }
 
     static boolean ordo(String id,MagicBountySpec spec) {
