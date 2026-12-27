@@ -1,24 +1,26 @@
 # Fleet Trials
 
-**THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS**
+**THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS, by your boy A/A**
 
 If you're reading this, you're one of the chosen ones. I'm keeping this one private. It'll be our little secret. I always wanted to have a little secret.
 
 Ever spent half an hour refitting a fleet, won a fight and wondered whether the enemy admiral was just having a particularly bad day?
 
-Make him do it again. Fifty times.
+Make him do it again. Fifty times, hundred times, a MORBILLION TIMES.
 
-Fleet Trials lets you pit your campaign fleet against a bounty or a vanilla fleet and leave both sides to Starsector's Admiral AI. It saves a combat report after each fight. Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included.
+Fleet Trials lets you pit your campaign fleet against a bounty or a vanilla fleet and leave both sides to Starsector's Admiral AI. It saves a combat report after each fight. Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let these bozos copy their variants like medieval scribes at candle light. Pathethic. Only goated modders allowed here.
+
+Fleet trials lets you do A LOT of things. Keep reading bozoids.
 
 ## What you need
 
 Fleet Trials 0.3.0 runs on **Starsector 0.98.5a RC10**. Put the Fleet Trials folder in `mods` and enable it in the launcher along with **MagicLib 1.6.4**, **Detailed Combat Results 6.0.2**, **PatchLib 1.1.2** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib. The compiled mod is included.
 
-LunaLib is optional. It adds **Deploy All** for ordinary battles under **Fleet Trials** in its settings. If you want to fight a bounty from another mod, you'll need that mod too.
+LunaLib is optional. It adds **Deploy All** for ordinary battles under **Fleet Trials** in its settings (you can toggle the admiral AI inside your vanilla playthrough, if needed). If you want to fight a bounty from another mod, you'll need that mod too.
 
 ## Pick a fight
 
-On the campaign map, close any open menus and press **Shift + F9**. On a Mac you may need **Fn** as well.
+On the campaign map, close any open menus and press **Shift + F9**.
 
 1. Pick an opponent. Try **Remnants → Ordo**. If you're feeling particularly confident, there's an option for ten.
 2. Choose how many battles to run, anywhere from 1 to 500. The default is 10 at 2× speed.
