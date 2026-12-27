@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/Pirate-Penguin.png" alt="Fleet Trials pirate penguin" width="320">
+</p>
+
 # Fleet Trials
 
 **THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS, by your boy A/A**
