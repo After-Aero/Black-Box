@@ -17,8 +17,7 @@ Fleet Trials lets you pit your campaign fleet against a bounty or a vanilla flee
 **Fleet Trials also expands Detailed Combat Results (DCR), even in ordinary campaign battles.** 
 
 You can now measure missile saturation, count individual micromissiles and see how many were airborne at any given time.
-EMP weapons also get some much-needed attention. You can see how much EMP went through shields, which weapons and engines were disabled, and what was responsible for disabling them. And then there's fighter damage.
-In one of our tests, a Manticore's Assault Chaingun did 949 armor damage and 2,177 hull damage to enemy fighters. Yet the weapon had 0 fighter kills.
+EMP weapons also get some much-needed attention. You can see how much EMP went through shields, which weapons and engines were disabled, and what was responsible for disabling them. And then there's performance against fighters on top of the usual PD metrics.
 
 The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-fleet-trials-adds-to-dcr).
 
