@@ -1,0 +1,2 @@
+fieldID,fieldName,fieldType,defaultValue,fieldDescription,minValue,maxValue,tab
+afo_deployAll,Deploy All (Shift + F8),Boolean,false,"In observed battles the admiral calls in more ships as DP become available. Fleet Trials uses the setting in the batch menu instead. Normal DP limits still apply.",,,

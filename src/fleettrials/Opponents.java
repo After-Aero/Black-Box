@@ -1,0 +1,114 @@
+package fleettrials;
+
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.combat.BattleCreationContext;
+import java.util.*;
+import static com.fs.starfarer.api.impl.combat.threat.DisposableThreatFleetManager.FabricatorEscortStrength;
+import static com.fs.starfarer.api.impl.campaign.rulecmd.DwellerCMD.DwellerStrength;
+
+/** Separate stable trial IDs from localized names and MagicBounty job IDs. */
+final class Opponents {
+    enum Category {
+        BOUNTIES("MagicBounties"), THREAT("Threat"), DWELLER("Shrouded Dwellers"),
+        REMNANT("Remnants"), DEFENSE("Faction defense fleets"), PATROLS("Faction armadas and patrols");
+        final String label;
+        Category(String label) { this.label=label; }
+    }
+    record Preset(String id, Category category, String label, String description, int groups,
+                  int budget, FabricatorEscortStrength escorts, DwellerStrength strength) {}
+    static final Map<String,Preset> presets=new LinkedHashMap<>();
+    static {
+        threat("solo","Isolated Fabricator",1,FabricatorEscortStrength.NONE);
+        threat("first","First Strike",1,FabricatorEscortStrength.LOW);
+        threat("reinforced","First Strike - Reinforced",1,FabricatorEscortStrength.MEDIUM);
+        threat("second","Second Strike",2,FabricatorEscortStrength.MEDIUM);
+        threat("third","Third Strike",3,FabricatorEscortStrength.MEDIUM);
+        threat("heavy","Third Strike - Heavy escort",2,FabricatorEscortStrength.HIGH);
+        threat("max","Third Strike - Maximum escort",2,FabricatorEscortStrength.MAXIMUM);
+        threat("overwhelming","Third Strike - Overwhelming",3,FabricatorEscortStrength.MAXIMUM);
+        dweller(DwellerStrength.JUVENILE,"Feeble","3-4 Tendrils and one Eye or Maelstrom.");
+        dweller(DwellerStrength.LOW,"Lesser","6-8 Tendrils, one Eye and 1-2 Maelstroms.");
+        dweller(DwellerStrength.MEDIUM,"Greater","9-12 Tendrils, 2-3 Eyes and Maelstroms, one Maw.");
+        dweller(DwellerStrength.HIGH,"Transcendent","11-14 Tendrils, 3-5 Eyes and Maelstroms, one Maw.");
+        dweller(DwellerStrength.EXTREME,"Transcendent","12-15 Tendrils, 3-5 Eyes and Maelstroms, two Maws.");
+        remnant("fragment","Fragment",1,48);
+        remnant("sub","Sub-Ordo",1,96);
+        remnant("ordo","Ordo",1,160);
+        remnant("reinforced","Reinforced Ordo",1,192);
+        remnant("heavy","Heavy Ordo",1,288);
+        remnant("max","Maximum Ordo",1,384);
+        remnant("double","Double Ordo",2,192);
+        remnant("triple","Triple Ordo",3,192);
+        remnant("ten","Decuple Ordo (10 Ordos)",10,192);
+        human("hegemony","Core Worlds Armada","Hegemony / XIV variants and an officer on every ship.",true,1);
+        human("league","All-League Aegis","Persean League / Extra officers and support doctrine.",true,1);
+        human("tritachyon","Capital Assurance Reserve","Tri-Tachyon / High tech and phase ships.",true,1);
+        human("church","Armada of the Ecumene","Luddic Church / Large fleet with carrier support.",true,1);
+        human("hyder","Askonia System Defense Armada","Sindrian Diktat / Oxana Hyder.",true,1);
+        human("caden","Lion's Guard Grand Armada","Sindrian Diktat / Horacio Caden and the Lion's Guard.",true,1);
+        human("pirates","Pirate Armada","Pirates / Large raiding force.",false,1);
+        human("path","Holy Armada","Luddic Path / Close-range pressure.",false,1);
+        human("independent","Elite Mercenary Company","Independents / High-quality ships and extra officers.",false,1);
+        human("knights","Crusading Armada","Knights of Ludd / Church warships with a heavy combat doctrine.",false,1);
+        human("hegemony","Hegemony - Double heavy patrol","Two independent heavy patrol rolls.",false,2);
+        human("tritachyon","Tri-Tachyon - Double heavy patrol","Two independent heavy patrol rolls.",false,2);
+        human("league","Persean League - Double heavy patrol","Two independent heavy patrol rolls.",false,2);
+    }
+    private static void add(Preset p) {
+        if (presets.putIfAbsent(p.id,p)!=null) throw new IllegalArgumentException(p.id);
+    }
+    private static void threat(String key,String label,int n,FabricatorEscortStrength escorts) {
+        String desc=n+" Fabricator"+(n==1?"":"s")+" / Escort strength "+escorts+
+                (key.equals("overwhelming")?" / Custom stress test":"");
+        add(new Preset("threat/"+key,Category.THREAT,label,desc,1,n,escorts,null));
+    }
+    private static void dweller(DwellerStrength str,String label,String desc) {
+        add(new Preset("dweller/"+str.name().toLowerCase(Locale.ROOT),Category.DWELLER,
+                label+" Manifestation"+(str==DwellerStrength.EXTREME?" - Extreme":""),desc,1,0,null,str));
+    }
+    private static void remnant(String key,String label,int n,int fp) {
+        add(new Preset("remnant/"+key,Category.REMNANT,label,
+                (n==1?"":n+" independent fleets x ")+fp+" FP generation budget."+
+                (n==10?" Large reserves. Expect longer battles and large exports.":""),
+                n,fp,null,null));
+    }
+    private static void human(String id,String label,String desc,boolean defense,int n) {
+        add(new Preset((defense?"defense/":"patrol/")+id,defense?Category.DEFENSE:Category.PATROLS,
+                label,desc,n,0,null,null));
+    }
+    static String label(String key) {
+        Preset p=presets.get(key);
+        return p==null?Bounties.label(key):p.label;
+    }
+    static List<String> find(Category category,String query) {
+        if (category==Category.BOUNTIES) return Bounties.find(query);
+        String q=query.strip().toLowerCase(Locale.ROOT);
+        return presets.values().stream().filter(p->p.category==category &&
+                (p.label+" "+p.description+" "+p.id).toLowerCase(Locale.ROOT).contains(q)).map(Preset::id).toList();
+    }
+    static List<CampaignFleetAPI> snapshot(String key) throws Exception {
+        Preset p=presets.get(key);
+        if (p==null) return List.of(Bounties.snapshot(key));
+        return VanillaFleets.generate(p,new Random());
+    }
+    static void configure(String id,BattleCreationContext c) {
+        var preset=presets.get(id);
+        if (preset==null) return;
+        switch (preset.category) {
+            case THREAT -> {
+                c.aiRetreatAllowed=false;
+                c.fightToTheLast=true;
+                c.extraMapHeight=6000f;
+                c.forceObjectivesOnMap=c.objectivesAllowed;
+            }
+            case DWELLER -> {
+                c.aiRetreatAllowed=false;
+                c.fightToTheLast=true;
+                c.objectivesAllowed=false;
+                c.enemyDeployAll=true;
+            }
+            case REMNANT -> c.aiRetreatAllowed=false;
+            default -> {}
+        }
+    }
+}

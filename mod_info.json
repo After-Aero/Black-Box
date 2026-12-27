@@ -1,0 +1,16 @@
+{
+  "id":"aero_fleet_trials",
+  "name":"Fleet Trials",
+  "author":"After/Aero",
+  "version":"0.3.0",
+  "gameVersion":"0.98.5a-RC10",
+  "utility":true,
+  "description":"Shift + F9 on the campaign map to copy a MagicBounty or preset to your fleet, export ships and officers, or run repeated Admiral AI battles between two fleets. Shift + F8 toggles the admiral for campaign battles. Includes ship and fighter damage, micromissile counts and EMP breakdowns for DCR.",
+  "jars":["jars/fleet-trials.jar"],
+  "modPlugin":"fleettrials.Trials",
+  "dependencies":[
+    {"id":"MagicLib","name":"MagicLib","version":"1.6.4"},
+    {"id":"DetailedCombatResults","name":"Detailed Combat Results","version":"6.0.2"},
+    {"id":"patchlib","name":"PatchLib","version":"1.1.2"}
+  ]
+}

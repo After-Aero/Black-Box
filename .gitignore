@@ -1,0 +1,20 @@
+.DS_Store
+._*
+.idea/
+*.iml
+.vscode/
+*.class
+*.log
+/out/
+/build/
+/dist/
+/saves/
+/FleetTrials/
+/Fleet Exports/
+*.tsv
+*.data
+*.zip
+.env
+.env.*
+/jars/*
+!/jars/fleet-trials.jar

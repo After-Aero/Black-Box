@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>Unpack fleet · Fleet Trials</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#e3eff4;background:#0d1822;font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(600px,90%);margin:clamp(36px,11vh,112px) auto}
+header,footer{display:flex;align-items:center;gap:14px;color:#99b9c9;font:13px/1.5 Menlo,monospace;letter-spacing:1.6px}
+header:after{content:"";height:1px;flex:auto;background:#36556b}
+svg{width:42px}
+h1{font-size:clamp(36px,7vw,54px);line-height:1.12;letter-spacing:-.04em;margin:28px 0 14px;font-weight:600}
+p{margin:0 0 18px;color:#b1c8d6}
+code{color:#d5e7ee;overflow-wrap:anywhere;font-size:.95em}
+#drop{position:relative;text-align:center;padding:35px 20px;margin:32px 0 22px;background:#132634;border:1px dashed #59869f;border-radius:6px;cursor:pointer;display:block}
+#drop:hover,#drop.over,#drop:focus-within{border-color:#f6cb83;background:#1a303e}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+a,span{display:inline-block;font-size:16px;font-weight:600;color:#1c2431;background:#ffd18b;border-radius:4px;padding:11px 22px;text-decoration:none}
+a:focus,a:hover{background:#ffe5bd}
+small{display:block;color:#a6c2d0;margin-top:12px}
+h2{font-size:23px;margin:16px 0 4px;overflow-wrap:anywhere}
+#problem{color:#ffb592}
+footer{letter-spacing:0;border-top:1px solid #36556b;margin-top:40px;padding-top:16px}
+</style>
+</head>
+<body><main>
+<header><svg viewBox="0 0 56 40" fill="#ffd18b" aria-hidden="true"><path d="M28 0L38 30L28 25L18 30Z"/><path fill="#94bfd0" d="M10 15L17 39L10 35L3 39ZM46 15L53 39L46 35L39 39Z"/></svg> FLEET TRIALS</header>
+<h1>Unpack fleet</h1>
+<p>Choose an export from <code>saves/common/FleetTrials/Exports/</code> to download its files as a ZIP.</p>
+<label id="drop"><span>Choose fleet export</span><small>or drop a .data file here</small><input type="file" id="file" accept=".data,.json"></label>
+<div aria-live="polite">
+<p id="problem" role="alert"></p>
+<section hidden id="result"><h2 id="fleet"></h2><p id="info"></p><a id="link">Download ZIP</a></section>
+</div>
+<footer>Runs offline. All files stay on this computer.</footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const enc=new TextEncoder();
+const table=Uint32Array.from({length:256},(_,c)=>{
+  for(let i=0;i<8;i++) c=c&1 ? 0xedb88320^(c>>>1) : c>>>1;
+  return c;
+});
+function crc32(data){
+  let sum=0xffffffff;
+  for(const byte of data) sum=(sum>>>8)^table[(sum^byte)&255];
+  return (sum^0xffffffff)>>>0;
+}
+// Uncompressed ZIP entries with UTF-8 filenames.
+function zip(files){
+  const body=[],directory=[];
+  let offset=0,size=0,count=0;
+  const u16=n=>[n&255,n>>>8&255],u32=n=>[...u16(n),...u16(n>>>16)];
+  const now=new Date(),date=(now.getFullYear()-1980)*512+(now.getMonth()+1)*32+now.getDate();
+  const time=now.getHours()*2048+now.getMinutes()*32+(now.getSeconds()>>1);
+  for(const [path,value] of Object.entries(files)){
+    if(!/^(?:Source\/officers\.json|(?:Source\/)?[a-z0-9_]+\.variant|Handcrafted\/(?:For the coder\.txt|bounty-roster\.json|rule-row\.csv|data\/(?:config\/fleets\/[a-z0-9_]+\.json|variants\/[a-z0-9_]+\/[a-z0-9_]+\.variant)))$/.test(path))
+      throw Error('Unexpected filename in this export.');
+    const name=enc.encode(path);
+    if(name.length>4096 || ++count>10000) throw Error('Invalid archive size.');
+    const content=enc.encode(typeof value==='string'?value:JSON.stringify(value,null,4)+'\n');
+    const fields=[...u16(20),...u16(2048),0,0,...u16(time),...u16(date),...u32(crc32(content)),
+        ...u32(content.length),...u32(content.length),...u16(name.length),0,0];
+    const local=Uint8Array.of(...u32(0x04034b50),...fields);
+    const index=Uint8Array.of(...u32(0x02014b50),...u16(20),...fields,0,0,0,0,0,0,0,0,0,0,...u32(offset));
+    body.push(local,name,content);
+    directory.push(index,name);
+    offset+=local.length+name.length+content.length;
+    size+=index.length+name.length;
+  }
+  if(!count) throw Error('No files found.');
+  const end=Uint8Array.of(...u32(0x06054b50),0,0,0,0,...u16(count),...u16(count),...u32(size),...u32(offset),0,0);
+  return new Blob([...body,...directory,end],{type:'application/zip'});
+}
+let address,serial=0;
+async function read(file){
+  if(!file) return;
+  const request=++serial;
+  if(address) URL.revokeObjectURL(address);
+  byId('result').hidden=true;
+  byId('problem').textContent='';
+  try{
+    if(file.size>1100000) throw Error();
+    const data=JSON.parse(await file.text());
+    if(request!==serial)return;
+    if(data.format!=='fleet-trials-1'||!/^da_[a-z0-9_]+$/.test(data.id)||!data.files||!Number.isInteger(data.ships))throw Error();
+    const archive=zip(data.files);
+    const mode=data.files['Handcrafted/bounty-roster.json']?'Fleet + officers':data.files['Source/officers.json']?'Original roster':'Variants only';
+    byId('fleet').textContent=data.name;
+    byId('info').textContent=mode+' · '+data.ships+(data.ships===1?' ship':' ships')+' · '+Object.keys(data.files).length+' files';
+    address=URL.createObjectURL(archive);
+    byId('link').href=address;
+    byId('link').download=data.id+'.zip';
+    byId('result').hidden=false;
+  }catch(e){
+    if(request===serial)byId('problem').textContent='Choose a fleet export made with Shift + F9 → Export current fleet.';
+  }
+}
+byId('file').onchange=e=>read(e.target.files[0]);
+const drop=byId('drop');
+document.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+document.ondragleave=()=>drop.classList.remove('over');
+document.ondrop=e=>{e.preventDefault();drop.classList.remove('over');read(e.dataTransfer.files[0])};
+</script>
+</body></html>
