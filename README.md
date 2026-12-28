@@ -104,7 +104,7 @@ A destroyer that spent half the fight in reserve had half the time to shoot. Che
 
 Press **Shift + F8** on the campaign map to hand future battles to the Admiral AI. Press it again to take command back for the next fight. The AI starts switched off. Each save remembers your choice. These are real campaign battles. Anything you lose stays lost.
 
-Trials always use the AI. Standalone missions do too. The refit simulator is yours.
+The Trials always use the Admiral AI. The refit simulator remains unaffected.
 
 ## License
 
