@@ -6,7 +6,7 @@
 
 **The mother of all balance testing and fleet design tools.**
 
-If you stumbled onto this, you're one of the chosen ones. I was going to keep it our little secret. I always wanted to have a little secret.
+If you stumbled onto this, you're one of the chosen ones. It will be our little secret. I always wanted to have a little secret.
 
 Ever spent half an hour refitting a fleet, won a fight and wondered whether the enemy admiral was just having a particularly bad day?
 
