@@ -6,7 +6,7 @@
 
 **The mother of all balance testing and fleet design tools.**
 
-If you stumbled onto this, you're one of the chosen ones. I was going to keep it our little secret. I always wanted to have a little secret. Then I put it on GitHub.
+If you stumbled onto this, you're one of the chosen ones. I was going to keep it our little secret. I always wanted to have a little secret.
 
 Please only [pass the link along](https://github.com/After-Aero/The-Trials) to those you deem worthy of the penguin.
 
