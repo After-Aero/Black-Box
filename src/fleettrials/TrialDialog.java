@@ -41,7 +41,10 @@ final class TrialDialog implements InteractionDialogPlugin {
         screen("Fleet selection");
         text.addPara("Your side     /     "+playerLabel(),GOLD);
         text.addPara("Choose a fleet to fight or copy.");
-        for(var c:Opponents.Category.values()) options.addOption(c.label,c);
+        for(var c:Opponents.Category.values()) {
+            if (c==Opponents.Category.TANIA && !Tania.enabled()) continue;
+            options.addOption(c.label,c);
+        }
         if (player!=null) options.addOption("Use campaign fleet again","fleet/clear");
         if (PlayerFleetSwap.current()!=null) options.addOption("Restore original fleet and skills","fleet/restore");
         options.addOption(player==null?"Export current fleet":"Export campaign fleet","export/open",GOLD,"Export ships and officers from your campaign.");
@@ -163,7 +166,9 @@ final class TrialDialog implements InteractionDialogPlugin {
         field.setText(query);
         text.addTooltip();
         text.addPara(ids.size()+" matches     /     Page "+(page+1)+" of "+Math.max(1,(ids.size()+PAGE-1)/PAGE));
-        if (ids.isEmpty()) text.addPara(category!=Opponents.Category.BOUNTIES?"Try a different search.":"Clear the search or check that MagicBounties is enabled.");
+        if (ids.isEmpty() && query.isBlank() && category==Opponents.Category.TANIA)
+            text.addPara("No compatible Tania fleets found. Check starsector.log.",GOLD);
+        else if (ids.isEmpty()) text.addPara(category!=Opponents.Category.BOUNTIES?"Try a different search.":"Clear the search or check that MagicBounties is enabled.");
         options.addOption("Search","search");
         for (int i=page*PAGE;i<Math.min(ids.size(),(page+1)*PAGE);i++) {
             var key=ids.get(i);
@@ -277,7 +282,7 @@ final class TrialDialog implements InteractionDialogPlugin {
         options.addOption("Battles     "+count,"count");
         options.addOption("Speed     "+speed+"x","speed");
         options.addOption("Player Deploy All     "+(deploy?"On":"Off"),"deploy");
-        if (category!=Opponents.Category.DWELLER) options.addOption("Objectives     "+(objectives?"Random layout":"Off"),"objectives");
+        if (Opponents.allowsObjectives(id)) options.addOption("Objectives     "+(objectives?"Random layout":"Off"),"objectives");
         if (!stored) options.addOption("Enemy fleet     "+(reroll?"Regenerate each battle":"Fixed for batch"),"reroll");
         options.addOption("Copy this fleet...","fleet/preview",GOLD,"Use this fleet on your side for trials or refit it in campaign.");
         options.addOption("Change opponent","browse");
@@ -299,6 +304,7 @@ final class TrialDialog implements InteractionDialogPlugin {
         try {
             if (data instanceof Opponents.Category c) {
                 category=c;
+                id=null;
                 query="";
                 page=0;
                 browse();
@@ -334,7 +340,7 @@ final class TrialDialog implements InteractionDialogPlugin {
                     options.addOption("Back","back");
                 }
                 case "start" -> {
-                    batch=new Batch(id,count,speed,deploy,reroll,objectives && category!=Opponents.Category.DWELLER,player);
+                    batch=new Batch(id,count,speed,deploy,reroll,objectives && Opponents.allowsObjectives(id),player);
                     TrialSettings.begin(speed);
                     TrialSettings.watch(dialog);
                     next();
@@ -398,7 +404,9 @@ final class TrialDialog implements InteractionDialogPlugin {
             text.addPara("Reports in saves/common/"+batch.report.prefix);
         }
         batch=null;
-        options.addOption("Back to setup","back");
+        if (id!=null && category==Opponents.Category.TANIA && !Tania.encounter(id).available())
+            options.addOption("Change opponent","browse");
+        else options.addOption("Back to setup","back");
         exit("Close");
     }
     public void optionMousedOver(String s,Object d) {}

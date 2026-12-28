@@ -266,7 +266,7 @@ public class Tests {
         });
         var ui=new TrialDialog();
         ui.init(dialog);
-        assert buttons.containsAll(List.of(Opponents.Category.values()));
+        for (var c:Opponents.Category.values()) assert buttons.contains(c)==(c!=Opponents.Category.TANIA);
         ui.optionSelected("",Opponents.Category.REMNANT);
         ui.optionSelected("","next");
         assert buttons.contains("job/remnant/ten");
@@ -342,7 +342,7 @@ public class Tests {
         TrialSettings.begin(10);
         TrialSettings.restore();
         assert settings.equals(before);
-        int[] counts={0,8,5,9,6,7};
+        int[] counts={0,8,5,9,6,7,0};
         for(var c:Opponents.Category.values()) if (c!=Opponents.Category.BOUNTIES) {
             var keys=Opponents.find(c,"");
             assert keys.size()==counts[c.ordinal()];

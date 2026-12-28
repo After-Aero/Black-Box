@@ -8,8 +8,11 @@ patch="$mods/! PatchLib ! -1.1.2/jars"
 dcr="$mods/Detailed Combat Results-6.0.2/jars/StarSectorDetailedCombatResults.jar"
 cp="$mods/../Contents/Resources/Java/*:$mods/MagicLib-1.6.4/jars/*:$dcr:$mods/Diable Avionics Original Flavor/jars/*:$mods/LazyLib-3.0.0/jars/*:$patch/PatchLibAPI.jar:$mods/LunaLib-2.1.0/jars/*"
 compile=(javac --release 17 -proc:none -implicit:none -sourcepath '' -encoding UTF-8)
+# Compile against the builder signatures even if Tania changes or isn't installed.
+# Never put these stand-ins in the mod jar.
+"${compile[@]}" -cp "$cp" -d "$work/tania" tests/tania/*.java
 find src -name '*.java' > "$work/sources"
-"${compile[@]}" -cp "$cp" -d "$work/classes" @"$work/sources"
+"${compile[@]}" -cp "$cp:$work/tania" -d "$work/classes" @"$work/sources"
 jar cf "$work/trials.jar" -C "$work/classes" .
 if [ -d tests ]; then
   if [[ -z "${TEST_JAVA:-}" && -x /usr/libexec/java_home ]]; then
@@ -23,6 +26,18 @@ if [ -d tests ]; then
   cp="$work/tests:$cp"
   "${run[@]}" -cp "$cp" fleettrials.Tests "$@"
   "${run[@]}" -cp "$cp" fleettrials.ExportTests
+  # Missing optional classes and a changed boss are expected in these tests.
+  for kept in 7 6 0; do
+    if [[ "$kept" == 6 ]]; then
+      rm "$work/tania/data/scripts/headache_rulescmd/tania_Spawn_Final_Boss.class"
+    fi
+    if [[ "$kept" == 0 ]]; then tania=""; else tania=":$work/tania"; fi
+    "${run[@]}" -cp "$cp$tania" fleettrials.TaniaTests "$kept" >"$work/tania.log" 2>&1 || {
+      cat "$work/tania.log"
+      exit 1
+    }
+    tail -1 "$work/tania.log"
+  done
   "${run[@]}" -cp "$cp" fleettrials.dcr.MetricTest
   "${run[@]}" -cp "$cp" fleettrials.dcr.EmpRegression
   # The obfuscated RC10 engine uses field names rejected by standard JVM verification. Match its launcher for this test.

@@ -57,6 +57,14 @@ Each fight gets a new map seed. Turn **Objectives** off if you want to see how m
 
 **Speed** sets how many combat steps the game runs per frame. Selecting 30× doesn't mean you'll finish thirty times faster. Check **Effective speed** in the run log. You can switch windows while the batch runs, provided your computer stays awake.
 
+### Navarchy of Tania
+
+With I Spectros I’s **Navarchy of Tania** enabled, pick **Shift + F9 → Navarchy of Tania** to fight or copy seven fleets, including Carina Sentinel, The Montressor Fleet and Redemption. The Trials asks your installed copy of Tania for the ships and officers. You can leave the quests alone.
+
+Redemption uses the Dark Scavenger asteroid field. The original field can count a lost ship as a failed quest in your save.
+
+If a Tania update breaks one of the fleet builders, The Trials hides that encounter until you restart. Check `starsector.log` for the fleet ID.
+
 ## Borrow somebody else's fleet
 
 Pick a fleet and select **Copy this fleet...**. Check the ship count, DP, captains, AI cores and commander in the preview.

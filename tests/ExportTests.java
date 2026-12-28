@@ -68,6 +68,7 @@ public final class ExportTests {
     public static void main(String[] args) throws Exception {
         var saved=new HashMap<String,String>();
         Global.setSettings(stub(SettingsAPI.class,(k,a)->switch(k) {
+            case "getModManager" -> stub(ModManagerAPI.class,(s,x)->null);
             case "writeTextFileToCommon" -> saved.put((String)a[0],(String)a[1]);
             case "fileExistsInCommon" -> saved.containsKey(a[0]);
             default -> null;

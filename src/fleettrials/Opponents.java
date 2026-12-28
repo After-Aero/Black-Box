@@ -10,7 +10,8 @@ import static com.fs.starfarer.api.impl.campaign.rulecmd.DwellerCMD.DwellerStren
 final class Opponents {
     enum Category {
         BOUNTIES("MagicBounties"), THREAT("Threat"), DWELLER("Shrouded Dwellers"),
-        REMNANT("Remnants"), DEFENSE("Faction defense fleets"), PATROLS("Faction armadas and patrols");
+        REMNANT("Remnants"), DEFENSE("Faction defense fleets"), PATROLS("Faction armadas and patrols"),
+        TANIA("Navarchy of Tania");
         final String label;
         Category(String label) { this.label=label; }
     }
@@ -53,6 +54,7 @@ final class Opponents {
         human("hegemony","Hegemony - Double heavy patrol","Two independent heavy patrol rolls.",false,2);
         human("tritachyon","Tri-Tachyon - Double heavy patrol","Two independent heavy patrol rolls.",false,2);
         human("league","Persean League - Double heavy patrol","Two independent heavy patrol rolls.",false,2);
+        for (var entry:Tania.values()) add(entry.preset);
     }
     private static void add(Preset p) {
         if (presets.putIfAbsent(p.id,p)!=null) throw new IllegalArgumentException(p.id);
@@ -84,12 +86,23 @@ final class Opponents {
         if (category==Category.BOUNTIES) return Bounties.find(query);
         String q=query.strip().toLowerCase(Locale.ROOT);
         return presets.values().stream().filter(p->p.category==category &&
+                (category!=Category.TANIA || Tania.encounter(p.id).available()) &&
                 (p.label+" "+p.description+" "+p.id).toLowerCase(Locale.ROOT).contains(q)).map(Preset::id).toList();
     }
     static List<CampaignFleetAPI> snapshot(String key) throws Exception {
         Preset p=presets.get(key);
         if (p==null) return List.of(Bounties.snapshot(key));
+        if (p.category==Category.TANIA) return List.of(Tania.encounter(key).snapshot());
         return VanillaFleets.generate(p,new Random());
+    }
+    static boolean allowsObjectives(String id) {
+        var p=presets.get(id);
+        if (p==null) return true;
+        return switch(p.category) {
+            case TANIA -> Tania.encounter(id).allowsObjectives();
+            case DWELLER -> false;
+            default -> true;
+        };
     }
     static void configure(String id,BattleCreationContext c) {
         var preset=presets.get(id);
@@ -108,6 +121,7 @@ final class Opponents {
                 c.enemyDeployAll=true;
             }
             case REMNANT -> c.aiRetreatAllowed=false;
+            case TANIA -> Tania.encounter(id).configure(c);
             default -> {}
         }
     }
