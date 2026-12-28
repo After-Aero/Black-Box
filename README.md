@@ -118,4 +118,4 @@ The Trials is a mod for modders. It isn't publicly advertised and is only distri
 
 If you’d like to share the files themselves, edit its files or use its code in another project, please get my written permission first. See the [full license](LICENSE).
 
-Please only [pass the link along](https://github.com/After-Aero/The-Trials) to those you deem worthy of the penguin.
+**Please only [pass the link along](https://github.com/After-Aero/The-Trials) to those you deem worthy of the penguin.**
