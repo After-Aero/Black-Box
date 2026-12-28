@@ -79,7 +79,7 @@ The first swap backs up your original fleet and character build. Further swaps k
 
 **MagicBounties** lists the jobs loaded by MagicLib. Search by name, faction or ID. Some jobs need a target that already exists in your save.
 
-It is rare, but some mods assign officers when you accept a bounty. The Trials handles supported setups. Some bounties use custom scripts to modify their fleets when you accept the contract. The Trials supports several of these, including Adversary's and Diable Avionics Original Flavor's. Unsupported scripts are skipped, so some encounters may differ from their campaign counterparts.
+It is rare, but some mods assign officers when you accept a bounty. The Trials handles supported setups. Some bounties use custom scripts to modify their fleets when you accept the contract. The Trials supports several of these, including Diable Avionics Original Flavor's, Adversary's and Tania's. Unsupported scripts are skipped, so some encounters may differ from their campaign counterparts.
 
 ## Export a fleet
 
