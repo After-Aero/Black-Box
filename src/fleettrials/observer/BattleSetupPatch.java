@@ -16,16 +16,7 @@ public final class BattleSetupPatch {
     @After(target = @MethodMatch(methodName = "preCombat", parameterCount = 0))
     public static void attachPlayerAdmiral(AfterContext context) {
         CombatEngine engine = context.getInferredSelf();
-        if (engine.isSimulation() || engine.isUsingDummyFleets()
-                || (!engine.isInCampaign() && engine.getMissionId() == null)) {
-            return;
-        }
-
-        // Decide once. The combat hooks only read this battle's active admiral.
-        var battle = engine.getContext();
-        if (engine.isInCampaign() && !FleetObserver.shouldObserve(Global.getSector(), battle)) {
-            return;
-        }
+        if (engine.isUsingDummyFleets() || !FleetObserver.shouldObserve(engine)) return;
 
         CombatFleetManager playerFleet = engine.getPlayerFleetManager();
         if (playerFleet == null || engine.getEnemyFleetManager() == null
@@ -42,7 +33,7 @@ public final class BattleSetupPatch {
 
         playerFleet.setAdmiralAI(admiral);
         engine.getCustomData().put(FleetObserver.ACTIVE_ADMIRAL, admiral);
-        boolean deployAll = FleetObserver.deployAllFor(battle);
+        boolean deployAll = FleetObserver.deployAllFor(engine.getContext());
         if (deployAll) {
             engine.getCustomData().put(FleetObserver.DEPLOY_ALL_ADMIRAL, admiral);
         }

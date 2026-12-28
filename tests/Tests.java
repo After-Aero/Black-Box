@@ -173,12 +173,12 @@ public class Tests {
         clock.modifyMult("SU_SpeedUpEveryFrame0",6);
         Map<String,Object> data=new HashMap<>();
         var ai=stub(AdmiralAIPlugin.class,(s,x)->null);
-        assert FleetObserver.shouldObserve(Global.getSector(),b.context);
         assert FleetObserver.deployAllFor(b.context)==b.deploy;
         data.put(FleetObserver.ACTIVE_ADMIRAL,ai);
         if (FleetObserver.deployAllFor(b.context)) data.put(FleetObserver.DEPLOY_ALL_ADMIRAL,ai);
         boolean[] end={false};
         var engine=stub(CombatEngineAPI.class,(k,a)->switch(k) {
+            case "isInCampaign" -> true;
             case "getContext" -> b.context;
             case "getCustomData" -> data;
             case "getFleetManager" -> stub(CombatFleetManagerAPI.class,(s,x)->s.equals("getAdmiralAI")?ai:null);
@@ -186,6 +186,7 @@ public class Tests {
             case "endCombat" -> end[0]=true;
             default -> null;
         });
+        assert FleetObserver.shouldObserve(engine);
         var plugin=new TrialCombat();
         plugin.init(engine);
         plugin.advance(1,List.of());
@@ -410,8 +411,19 @@ public class Tests {
         menus();
         var sector=Global.getSector();
         var normal=new BattleCreationContext(original,FleetGoal.ATTACK,enemy,FleetGoal.ATTACK);
+        var campaign=stub(CombatEngineAPI.class,(k,a)->switch(k) {
+            case "isInCampaign" -> true;
+            case "getContext" -> normal;
+            default -> null;
+        });
+        var mission=stub(CombatEngineAPI.class,(k,a)->switch(k) {
+            case "isMission" -> true;
+            case "getMissionId" -> "test_mission";
+            default -> null;
+        });
+        var refit=stub(CombatEngineAPI.class,(k,a)->k.equals("isSimulation"));
         assert !FleetObserver.deployAllFor(normal);
-        assert !FleetObserver.enabled(sector) && !FleetObserver.shouldObserve(sector,normal);
+        assert !FleetObserver.enabled(sector) && !FleetObserver.shouldObserve(campaign);
         var plugin=new Trials();
         plugin.onGameLoad(true);
         plugin.onGameLoad(false);
@@ -434,21 +446,23 @@ public class Tests {
             if (i<2) checkReport(b,i==0);
             else b.exportResult(null,null);
         }
-        assert campaignSettings.isEmpty() && !FleetObserver.shouldObserve(sector,normal);
+        assert campaignSettings.isEmpty() && !FleetObserver.shouldObserve(campaign);
         var toggle=(FleetObserver.Toggle)registered.get(FleetObserver.Toggle.class);
         for(boolean enabled:new boolean[]{true,false}) {
             toggle.processCampaignInputPreCore(List.of(key(Keyboard.KEY_F8)));
-            assert FleetObserver.shouldObserve(sector,normal)==enabled;
+            assert FleetObserver.shouldObserve(campaign)==enabled;
+            assert !FleetObserver.shouldObserve(mission);
+            assert !FleetObserver.shouldObserve(refit);
             var saved=new HashMap<>(campaignSettings);
             var second=new Batch("test",1,2,false,false,true,original,List.of(enemy),"Test");
             Trials.batch=second;
             second.launch(dialog);
             checkController(second,true);
             second.exportResult(null,null);
-            assert campaignSettings.equals(saved) && FleetObserver.shouldObserve(sector,normal)==enabled;
+            assert campaignSettings.equals(saved) && FleetObserver.shouldObserve(campaign)==enabled;
         }
         Trials.batch=null;
-        System.out.println("Observer checks passed. Default off, Shift+F9 when off, saved on/off, trial Deploy All on/off, cancellation.");
+        System.out.println("Observer checks passed. Default off, Shift+F9 when off, saved on/off, manual missions and refit, trial Deploy All on/off, cancellation.");
         assert b.report.score().contains("50.0%");
         String[] player=files.get(b.report.prefix+"summary.tsv").split("\\R")[1].split("\t");
         assert player[7].equals("60.0") && player[12].equals("60.0") && player[13].equals("60.0") && player[14].equals("1"):Arrays.toString(player);

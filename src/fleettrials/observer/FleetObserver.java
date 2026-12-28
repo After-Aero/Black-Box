@@ -5,6 +5,7 @@ import com.fs.starfarer.api.campaign.CampaignUIAPI;
 import com.fs.starfarer.api.campaign.SectorAPI;
 import com.fs.starfarer.api.campaign.listeners.CampaignInputListener;
 import com.fs.starfarer.api.combat.BattleCreationContext;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import java.util.List;
 import org.lwjgl.input.Keyboard;
@@ -23,8 +24,9 @@ public final class FleetObserver {
         return sector != null && Boolean.TRUE.equals(sector.getPersistentData().get(KEY));
     }
 
-    public static boolean shouldObserve(SectorAPI sector, BattleCreationContext battle) {
-        return battle instanceof ObservedBattle || enabled(sector);
+    public static boolean shouldObserve(CombatEngineAPI engine) {
+        if (!engine.isInCampaign() || engine.isSimulation() || engine.isMission()) return false;
+        return engine.getContext() instanceof ObservedBattle || enabled(Global.getSector());
     }
 
     public static boolean deployAllFor(BattleCreationContext battle) {
