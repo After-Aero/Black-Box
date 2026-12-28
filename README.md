@@ -8,9 +8,17 @@
 
 If you stumbled onto this, you're one of the chosen ones. I'm not sharing this mod anywhere. It'll be our little secret. I always wanted to have a little secret. There's only one rule, you can't talk about this, but you can allude to the penguin. That's how i'll now you know.
 
-Ever spent half an hour refitting a fleet for your mod, won a test fight and wondered whether the enemy admiral was just having a bad day?
+Maybe you want to find out how your faction fares against the vanilla roster. Maybe you're trying to balance a particularly nasty boss fleet. Maybe you've spent three days arguing with yourself over whether a destroyer needs another five vents.
 
-Make him do it again. Fifty times, hundred times, a MORBILLION TIMES.
+Maybe you've put together a fleet in your campaign save and you'd like to turn it into a unique encounter for your mod.
+
+Maybe you just want to drown yourself in an absolutely unreasonable amount of combat data.
+
+Good news, bozos. So did I.
+
+The Trials lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic list* and leave both sides to Starsector's Admiral AI.
+
+Once. Fifty times. A MORBILLION TIMES.
 
 The Trials lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic list* and leave both sides to Starsector's Admiral AI. It saves a combat report after each fight. Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let the unwashed masses copy their variants like medieval scribes at candle light. Pathethic :)
 
