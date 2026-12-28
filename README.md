@@ -28,8 +28,6 @@ The Trials 0.3.1 runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mod
 
 LunaLib is optional. It adds **Deploy All** for ordinary battles under **The Trials** in its settings (you can toggle the admiral AI inside your vanilla playthrough, if needed). If you want to fight a bounty from another mod, you'll need that mod too.
 
-If you play **Diable Avionics**, use the build with the new handcrafted fleets for The Answer and The Last Line. Diable is optional.
-
 ## Pick a fight
 
 On the campaign map, close any open menus and press **Shift + F9**.
@@ -64,11 +62,11 @@ The first swap backs up your original fleet and character build. Further swaps k
 
 **MagicBounties** lists the jobs loaded by MagicLib. Search by name, faction or ID. Some jobs need a target that already exists in your save.
 
-Some mods assign officers when you accept a bounty. The Trials handles supported setups, including Adversary's, before you see the preview. If it asks you to accept a job first, do that on a test save, then copy the fleet while it's still alive and out of combat. Trials skip quest scripts, so check the starting roster if a fight looks suspiciously easy.
+Some mods assign officers when you accept a bounty. The Trials handles supported setups, including Adversary's. Trials skip quest scripts, so check the starting roster if a fight looks suspiciously easy.
 
 ## Export a fleet
 
-Finish your refits, return to the campaign map and choose **Shift + F9 → Export current fleet**. Give the fleet a name. The exporter reads your campaign fleet, even when you've picked a different one for trials. It skips mothballed ships, standalone fighter wings and the command shuttle.
+Finish your refits, return to the campaign map and choose **Shift + F9 → Export current fleet**. Give the fleet a name. The exporter reads your campaign fleet, even when you've picked a different one for trials. It skips mothballed ships.
 
 - **Variants only** gives you a separate `.variant` file for each active ship and each of its modules.
 - **Fleet + officers** adds `Source/officers.json` with each captain's assignment and skills. You're the admiral even if you're sitting in a shuttle. Pick a ship without a captain as the flagship for the boss fleet, or choose **Original roster only** to keep the assignments as they are.
