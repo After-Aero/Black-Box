@@ -46,6 +46,6 @@ public final class BattleSetupPatch {
         if (deployAll) {
             engine.getCustomData().put(FleetObserver.DEPLOY_ALL_ADMIRAL, admiral);
         }
-        Global.getLogger(BattleSetupPatch.class).info("Fleet Trials admiral active for this battle, Deploy All = " + deployAll);
+        Global.getLogger(BattleSetupPatch.class).info("The Trials admiral active for this battle, Deploy All = " + deployAll);
     }
 }

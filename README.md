@@ -1,8 +1,8 @@
 <p align="center">
-  <img src=".github/Fleet-Trials-Logo.png" alt="Fleet Trials logo, a penguin wearing a headset and carrying tools" width="320">
+  <img src=".github/Fleet-Trials-Logo.png" alt="The Trials logo, a penguin wearing a headset and carrying tools" width="320">
 </p>
 
-# Fleet Trials
+# The Trials
 
 **The mother of all balance testing and fleet design tools.**
 
@@ -12,21 +12,21 @@ Ever spent half an hour refitting a fleet, won a fight and wondered whether the 
 
 Make him do it again. Fifty times, hundred times, a MORBILLION TIMES.
 
-Fleet Trials lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic list* and leave both sides to Starsector's Admiral AI. It saves a combat report after each fight. Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let these bozos copy their variants like medieval scribes at candle light. Pathethic :)
+The Trials lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic list* and leave both sides to Starsector's Admiral AI. It saves a combat report after each fight. Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let these bozos copy their variants like medieval scribes at candle light. Pathethic :)
 
-**Fleet Trials also expands Detailed Combat Results (DCR), even in ordinary campaign battles.** 
+**The Trials also expands Detailed Combat Results (DCR), even in ordinary campaign battles.**
 
 You can now measure missile saturation, count individual micromissiles and see how many were airborne at any given time.
 EMP weapons also get some much-needed attention. You can see how much EMP went through shields, which weapons and engines were disabled, and what was responsible for disabling them. And then there's performance against fighters on top of the usual PD metrics.
-The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-fleet-trials-adds-to-dcr).
+The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-the-trials-adds-to-dcr).
 
-Fleet trials lets you do *A LOT* of things. Keep reading bozoids.
+The Trials lets you do *A LOT* of things. Keep reading bozoids.
 
 ## What you need
 
-Fleet Trials 0.3.1 runs on **Starsector 0.98.5a RC10**. Put the Fleet Trials folder in `mods` and enable it in the launcher along with **MagicLib 1.6.4**, **Detailed Combat Results 6.0.2**, **PatchLib 1.1.2** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib. The compiled mod is included.
+The Trials 0.3.1 runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib 1.6.4**, **Detailed Combat Results 6.0.2**, **PatchLib 1.1.2** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib. The compiled mod is included.
 
-LunaLib is optional. It adds **Deploy All** for ordinary battles under **Fleet Trials** in its settings (you can toggle the admiral AI inside your vanilla playthrough, if needed). If you want to fight a bounty from another mod, you'll need that mod too.
+LunaLib is optional. It adds **Deploy All** for ordinary battles under **The Trials** in its settings (you can toggle the admiral AI inside your vanilla playthrough, if needed). If you want to fight a bounty from another mod, you'll need that mod too.
 
 If you play **Diable Avionics**, use the build with the new handcrafted fleets for The Answer and The Last Line. Diable is optional.
 
@@ -58,13 +58,13 @@ Pick a fleet and select **Copy this fleet...**. Check the ship count, DP, captai
 
 **Replace my campaign fleet...** lets you refit and export the ships. **Use a test save.** Confirming **Replace my fleet and skills** changes your ships, officers, level, XP and skills. You take the lead admiral's build. If the fleet has no admiral, your skills are cleared. An AI core keeps its ship, so you may find yourself in a command shuttle.
 
-The first swap backs up your original fleet and character build. Further swaps keep that first backup. **Shift + F9 → Restore original fleet and skills** discards the test fleet, including any new ships and refits. Export anything you want to keep first. Restoring leaves purchases, story points and campaign progress alone. Restore before disabling Fleet Trials.
+The first swap backs up your original fleet and character build. Further swaps keep that first backup. **Shift + F9 → Restore original fleet and skills** discards the test fleet, including any new ships and refits. Export anything you want to keep first. Restoring leaves purchases, story points and campaign progress alone. Restore before disabling The Trials.
 
 ### A word about bounties
 
 **MagicBounties** lists the jobs loaded by MagicLib. Search by name, faction or ID. Some jobs need a target that already exists in your save.
 
-Some mods assign officers when you accept a bounty. Fleet Trials handles supported setups, including Adversary's, before you see the preview. If it asks you to accept a job first, do that on a test save, then copy the fleet while it's still alive and out of combat. Trials skip quest scripts, so check the starting roster if a fight looks suspiciously easy.
+Some mods assign officers when you accept a bounty. The Trials handles supported setups, including Adversary's, before you see the preview. If it asks you to accept a job first, do that on a test save, then copy the fleet while it's still alive and out of combat. Trials skip quest scripts, so check the starting roster if a fight looks suspiciously easy.
 
 ## Export a fleet
 
@@ -77,7 +77,7 @@ You'll find a single `.data` file in `saves/common/FleetTrials/Exports/`. That's
 
 With a boss flagship selected, the ZIP also includes `Handcrafted/` with the Diable fleet definition, shared variants and MagicBounty files. The `ships` list pairs each escort with its captain. If you change the number of ships after export, update `fleet_preset_ships` in the bounty file too. Leave the flagship out of that count. Read `For the coder.txt` before using the files. You'll still need to write the contract and choose a location.
 
-## What Fleet Trials adds to DCR
+## What The Trials adds to DCR
 
 **In game**, the combat summary separates damage to ships from damage to fighters for both fleets. The weapon table puts **Ship dmg** and **Fighter dmg** alongside the kill counts. Both damage columns include shields, armor and hull.
 

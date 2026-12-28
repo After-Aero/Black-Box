@@ -21,7 +21,7 @@ record FleetChoice(String id,String label,List<CampaignFleetAPI> fleets,String s
                 if (active==null || active.getStage()!=ActiveBounty.Stage.Accepted || active.getFleet()==null
                         || !active.getFleet().isAlive() || active.getFleet().getBattle()!=null)
                     throw new IllegalStateException("This job uses "+spec.job_pick_script+
-                            ". Accept it first in a test save so Fleet Trials can read the assigned officers.");
+                            ". Accept it first in a test save so The Trials can read the assigned officers.");
                 return new FleetChoice(id,label,List.of(Fleets.copy(active.getFleet(),1)),"Using the accepted bounty's current ships and captains.");
             }
         }

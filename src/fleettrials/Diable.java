@@ -28,7 +28,7 @@ final class Diable {
                 return DiableGulfBountyFleetFactory.createFleet();
             case "diable_virtuous":
                 //keep the patrol out of the campaign
-                var system = new StarSystem("Fleet Trials");
+                var system = new StarSystem("The Trials");
                 var anchor=system.createToken(0,0);
                 var captain=MagicCampaign.createCaptainBuilder("diableavionics")
                         .setFirstName("Subject").setLastName("71").setPortraitId("da_subject71")

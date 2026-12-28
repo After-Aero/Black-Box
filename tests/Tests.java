@@ -479,6 +479,6 @@ public class Tests {
             assert stats[0].pierce>=1350 && stats[0].weapons>=11;
             System.out.println("Live DCR input verified. Launches 7058 / 7394, through shield EMP "+stats[0].pierce);
         }
-        System.out.println("Fleet Trials checks passed. Two rounds, interruption, speed, deployment, independent copies, DCR reports.");
+        System.out.println("The Trials checks passed. Two rounds, interruption, speed, deployment, independent copies, DCR reports.");
     }
 }

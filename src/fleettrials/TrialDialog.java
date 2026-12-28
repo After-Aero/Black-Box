@@ -51,7 +51,7 @@ final class TrialDialog implements InteractionDialogPlugin {
         field=null;
         options.clearOptions();
         text.clear();
-        text.addPara("FLEET TRIALS     /     "+title,GOLD);
+        text.addPara("THE TRIALS     /     "+title,GOLD);
     }
     private void exit(String title) {
         options.addOption(title,"exit");
@@ -141,7 +141,7 @@ final class TrialDialog implements InteractionDialogPlugin {
             }
             text.addPara("Send this file to the fleet author.",GOLD);
             text.addPara(path);
-            text.addPara("To get a ZIP, open Unpack Fleet.html in the Fleet Trials mod folder and drop the file onto it.");
+            text.addPara("To get a ZIP, open Unpack Fleet.html in the mod folder and drop the file onto it.");
             options.addOption("Export again","export/back");
             options.addOption("Main menu","categories");
             exit("Close");
@@ -384,7 +384,7 @@ final class TrialDialog implements InteractionDialogPlugin {
         if (System.nanoTime()-countdown>=0) try { next(); } catch (Exception | LinkageError e) { failed(e); }
     }
     private void failed(Throwable error) {
-        Global.getLogger(Trials.class).error("Fleet Trials stopped",error);
+        Global.getLogger(Trials.class).error("The Trials stopped",error);
         finish("Stopped");
         text.addPara(error.getClass().getSimpleName()+" - "+Objects.toString(error.getMessage(),"See starsector.log"),GOLD);
     }

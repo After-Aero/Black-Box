@@ -92,7 +92,7 @@ public final class TrialCombat extends BaseEveryFrameCombatPlugin {
             }
             sample=0;
         } catch (RuntimeException e) {
-            Global.getLogger(TrialCombat.class).error("Fleet Trials controller failed",e);
+            Global.getLogger(TrialCombat.class).error("The Trials controller failed",e);
             stop("Combat controller failed");
         }
     }
