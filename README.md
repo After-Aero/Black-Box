@@ -105,3 +105,13 @@ A destroyer that spent half the fight in reserve had half the time to shoot. Che
 Press **Shift + F8** on the campaign map to hand future battles to the Admiral AI. Press it again to take command back for the next fight. The AI starts switched off. Each save remembers your choice. These are real campaign battles. Anything you lose stays lost.
 
 Trials always use the AI. Standalone missions do too. The refit simulator is yours.
+
+## License
+
+Copyright © 2026 After/Aero. All rights reserved.
+
+You may use The Trials for personal, non-commercial purposes. You may freely publish your own fleet designs and test results.
+
+Everything else requires my explicit written permission, except where applicable law or GitHub’s terms provide otherwise. See the [full license](LICENSE).
+
+Finding the penguin was your lucky day. Don’t push it.
