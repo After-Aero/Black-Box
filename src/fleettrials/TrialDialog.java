@@ -260,23 +260,21 @@ final class TrialDialog implements InteractionDialogPlugin {
         text.addPara(id);
         text.addPara("Your side     /     "+playerLabel(),GOLD);
         text.addPara("Both admirals use AI. Battle size follows your settings ("+Global.getSettings().getBattleSize()+").");
-        boolean stored=s!=null && s.existing_target_memkey!=null && !Bounties.authored(id);
+        var method=preset==null?Bounties.reader(id,s):null;
+        boolean stored=method==Bounties.Reader.EXISTING;
         if (preset!=null) {
             text.addPara(preset.description());
             if (preset.strength()!=null) text.addPara("Dwellers deploy together without objectives.");
-        } else if (stored) {
-            reroll=false;
-            text.addPara("This job needs an existing fleet in your save. Its current ships and readiness will be copied.",GOLD);
-        } else if (Bounties.authored(id) || Bounties.crewRule(id,s))
-            text.addPara("Uses current Diable Avionics fleet and officer definitions.");
-        else if (Adversary.supports(id,s.job_pick_script)) {
-            text.addPara("Uses Adversary's custom officers and combat setup. Campaign events are skipped.");
-            if (Global.getSettings().getModManager().isModEnabled("second_in_command"))
+        } else {
+            if (stored) reroll=false;
+            if (method==Bounties.Reader.SCRIPT_SKIPPED)
+                text.addPara("The Trials skips "+s.job_pick_script+". The starting fleet may differ.",GOLD);
+            else if (stored || method==Bounties.Reader.ADVERSARY_OFFICERS) text.addPara(method.description,GOLD);
+            else if (!method.description.isEmpty()) text.addPara(method.description);
+            if ((method==Bounties.Reader.ADVERSARY || method==Bounties.Reader.ADVERSARY_OFFICERS)
+                    && Global.getSettings().getModManager().isModEnabled("second_in_command"))
                 text.addPara("Second-in-Command presets are omitted.",GOLD);
         }
-        else if (Bounties.ordo(id,s)) text.addPara("Uses A Fleet Testing Mod's Ordo setup.");
-        else if (s.job_pick_script!=null && !s.job_pick_script.isBlank())
-            text.addPara("This job has a custom acceptance script. Trials skips quest scripts, so the encounter may differ.",GOLD);
         text.addPara("Each battle starts with fresh copies. DCR exports automatically. Shift + F9 ends the batch.");
         options.addOption("Start "+count+" battle"+(count==1?"":"s"),"start",GOLD,null);
         options.addOption("Battles     "+count,"count");

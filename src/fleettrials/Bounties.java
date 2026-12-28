@@ -8,19 +8,46 @@ import org.magiclib.util.*;
 import java.util.*;
 
 final class Bounties {
-    static final Set<String> SPECIAL = Set.of("diable_signal_lost","diable_gulf","diable_virtuous",
-            "diable_damned_tania","diable_damned_diable");
+    private static final Set<String> DIABLE_FACTORIES=Set.of("diable_signal_lost","diable_gulf","diable_virtuous");
 
-    static boolean authored(String id) {
-        return SPECIAL.contains(id) && Global.getSettings().getModManager().isModEnabled("diableavionics");
-    }
-    static boolean crewRule(String id, MagicBountySpec spec) {
-        return spec.existing_target_memkey==null && ("DAFleetPicked_"+id).equals(spec.job_pick_script)
-                && Global.getSettings().getModManager().isModEnabled("diableavionics");
+    enum Reader {
+        MAGICLIB(""),
+        EXISTING("Uses the current ships and readiness of the fleet in this save."),
+        DIABLE_FACTORY("Uses Diable Avionics' fleet builder."),
+        DIABLE_DAMNED("Uses Rise of the Damned's ships, officers and paint jobs."),
+        DIABLE_CREW("Uses Diable Avionics' officer assignments."),
+        ADVERSARY("Uses Adversary's custom officers and combat setup. Campaign events are skipped."),
+        ADVERSARY_OFFICERS("Adversary officers are assigned by hull. Any extra scripted changes are skipped."),
+        AFTM_ORDO("Uses A Fleet Testing Mod's Ordo setup."),
+        SCRIPT_SKIPPED("");
+
+        final String description;
+        Reader(String description) { this.description=description; }
     }
 
-    static boolean ordo(String id,MagicBountySpec spec) {
-        return id.matches("afleettestingmod_Ordo_[1-4]") && ("AFTMOrdo"+id.charAt(id.length()-1)+"Picked").equals(spec.job_pick_script);
+    private static final Set<String> logged=new HashSet<>();
+
+    static void reset() {
+        logged.clear();
+        PickRules.reset();
+        Adversary.reset();
+    }
+
+    static Reader reader(String id,MagicBountySpec spec) {
+        if (DIABLE_FACTORIES.contains(id) && Global.getSettings().getModManager().isModEnabled("diableavionics"))
+            return Reader.DIABLE_FACTORY;
+        if (spec.existing_target_memkey!=null) return Reader.EXISTING;
+        String trigger=spec.job_pick_script;
+        if (trigger==null || trigger.isBlank()) return Reader.MAGICLIB;
+        if (("DAFleetPicked_"+id).equals(trigger) && PickRules.calls("diableavionics",trigger,"DAConfigureBounty",id))
+            return Reader.DIABLE_CREW;
+        if (PickRules.calls("diableavionics",trigger,"DARiseOfTheDamned",id))
+            return Reader.DIABLE_DAMNED;
+        if (Adversary.supports(id,trigger))
+            return Adversary.officersOnly(id)?Reader.ADVERSARY_OFFICERS:Reader.ADVERSARY;
+        if (id.startsWith("afleettestingmod_Ordo_") && PickRules.calls("afleettestingmod",trigger,"AFTMBountyScript",id))
+            return Reader.AFTM_ORDO;
+        return Reader.SCRIPT_SKIPPED;
     }
 
     static String label(String id) {
@@ -34,6 +61,13 @@ final class Bounties {
         return fleet==null || fleet.isBlank() || job.equals(fleet) ? job : job+" / "+fleet;
     }
     static List<String> find(String query) {
+        MagicBountyLoader.BOUNTIES.forEach((id,spec)->{
+            if (!logged.add(id)) return;
+            var method=reader(id,spec);
+            Global.getLogger(Trials.class).info("The Trials bounty "+id+" -> "+method+
+                    (spec.job_pick_script==null?"":" ("+spec.job_pick_script+")") +
+                    (spec.existing_target_memkey==null?"":" "+spec.existing_target_memkey));
+        });
         var q=query.strip().toLowerCase(Locale.ROOT);
         return MagicBountyLoader.BOUNTIES.keySet().stream().filter(k ->
             (label(k)+" "+k+" "+MagicBountyLoader.BOUNTIES.get(k).fleet_faction).toLowerCase(Locale.ROOT).contains(q))
@@ -71,19 +105,26 @@ final class Bounties {
 
     static CampaignFleetAPI snapshot(String id) throws Exception {
         var spec=Objects.requireNonNull(MagicBountyLoader.BOUNTIES.get(id),"Bounty no longer loaded");
-        boolean existing=!authored(id) && spec.existing_target_memkey!=null;
+        var method=reader(id,spec);
+        boolean existing=method==Reader.EXISTING;
         CampaignFleetAPI source;
         if (existing) {
             source=MagicBountyCoordinator.getExistingTarget(spec.existing_target_memkey);
             if (source==null) throw new IllegalArgumentException("Required fleet is absent in this save ("+spec.existing_target_memkey+")");
         } else {
-            source=authored(id) ? Diable.create(id,spec) : build(spec);
+            source=switch (method) {
+                case DIABLE_FACTORY -> Diable.create(id);
+                case DIABLE_DAMNED -> Diable.damned(id,spec);
+                default -> build(spec);
+            };
             if (source==null) throw new IllegalArgumentException("Fleet factory failed for "+id);
             source.inflateIfNeeded();
-            if (crewRule(id,spec)) Diable.applyCrewRule(id,source,spec);
-            else if (Adversary.supports(id,spec.job_pick_script)) Adversary.apply(id,source);
-            else if (ordo(id,spec)) com.fs.starfarer.api.impl.campaign.procgen.themes.RemnantSeededFleetManager
-                    .initRemnantFleetProperties(null,source,false);
+            switch (method) {
+                case DIABLE_CREW -> Diable.applyCrewRule(id,source,spec);
+                case ADVERSARY, ADVERSARY_OFFICERS -> Adversary.apply(id,source);
+                case AFTM_ORDO -> com.fs.starfarer.api.impl.campaign.procgen.themes.RemnantSeededFleetManager
+                        .initRemnantFleetProperties(null,source,false);
+            }
         }
         var copy=Fleets.copy(source,1);
         copy.addTag(MagicBountyLoader.BOUNTY_FLEET_TAG);

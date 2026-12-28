@@ -40,6 +40,11 @@ final class PlayerFleetSwap {
         return saved==null?null:(String)saved.get("id");
     }
 
+    static boolean usedAdversarySetup() {
+        var saved=backup();
+        return saved!=null && Boolean.TRUE.equals(saved.get(Adversary.APPLIED));
+    }
+
     static Map<String,Float> skills(MutableCharacterStatsAPI stats) {
         var values=new LinkedHashMap<String,Float>();
         for (var skill:stats.getSkillsCopy())
@@ -217,16 +222,16 @@ final class PlayerFleetSwap {
     static void replace(String id,String label,List<CampaignFleetAPI> sources) {
         if (sources.isEmpty()) throw new IllegalArgumentException("Empty selection.");
         var copy=prepare(sources,Global.getSector().getPlayerPerson());
-        change(copy,id,label);
+        change(copy,id,label,sources.get(0).hasTag(Adversary.APPLIED));
     }
 
     static void restore() {
         var saved=backup();
         if (saved==null) throw new IllegalStateException("No original fleet stored.");
-        change(Roster.read(saved),null,null);
+        change(Roster.read(saved),null,null,false);
     }
 
-    private static void change(Roster next,String id,String label) {
+    private static void change(Roster next,String id,String label,boolean adversarySetup) {
         var sector=Global.getSector();
         var me=sector.getPlayerFleet();
         if (me.getBattle()!=null || Trials.batch!=null) throw new IllegalStateException("Finish combat before switching fleets.");
@@ -256,6 +261,7 @@ final class PlayerFleetSwap {
                 }
                 original.put("id",id);
                 original.put("label",label);
+                original.put(Adversary.APPLIED,adversarySetup);
                 original.put("extraCrew",wanted-base);
                 sector.getPersistentData().put(KEY,original);
             }

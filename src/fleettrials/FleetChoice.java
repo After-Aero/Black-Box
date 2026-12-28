@@ -11,10 +11,10 @@ record FleetChoice(String id,String label,List<CampaignFleetAPI> fleets,String s
         String setup="";
         if (!Opponents.presets.containsKey(id)) {
             var spec=MagicBountyLoader.BOUNTIES.get(id);
-            if (Adversary.supports(id,spec.job_pick_script)) setup="Adversary officer assignments and commander changes applied.";
-            else if (Bounties.authored(id) || Bounties.crewRule(id,spec)) setup="Diable encounter setup applied.";
-            else if (Bounties.ordo(id,spec)) setup="A Fleet Testing Mod Ordo.";
-            else if (spec.job_pick_script!=null && !spec.job_pick_script.isBlank()) {
+            var method=Bounties.reader(id,spec);
+            setup=method.description;
+            if (method==Bounties.Reader.SCRIPT_SKIPPED || (method==Bounties.Reader.EXISTING &&
+                    spec.job_pick_script!=null && !spec.job_pick_script.isBlank())) {
                 // Arbitrary acceptance rules can transfer cargo or advance quests. Read their result only.
                 var coordinator=MagicBountyCoordinator.getInstance();
                 var active=coordinator==null?null:coordinator.getActiveBounty(id);

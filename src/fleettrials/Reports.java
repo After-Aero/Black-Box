@@ -29,7 +29,7 @@ final class Reports {
         row(settings,label,b.id,b.count,b.speed,b.deploy,b.reroll,b.objectives,Global.getSettings().getBattleSize(),
                 b.opponent.get(0).hasTag(Adversary.APPLIED),b.selectedPlayer?"Picker":"Campaign",
                 Objects.toString(b.playerId,""),b.playerTemplates.get(0).hasTag(Adversary.APPLIED)
-                        || (!b.selectedPlayer && b.playerId!=null && b.playerId.startsWith("adversary_")));
+                        || (!b.selectedPlayer && b.playerId!=null && PlayerFleetSwap.usedAdversarySetup()));
         long timestamp=System.currentTimeMillis();
         prefix="FleetTrials/"+timestamp+"/";
         try { write("settings",settings); }

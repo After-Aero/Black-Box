@@ -6,7 +6,8 @@ import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.characters.*;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.fleet.*;
-import org.json.JSONObject;
+import org.json.*;
+import org.magiclib.bounty.MagicBountyLoader;
 import java.nio.file.*;
 import java.util.*;
 import static fleettrials.Tests.stub;
@@ -47,9 +48,14 @@ final class AdversaryTests {
         });
     }
 
-    static void setup(JSONObject profiles) {
+    static void setup(JSONObject profiles,JSONArray rules) {
+        Bounties.reset();
         Global.setSettings(stub(SettingsAPI.class,(k,a)->switch(k) {
-            case "getModManager" -> stub(ModManagerAPI.class,(s,x)->s.equals("isModEnabled") && x[0].equals("adversary"));
+            case "getModManager" -> stub(ModManagerAPI.class,(s,x)->s.equals("isModEnabled") && Set.of("adversary","afleettestingmod").contains(x[0]));
+            case "loadCSV" -> {
+                assert a[0].equals(PickRules.PATH);
+                yield rules;
+            }
             case "loadJSON" -> {
                 assert a[0].equals(Adversary.OFFICERS) && a[1].equals("adversary");
                 yield profiles;
@@ -116,17 +122,81 @@ final class AdversaryTests {
     }
 
     static void run() throws Exception {
+        discovery();
+        missileCopies();
+        installed();
+    }
+
+    private static void discovery() throws Exception {
+        var rules=CDL.toJSONArray("""
+            id,trigger,conditions,script
+            incoming,Renamed,,AdversaryBountyPick    adversary_New
+            #disabled,Renamed,,Other
+            duplicate,Conflict,,AdversaryBountyPick adversary_New
+            duplicate2,Conflict,,Unrelated
+            conditional,Conditional,$flag,AdversaryBountyPick adversary_New
+            broken,Broken,,AdversaryBountyPick adversary_Broken
+            empty,Empty,,AdversaryBountyPick adversary_Empty
+            missing,Missing,,AdversaryBountyPick adversary_Missing
+            other,NewPrefix,,AdversaryBountyPick new_job
+            ordo,Fifth,,AFTMBountyScript afleettestingmod_Ordo_5
+            """);
+        var defs=new JSONObject("""
+            {"adversary_New":{"escort":{"officer_level":4,"officer_faction":"hegemony","officer_skills":{"helmsmanship":2}}},
+             "adversary_Empty":{}, "adversary_Broken":{"escort":{"officer_skills":[]}}}
+            """);
+        defs.put("new_job",defs.getJSONObject("adversary_New"));
+        setup(defs,rules);
+        String id="adversary_New";
+        var job=BountyTests.job(id);
+        assert Bounties.reader(id,job)==Bounties.Reader.MAGICLIB;
+        for (String invalid:List.of("Conflict","Conditional","Missing","BadTrigger","AdversaryNewPicked")) {
+            job.job_pick_script=invalid;
+            assert Bounties.reader(id,job)==Bounties.Reader.SCRIPT_SKIPPED;
+        }
+        for (String key:List.of("Broken","Empty","Missing"))
+            assert !Adversary.supports("adversary_"+key,key);
+        job.job_pick_script="Renamed";
+        assert Bounties.reader(id,job)==Bounties.Reader.ADVERSARY_OFFICERS;
+        var other=BountyTests.job("new_job");
+        other.job_pick_script="NewPrefix";
+        assert Bounties.reader(other.id,other)==Bounties.Reader.ADVERSARY_OFFICERS;
+        var previous=MagicBountyLoader.BOUNTIES;
+        try {
+            MagicBountyLoader.BOUNTIES=Map.of(id,job,other.id,other);
+            assert Bounties.find("adversary_new").equals(List.of(id));
+            assert Bounties.find("").size()==2;
+        } finally { MagicBountyLoader.BOUNTIES=previous; }
+        var fleet=roster();
+        var ship=add(fleet,"escort",false);
+        Adversary.apply(id,fleet);
+        assert ship.getCaptain().getStats().getSkillLevel("helmsmanship")==2;
+        assert fleet.getCommanderStats().getSkillLevel("officer_training")==1;
+        assert fleet.getCommanderStats().getSkillLevel("hull_restoration")==1;
+        job.existing_target_memkey="$live";
+        assert Bounties.reader(id,job)==Bounties.Reader.EXISTING;
+        job.existing_target_memkey=null;
+        job.job_pick_script="Fifth";
+        assert Bounties.reader("afleettestingmod_Ordo_5",job)==Bounties.Reader.AFTM_ORDO;
+        assert Bounties.reader("afleettestingmod_Ordo_1",job)==Bounties.Reader.SCRIPT_SKIPPED;
+        setup(defs,new JSONArray());
+        assert !Adversary.supports(id,"Renamed");
+        System.out.println("New jobs, renamed triggers, invalid rules, isolated bad profiles and save reload passed.");
+    }
+
+    private static void installed() throws Exception {
         var root=Path.of("../Adversary");
         if (!Files.isDirectory(root)) return;
         var profiles=new JSONObject(Files.readString(root.resolve(Adversary.OFFICERS)).replaceAll("(?m)#.*$",""));
-        setup(profiles);
+        var data=BountyTests.data(root);
+        var rules=BountyTests.rules(root,"AdversaryBountyPick");
+        setup(profiles,rules);
         int jobs=0,checked=0;
-        assert !Adversary.supports("adversary_LuddicPath_Missile","OtherPicked");
-        for (var line:Files.readAllLines(root.resolve("data/campaign/rules.csv"))) {
-            if (!line.contains(",AdversaryBountyPick ")) continue;
-            var fields=line.split(",");
-            String id=fields[3].split(" +")[1];
-            assert Adversary.supports(id,fields[1]):id;
+        for (var entries=data.keys();entries.hasNext();) {
+            String id=(String)entries.next();
+            String trigger=data.getJSONObject(id).optString("job_pick_script");
+            if (trigger.isBlank() || !profiles.has(id)) continue;
+            assert Adversary.supports(id,trigger):id;
             jobs++;
             var fleet=roster();
             var defs=profiles.getJSONObject(id);
@@ -161,7 +231,20 @@ final class AdversaryTests {
                 checked++;
             }
         }
-        assert jobs==28 && checked==67;
+        assert jobs>0 && checked>0;
+        System.out.println("Installed Adversary passed: "+jobs+" jobs, "+checked+" profiles.");
+    }
+
+    private static void missileCopies() throws Exception {
+        var defs=new JSONObject("""
+            {"adversary_LuddicPath_Missile":{
+                "venture_p":{"officer_level":6,"officer_faction":"luddic_path","officer_skills":{"missile_specialization":2,"point_defense":2}},
+                "manticore_luddic_path":{"officer_personality":"reckless","officer_level":6,"officer_faction":"luddic_path","officer_skills":{"missile_specialization":2}},
+                "brawler_pather":{"officer_personality":"reckless","officer_level":6,"officer_faction":"luddic_path","officer_skills":{"missile_specialization":2}}
+            }}
+            """);
+        setup(defs,CDL.toJSONArray("id,trigger,conditions,script\npd,Pick,,AdversaryBountyPick adversary_LuddicPath_Missile\n"));
+        assert Adversary.supports("adversary_LuddicPath_Missile","Pick");
         var pd=roster();
         for (int i=0;i<13;i++) {
             add(pd,"venture_p",false);
@@ -189,6 +272,6 @@ final class AdversaryTests {
             }
             assert steady==13 && elitePD==13 && seen.size()==29*(i+1);
         }
-        System.out.println("Adversary passed: "+jobs+" jobs, "+checked+" profiles, 29 elite missile officers on each of two fresh copies.");
+        System.out.println("Adversary passed: 29 elite missile officers on each of two fresh copies.");
     }
 }

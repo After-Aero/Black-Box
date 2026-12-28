@@ -20,7 +20,13 @@ final class Diable {
         DAFleetBuilder.configure(fleet, fleet.getCommander(), id, "", spec.target_level, spec.target_skills);
     }
 
-    static CampaignFleetAPI create(String id, MagicBountySpec spec) throws Exception {
+    static CampaignFleetAPI damned(String id, MagicBountySpec spec) throws Exception {
+        var fleet=Bounties.build(spec);
+        DARiseOfTheDamned.configureFleet(new ActiveBounty(id,fleet,fleet,new ArrayList<>(),spec));
+        return fleet;
+    }
+
+    static CampaignFleetAPI create(String id) throws Exception {
         switch (id) {
             case "diable_signal_lost":
                 return DiableavionicsGen.createSignalLostFleet();
@@ -38,12 +44,6 @@ final class Diable {
                 var fleet=LastLineGuardian.spawn(anchor,captain);
                 fleet.getMemoryWithoutUpdate().set(MemFlags.FLEET_FIGHT_TO_THE_LAST,true);
                 return fleet;
-            case "diable_damned_tania":
-            case "diable_damned_diable":
-                var damned=Bounties.build(spec);
-                var job=new ActiveBounty(id,damned,damned,new ArrayList<>(),spec);
-                DARiseOfTheDamned.configureFleet(job);
-                return damned;
             default: throw new IllegalArgumentException(id);
         }
     }

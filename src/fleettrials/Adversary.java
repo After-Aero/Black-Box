@@ -7,7 +7,8 @@ import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Ranks;
 import com.fs.starfarer.api.util.Misc;
 import org.json.JSONObject;
-import java.util.List;
+import org.json.JSONException;
+import java.util.*;
 
 // Combat setup from Tranquility's Adversary 8.0.0 AdversaryBountyPick.
 // Only run on newly built fleets. The campaign rule looks up a live job and can move it.
@@ -17,6 +18,26 @@ final class Adversary {
     static final String EXCEPTIONAL="$exceptionalSleeperPodOfficer";
     private enum Setup { STANDARD, ARMORED, CREWS, REMNANT, HORIZON, ZIGGURAT, STATION, ULTRA }
 
+    private record Officer(String faction,String personality,String core,int level,Map<String,Integer> skills) {
+        static Officer read(JSONObject p) throws JSONException {
+            String faction=p.getString("officer_faction");
+            int level=p.getInt("officer_level");
+            if (faction.isBlank() || level<1) throw new JSONException("Invalid officer level or faction");
+            var values=p.getJSONObject("officer_skills");
+            var skills=new LinkedHashMap<String,Integer>();
+            for (var keys=values.keys();keys.hasNext();) {
+                String skill=(String)keys.next();
+                skills.put(skill,values.getInt(skill));
+            }
+            return new Officer(faction,p.optString("officer_personality","steady"),p.optString("officer_aiCoreId",null),level,skills);
+        }
+    }
+
+    private static Map<String,Map<String,Officer>> officers;
+
+    static void reset() { officers=null; }
+
+    // Only the changes buried in AdversaryBountyPick need a job ID here.
     private static Setup setup(String id) {
         return switch (id) {
             case "adversary_TriTachyon_Wolfpack", "adversary_Pirates_Derelict",
@@ -25,8 +46,6 @@ final class Adversary {
                  "adversary_Persean_Combined_Arms", "adversary_TriTachyon_Wolfpack_Plus",
                  "adversary_LuddicPath_Missile", "adversary_Swarm_Kite", "adversary_Swarm_Omen" -> Setup.STANDARD;
             case "adversary_Hegemony_Armored" -> Setup.ARMORED;
-            case "adversary_Independent_Phase", "adversary_SindrianDiktat_Beam",
-                 "adversary_Derelict_Operations" -> Setup.CREWS;
             case "adversary_Remnant_Plus_Plus" -> Setup.REMNANT;
             case "adversary_Event_Horizon" -> Setup.HORIZON;
             case "adversary_Ziggurat_Plus" -> Setup.ZIGGURAT;
@@ -34,20 +53,48 @@ final class Adversary {
                  "adversary_Station_High_Tech", "adversary_Station_Remnant" -> Setup.STATION;
             case "adversary_Ultra_Omega", "adversary_Ultra_Threat", "adversary_Ultra_Dweller",
                  "adversary_Ultra_Maw", "adversary_Ultra_Fabricator", "adversary_Ultra_Tesseract" -> Setup.ULTRA;
-            default -> null;
+            default -> Setup.CREWS;
         };
     }
 
-    static boolean supports(String id,String script) {
-        return setup(id)!=null && ("Adversary"+id.substring("adversary_".length()).replace("_","")+"Picked").equals(script)
-                && Global.getSettings().getModManager().isModEnabled("adversary");
+    static boolean officersOnly(String id) { return setup(id)==Setup.CREWS; }
+
+    static boolean supports(String id,String trigger) {
+        if (!PickRules.calls("adversary",trigger,"AdversaryBountyPick",id)) return false;
+        if (officers==null) officers=readOfficers();
+        return officers.containsKey(id);
     }
 
-    static void apply(String id,CampaignFleetAPI fleet) throws Exception {
+    private static Map<String,Map<String,Officer>> readOfficers() {
+        var result=new HashMap<String,Map<String,Officer>>();
+        try {
+            var all=Global.getSettings().loadJSON(OFFICERS,"adversary");
+            for (var jobs=all.keys();jobs.hasNext();) {
+                String id=(String)jobs.next();
+                try {
+                    var defs=all.getJSONObject(id);
+                    if (setup(id)==Setup.HORIZON ? defs.length()!=0 : defs.length()==0)
+                        throw new JSONException("Unexpected officer list");
+                    var crew=new HashMap<String,Officer>();
+                    for (var hulls=defs.keys();hulls.hasNext();) {
+                        String hull=(String)hulls.next();
+                        if (hull.isBlank()) throw new JSONException("Missing hull ID");
+                        crew.put(hull,Officer.read(defs.getJSONObject(hull)));
+                    }
+                    result.put(id,crew);
+                } catch (JSONException e) {
+                    Global.getLogger(Trials.class).warn("Skipping Adversary officer setup for "+id+" ("+e.getMessage()+")");
+                }
+            }
+        } catch (Exception e) {
+            Global.getLogger(Trials.class).warn("Could not read Adversary "+OFFICERS,e);
+        }
+        return result;
+    }
+
+    static void apply(String id,CampaignFleetAPI fleet) {
         var mode=setup(id);
-        var profiles=Global.getSettings().loadJSON(OFFICERS,"adversary").optJSONObject(id);
-        if (profiles==null || (profiles.length()==0 && mode!=Setup.HORIZON))
-            throw new IllegalStateException("Missing Adversary officer definitions for "+id);
+        var profiles=Objects.requireNonNull(officers.get(id),"Missing Adversary officer definitions for "+id);
         var command=fleet.getCommanderStats();
         if (mode==Setup.STANDARD) command.setSkillLevel("officer_training",0);
         if (mode==Setup.STANDARD || mode==Setup.ARMORED) command.setSkillLevel("hull_restoration",0);
@@ -63,24 +110,19 @@ final class Adversary {
                     continue;
                 }
                 if (ship.isFlagship()) continue;
-                var profile=profiles.optJSONObject(ship.getHullId());
+                var profile=profiles.get(ship.getHullId());
                 // Tranquility deliberately leaves some hulls unofficered.
                 if (profile==null) {
                     ship.setCaptain(null);
                     continue;
                 }
-                var officer=create(profile.getString("officer_faction"),profile.optString("officer_personality","steady"),
-                        profile.optString("officer_aiCoreId",null));
+                var officer=create(profile.faction,profile.personality,profile.core);
                 var stats=officer.getStats();
                 stats.setSkipRefresh(true);
-                stats.setLevel(profile.getInt("officer_level"));
+                stats.setLevel(profile.level);
                 ship.setCaptain(officer);
-                var skills=profile.getJSONObject("officer_skills");
-                for (var it=skills.keys();it.hasNext();) {
-                    String skill=(String)it.next();
-                    // Zeroes explicitly remove skills supplied by the core plugin.
-                    stats.setSkillLevel(skill,skills.getInt(skill));
-                }
+                // Zeroes explicitly remove skills supplied by the core plugin.
+                profile.skills.forEach((skill,level)->stats.setSkillLevel(skill,level));
                 stats.setSkipRefresh(false);
                 if (mode==Setup.ZIGGURAT || (mode==Setup.ULTRA && stats.getLevel()==7))
                     officer.getMemoryWithoutUpdate().set(EXCEPTIONAL,true);

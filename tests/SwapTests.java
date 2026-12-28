@@ -108,6 +108,7 @@ final class SwapTests {
         try {
             install(true);
             PlayerFleetSwap.replace(id,id,List.of(template));
+            assert PlayerFleetSwap.usedAdversarySetup()==template.hasTag(Adversary.APPLIED);
             assert skills(player.getStats()).equals(skills(template.getCommanderStats())):id;
             var expected=template.getFleetData().getMembersListCopy();
             assert ships.size()==expected.size():id;
@@ -151,6 +152,7 @@ final class SwapTests {
     static void run() {
         var test=new SwapTests();
         var first=AdversaryTests.roster();
+        first.addTag(Adversary.APPLIED);
         AdversaryTests.add(first,"escort",false);
         var second=AdversaryTests.roster();
         second.getCommander().setAICoreId("alpha_core");
@@ -165,8 +167,9 @@ final class SwapTests {
         try { PlayerFleetSwap.replace("second","second",List.of(second)); throw new AssertionError(); }
         catch(IllegalStateException expected){ assert expected.getMessage().contains("simulate"); }
         assert test.ships.equals(after);
-        assert PlayerFleetSwap.currentId().equals("first");
+        assert PlayerFleetSwap.currentId().equals("first") && PlayerFleetSwap.usedAdversarySetup();
         PlayerFleetSwap.replace("second","second",List.of(second,first));
+        assert !PlayerFleetSwap.usedAdversarySetup();
         assert test.ships.size()==4 && PlayerFleetSwap.shuttle(test.ships.get(3));
         assert test.ships.get(3).getCaptain()==test.player;
         assert test.ships.get(0).getCaptain().getAICoreId().equals("alpha_core");

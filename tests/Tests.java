@@ -396,7 +396,7 @@ public class Tests {
         assert Bounties.desiredFP(100,0.5f,180)==140 && Bounties.desiredFP(100,0.5f,50)==100;
         assert Reports.cell("=1\t2").equals("'=1 2");
         var original=fleet(true);
-        AdversaryTests.run();
+        BountyTests.run();
         Global.setFactory(stub(FactoryAPI.class,(k,a)->switch(k) {
             case "createPerson" -> AdversaryTests.pilot();
             case "createFleetMember" -> member((ShipVariantAPI)a[1],null);

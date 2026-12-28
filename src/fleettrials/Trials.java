@@ -21,6 +21,7 @@ public final class Trials extends BaseModPlugin {
     }
 
     @Override public void onGameLoad(boolean newGame) {
+        Bounties.reset();
         TrialSettings.restore();
         batch = null;
         FleetObserver.register();

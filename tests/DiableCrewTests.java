@@ -6,7 +6,7 @@ import com.fs.starfarer.api.characters.*;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import org.json.JSONObject;
-import org.magiclib.bounty.MagicBountySpec;
+import org.json.CDL;
 import java.util.*;
 
 import static fleettrials.Tests.stub;
@@ -14,29 +14,20 @@ import static fleettrials.Tests.stub;
 final class DiableCrewTests {
     static void run() throws Exception {
         String id="da_trial";
-        var ctor=MagicBountySpec.class.getConstructors()[0];
-        Object[] args=new Object[ctor.getParameterCount()];
-        for(int i=0;i<args.length;i++) {
-            var t=ctor.getParameterTypes()[i];
-            if(t==int.class) args[i]=0;
-            if(t==float.class) args[i]=0f;
-            if(t==boolean.class) args[i]=false;
-            if(t==String.class) args[i]="test";
-        }
-        var job=(MagicBountySpec)ctor.newInstance(args);
-        job.id=id;
+        var job=BountyTests.job(id);
         job.job_pick_script="DAFleetPicked_"+id;
-        job.existing_target_memkey=null;
-        job.target_skills=Map.of();
         var definition=new JSONObject("""
             {"officers":{"gunner":{"level":2,"skills":{"point_defense":2}}},
               "ships":[{"variant":"haze_so","officer":null},
                        {"variant":"haze","officer":"gunner"},
                        {"variant":"haze","officer":null}]}
             """);
+        var rules=CDL.toJSONArray("id,trigger,conditions,script\ncrew,DAFleetPicked_da_trial,,DAConfigureBounty da_trial\n");
         boolean[] enabled={false};
+        Bounties.reset();
         Global.setSettings(stub(SettingsAPI.class,(s,a)->switch(s) {
             case "getModManager" -> stub(ModManagerAPI.class,(k,v)->k.equals("isModEnabled") && enabled[0]);
+            case "loadCSV" -> rules;
             case "getSkillSpec" -> stub(SkillSpecAPI.class,(k,v)->null);
             case "loadJSON" -> {
                 assert a[0].equals("data/config/fleets/"+id+".json") && a[1].equals("diableavionics");
@@ -44,11 +35,12 @@ final class DiableCrewTests {
             }
             default -> null;
         }));
-        assert !Bounties.crewRule(id,job);
+        assert Bounties.reader(id,job)==Bounties.Reader.SCRIPT_SKIPPED;
         enabled[0]=true;
-        assert Bounties.crewRule(id,job) && !Bounties.crewRule("different_job",job);
+        assert Bounties.reader(id,job)==Bounties.Reader.DIABLE_CREW;
+        assert Bounties.reader("different_job",job)==Bounties.Reader.SCRIPT_SKIPPED;
         job.existing_target_memkey="$existing";
-        assert !Bounties.crewRule(id,job);
+        assert Bounties.reader(id,job)==Bounties.Reader.EXISTING;
         job.existing_target_memkey=null;
         var source=Tests.fleet(true);
         var faction=stub(FactionAPI.class,(s,a)->s.equals("createRandomPerson")?AdversaryTests.pilot():null);
