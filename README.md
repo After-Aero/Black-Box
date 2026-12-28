@@ -8,7 +8,7 @@
 
 If you stumbled onto this, you're one of the chosen ones. I was going to keep it our little secret. I always wanted to have a little secret. Then I put it on GitHub.
 
-Feel free to [pass the link along](https://github.com/After-Aero/The-Trials). Tell them the penguin sent you.
+Please only [pass the link along](https://github.com/After-Aero/The-Trials) to those you deem worthy of the penguin.
 
 Ever spent half an hour refitting a fleet, won a fight and wondered whether the enemy admiral was just having a particularly bad day?
 
