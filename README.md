@@ -8,7 +8,7 @@
 
 If you stumbled onto this, you're one of the chosen ones. It will be our little secret. I always wanted to have a little secret.
 
-Ever spent half an hour refitting a fleet, won a fight and wondered whether the enemy admiral was just having a particularly bad day?
+Ever spent half an hour refitting a fleet for your mod, won a test fight and wondered whether the enemy admiral was just having a particularly bad day?
 
 Make him do it again. Fifty times, hundred times, a MORBILLION TIMES.
 
