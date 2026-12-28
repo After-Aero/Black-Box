@@ -24,7 +24,7 @@ The Trials lets you do *A LOT* of things. Keep reading bozoids.
 
 ## What you need
 
-The Trials 0.3.1 runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib 1.6.4**, **Detailed Combat Results 6.0.2**, **PatchLib 1.1.2** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib. The compiled mod is included.
+The Trials 0.3.1 runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib**, **Detailed Combat Results**, **PatchLib** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib.
 
 LunaLib is optional. It adds **Deploy All** for ordinary battles under **The Trials** in its settings (you can toggle the admiral AI inside your vanilla playthrough, if needed). If you want to fight a bounty from another mod, you'll need that mod too.
 
