@@ -8,24 +8,25 @@
 
 If you stumbled onto this, you're one of the chosen ones. I'm not sharing this mod anywhere. It'll be our little secret. I always wanted to have a little secret. There's only one rule, you can't talk about this, but you can allude to the penguin. That's how i'll now you know.
 
-Maybe you want to find out how your faction fares against the vanilla roster. Maybe you're trying to balance a particularly nasty boss fleet. Maybe you've spent three days arguing with yourself over whether a destroyer needs another five vents.
-
-Maybe you've put together a fleet in your campaign save and you'd like to turn it into a unique encounter for your mod.
-
+Maybe you want to find out how your faction fares against the vanilla roster.<br>
+Maybe you're trying to balance a particularly nasty boss fleet.<br>
+Maybe you've spent three days arguing with yourself over whether a destroyer needs another five vents.<br>
+Maybe you've put together a fleet in your campaign save and you'd like to turn it into a unique encounter for your mod.<br>
 Maybe you just want to drown yourself in an absolutely unreasonable amount of combat data.
 
-Good news, bozos. So did I.
+**Good news, bozos. So did I.**
 
-The Trials lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic list* and leave both sides to Starsector's Admiral AI.
+The Trials lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic list* and leave both sides to Starsector's Admiral AI.<br>
+Once. Fifty times. **A MORBILLION TIMES.** It saves a combat report after each fight.
 
-Once. Fifty times. A MORBILLION TIMES.
-
-The Trials lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic list* and leave both sides to Starsector's Admiral AI. It saves a combat report after each fight. Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let the unwashed masses copy their variants like medieval scribes at candle light. Pathethic :)
+Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let the unwashed masses copy their variants like medieval scribes at candle light. Pathethic :)
 
 **The Trials also expands Detailed Combat Results (DCR), even in ordinary campaign battles.**
 
 You can now measure missile saturation, count individual micromissiles (this was designed to work on Diable after all) and see how many were airborne at any given time.
+
 EMP weapons also get some much-needed attention. You can see how much EMP went through shields, which weapons and engines were disabled, and what was responsible for disabling them. And then there's performance against fighters on top of the usual PD metrics.
+
 The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-the-trials-adds-to-dcr).
 
 The Trials lets you do *A LOT* of things. Keep reading bozoids.
