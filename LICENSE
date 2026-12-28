@@ -1,29 +1,38 @@
 The Trials
 Copyright © 2026 After/Aero. All rights reserved.
 
+You're welcome to share links to the official GitHub repository, its
+release pages and its downloads. No need to ask.
+
+https://github.com/After-Aero/The-Trials
+
 You may download, install and run The Trials on your own devices for
 personal, non-commercial use. You may make the copies needed for that
 use and change settings through the options the mod provides. This
 permission is personal, non-exclusive and non-transferable.
 
-You may freely use and publish your own fleet designs, test results
-and reports. This permission covers only material you have the right
-to share. It grants no rights to other people's mods, ships or assets.
+Feel free to use and publish your own fleet designs, test results and
+reports. This covers material you have the right to share. Other people's
+mods, ships and assets remain subject to their own terms.
 
-All other uses of The Trials require prior written permission from
-After/Aero. In particular, you may not
+You may create, test and distribute your own non-commercial submods
+for The Trials, including compatibility patches. Other non-commercial
+mods may use The Trials as a required or optional dependency. You may
+call its public interfaces and refer to its IDs in your own code and
+configuration. Keep your files separate and link to the official
+download so players can install The Trials themselves.
 
-  - share, reupload, mirror, sell or redistribute any part of the mod,
-    including in a modpack
-  - copy or reuse its source code, compiled code, artwork or documentation
-    in another project
-  - modify, adapt, port, translate or publish a derivative version
-  - use the mod for commercial purposes or sublicense it to anyone else.
+If you'd like to do anything else with The Trials, please get written
+permission from After/Aero first. This includes sharing the files
+themselves, hosting a mirror, including the mod in a modpack, selling
+or sublicensing it, or using it commercially.
 
-These restrictions continue to apply if development stops or the
-original download becomes unavailable.
+Please also get written permission before editing The Trials' own files,
+even for private use, or making a port, translation or other modified
+version. Reusing its source code, compiled code, artwork or documentation
+in another project also requires written permission.
 
-This license covers only material owned by After/Aero. Third-party
-material remains subject to its own terms. Nothing here limits rights
+These terms still apply if development stops or the download goes offline.
+They cover only material owned by After/Aero. Nothing here limits rights
 you have under applicable law or permissions granted under GitHub's
 Terms of Service for content hosted on GitHub.

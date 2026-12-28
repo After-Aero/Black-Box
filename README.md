@@ -6,7 +6,9 @@
 
 **The mother of all balance testing and fleet design tools.**
 
-If you stumbled onto this, you're one of the chosen ones. I'm not sharing this mod anywhere. It'll be our little secret. I always wanted to have a little secret. There's only one rule, you can't talk about this, but you can allude to the penguin. That's how i'll now you know.
+If you stumbled onto this, you're one of the chosen ones. I was going to keep it our little secret. I always wanted to have a little secret. Then I put it on GitHub.
+
+Feel free to [pass the link along](https://github.com/After-Aero/The-Trials). Tell them the penguin sent you.
 
 Ever spent half an hour refitting a fleet, won a fight and wondered whether the enemy admiral was just having a particularly bad day?
 
@@ -110,8 +112,8 @@ Trials always use the AI. Standalone missions do too. The refit simulator is you
 
 Copyright © 2026 After/Aero. All rights reserved.
 
-You may use The Trials for personal, non-commercial purposes. You may freely publish your own fleet designs and test results.
+The Trials is free for personal, non-commercial use. You can publish your own fleet designs and test results, and share links to this repo, its [releases](https://github.com/After-Aero/The-Trials/releases) and the official downloads.
 
-Everything else requires my explicit written permission, except where applicable law or GitHub’s terms provide otherwise. See the [full license](LICENSE).
+Making a submod or a compatibility patch? Go ahead. You can publish it and list The Trials as a required or optional dependency for your own non-commercial mod. Ship your own files and point players to the [official download](https://github.com/After-Aero/The-Trials/releases/latest).
 
-Finding the penguin was your lucky day. Don’t push it.
+If you’d like to share the files themselves, edit its files or use its code in another project, please get my written permission first. See the [full license](LICENSE).
