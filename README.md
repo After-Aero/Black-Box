@@ -6,11 +6,7 @@
 
 **The mother of all balance testing and fleet design tools.**
 
-The Trials is a mod for modders.
-
 If you stumbled onto this, you're one of the chosen ones. I was going to keep it our little secret. I always wanted to have a little secret.
-
-Please only [pass the link along](https://github.com/After-Aero/The-Trials) to those you deem worthy of the penguin.
 
 Ever spent half an hour refitting a fleet, won a fight and wondered whether the enemy admiral was just having a particularly bad day?
 
@@ -118,8 +114,8 @@ The Trials is free for personal, non-commercial use. You can publish your own fl
 
 Making a submod or a compatibility patch? Go ahead. You can publish it and list The Trials as a required or optional dependency for your own non-commercial mod. Ship your own files and point players to the [official download](https://github.com/After-Aero/The-Trials/releases/latest).
 
-Do keep in mind that The Trials isn't publicly advertised and is only distributed through this repository. Making it a hard dependency for a publicly released mod might be ill-advised. Optional integration is probably the way to go.
-
-Besides, how do you know all your users are worthy of the penguin?
+The Trials is a mod for modders. It isn't publicly advertised and is only distributed through this repository. Making it a hard dependency for a publicly released mod might be ill-advised. Optional integration is probably the way to go.
 
 If you’d like to share the files themselves, edit its files or use its code in another project, please get my written permission first. See the [full license](LICENSE).
+
+Please only [pass the link along](https://github.com/After-Aero/The-Trials) to those you deem worthy of the penguin.
