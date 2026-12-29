@@ -109,7 +109,7 @@ Choose **Shift + F9 → Save or export fleet** and give it a name. All four butt
 - **Variants only** gives you a `.variant` file for each ship and each of its modules.
 - **Save fleet** adds your lineup to **Shift + F9 → Saved fleets** across campaigns.
 - **Fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
-- **Diable export** *< For the author. >*
+- **Diable export** *< For the author/pencil/slave. >*
 
 ### Saved fleets
 
