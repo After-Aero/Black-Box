@@ -27,5 +27,6 @@ public class PatchTest {
         Class.forName("com.fs.starfarer.combat.ai.admiral.void",false,PatchTest.class.getClassLoader());
         EmpRegression.main(new String[]{"patched"});
         fleettrials.TrialIntelTests.run();
+        fleettrials.ObjectiveTests.run();
     }
 }

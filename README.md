@@ -72,7 +72,9 @@ Trial reports stay out of DCR's **Combat** history and **L** statistics. You can
 
 **Fixed for batch** keeps the same enemy ships and captains for every fight in that batch. **Regenerate each battle** rolls the enemy fleet again. A hand-built fleet may come out exactly the same. Your side stays fixed either way.
 
-Each fight gets a new map seed. Turn **Objectives** off if you want to see how much of a difference those capture orders made. Shrouded Dwellers always fight without objectives. **Player Deploy All** tells your admiral to send in reinforcements as deployment points free up. The usual DP limit still applies.
+Under **Objectives**, choose **Random layout**, **Off** or a fixed layout. Hover to preview it. Comparing refits? Pick the same layout for both batches. The capture points stay put while terrain can still vary.
+
+**Player Deploy All** tells your admiral to send in reinforcements as deployment points free up. The usual DP limit still applies.
 
 **Speed** sets how many combat steps the game runs per frame. Selecting 30× doesn't mean you'll finish thirty times faster. Check **Effective speed** in the run log. You can switch windows while the batch runs, provided your computer stays awake.
 

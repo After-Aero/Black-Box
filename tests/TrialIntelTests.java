@@ -60,7 +60,7 @@ public final class TrialIntelTests {
         var ordinary=new IntelCombatReport(faction,campaign);
         assert ordinary.isValid() && !campaignSettings.isEmpty();
         var saved=Map.copyOf(campaignSettings);
-        var batch=new Batch("test",3,2,true,false,true,original,List.of(fleet(true)),"Third Strike");
+        var batch=new Batch("test",3,2,true,false,ObjectiveLayout.RANDOM,original,List.of(fleet(true)),"Third Strike");
         var dialog=stub(InteractionDialogAPI.class,(s,x)->null);
         for (int i=0;i<3;i++) {
             batch.launch(dialog);

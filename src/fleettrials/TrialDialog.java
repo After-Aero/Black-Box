@@ -5,8 +5,10 @@ import fleettrials.FleetExport.Mode;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.EngagementResultAPI;
+import com.fs.starfarer.api.impl.campaign.ids.BattleObjectives;
 import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.TextFieldAPI;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.ui.UIPanelAPI;
 import java.awt.Color;
 import java.util.*;
@@ -24,7 +26,8 @@ final class TrialDialog implements InteractionDialogPlugin {
     private String query="",id;
     private TextFieldAPI field;
     private int page, count=10, speed=2;
-    private boolean deploy=true, reroll, objectives=true;
+    private boolean deploy=true, reroll;
+    private ObjectiveLayout objectives=ObjectiveLayout.RANDOM;
     private Batch batch;
     private FleetExport export;
     private FleetChoice player,preview;
@@ -368,8 +371,10 @@ final class TrialDialog implements InteractionDialogPlugin {
             detail("Objectives",preset.category()==Opponents.Category.DWELLER
                     ?"No capture points. The Dwellers use Deploy All."
                     :"No capture points in this encounter.");
-        } else if (!objectives) {
+        } else if (objectives==ObjectiveLayout.OFF) {
             detail("Objectives","No capture points to fight over.");
+        } else if (objectives.fixed()) {
+            detail("Objectives",objectives.label+". Same four points every fight.");
         } else if (preset!=null && preset.category()==Opponents.Category.THREAT) {
             detail("Objectives","Random layout, even in small Threat battles.");
         } else {
@@ -384,12 +389,47 @@ final class TrialDialog implements InteractionDialogPlugin {
         options.addOption("Battles     "+count,"count");
         options.addOption("Speed     "+speed+"x","speed");
         options.addOption("Player Deploy All     "+(deploy?"On":"Off"),"deploy");
-        if (allowObjectives) options.addOption("Objectives     "+(objectives?"Random layout":"Off"),"objectives");
+        if (allowObjectives) options.addOption("Objectives     "+objectives.label,"objectives");
         if (!stored) options.addOption("Enemy fleet     "+(reroll?"Regenerate each battle":"Fixed for batch"),"reroll");
         options.addOption("Copy this fleet...","fleet/preview",GOLD,"Use this fleet on your side for trials or refit it in campaign.");
         options.addOption("Change opponent","browse");
         escapeOption("Close","exit");
     }
+    private void objectiveMenu() {
+        screen("Objectives");
+        detail("Current",objectives.label);
+        text.addPara("Random uses the encounter's usual rules. Off removes capture points.");
+        text.addPara("Comparing refits? Pick the same layout for both batches. Each fixed layout places two comm relays and two nav buoys or sensor arrays, even in small fights.");
+        text.addPara("Hover over a layout to preview it. Terrain still varies.",GOLD);
+        for (var layout:ObjectiveLayout.values()) {
+            if (layout==objectives) options.addOption(layout.label,layout,GOLD,null);
+            else options.addOption(layout.label,layout);
+            if (layout.fixed()) options.addOptionTooltipAppender(layout,(tip,other)->previewLayout(tip,layout));
+        }
+        escapeOption("Back to setup","back");
+    }
+
+    private static void previewLayout(TooltipMakerAPI tip,ObjectiveLayout layout) {
+        float width=tip.getWidthSoFar();
+        var map=Global.getSettings().createCustom(width,172f,null);
+        map.addComponent(tip.createLabel("Enemy",Color.LIGHT_GRAY)).inTMid(0);
+        map.addComponent(tip.createLabel("Your fleet",Color.LIGHT_GRAY)).inBMid(0);
+        float scale=Math.min(0.017f,(width-76f)/10000f);
+        for (var point:layout.points) {
+            String name=switch (point.type()) {
+                case BattleObjectives.COMM_RELAY -> "Relay";
+                case BattleObjectives.NAV_BUOY -> "Nav buoy";
+                default -> "Sensor";
+            };
+            var label=tip.createLabel(name,point.type().equals(BattleObjectives.COMM_RELAY)?GOLD:new Color(139,212,255));
+            var size=label.getPosition();
+            map.addComponent(label).inTL((width-size.getWidth())/2+point.x()*scale,(172f-size.getHeight())/2-point.y()*scale);
+        }
+        tip.addCustom(map,0);
+        if (layout==ObjectiveLayout.VANILLA_DIAGONAL)
+            tip.addPara("Both comm relays are on your half of the map.",4f);
+    }
+
     private void speeds(boolean higher) {
         screen("Simulation speed");
         detail("Current speed",speed+"x     /     "+units(speed,"combat step")+" per frame");
@@ -406,6 +446,11 @@ final class TrialDialog implements InteractionDialogPlugin {
     }
     public void optionSelected(String label,Object data) {
         try {
+            if (data instanceof ObjectiveLayout layout) {
+                objectives=layout;
+                configure();
+                return;
+            }
             if (data instanceof Opponents.Category c) {
                 category=c;
                 id=null;
@@ -453,7 +498,7 @@ final class TrialDialog implements InteractionDialogPlugin {
                 case "higher" -> speeds(true);
                 case "lower" -> speeds(false);
                 case "deploy" -> { deploy=!deploy; configure(); }
-                case "objectives" -> { objectives=!objectives; configure(); }
+                case "objectives" -> objectiveMenu();
                 case "reroll" -> { reroll=!reroll; configure(); }
                 case "count" -> {
                     screen("Number of battles");
@@ -469,7 +514,7 @@ final class TrialDialog implements InteractionDialogPlugin {
                     options.addOption("Back","back");
                 }
                 case "start" -> {
-                    batch=new Batch(id,count,speed,deploy,reroll,objectives && Opponents.allowsObjectives(id),player);
+                    batch=new Batch(id,count,speed,deploy,reroll,objectives,player);
                     TrialSettings.begin(speed);
                     TrialSettings.watch(dialog);
                     next();

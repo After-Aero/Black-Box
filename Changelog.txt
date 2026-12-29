@@ -2,6 +2,7 @@
 VERSION: Unreleased
 ===============================================================================
 
+* Pick a fixed layout under Objectives to keep the same capture points across fights and batches. Hover to preview all seven layouts, including Vanilla diagonal.
 * Fleets, exports and battle reports now go in saves/common/The Trials/. Your old saved fleets still work.
 * Vanilla fleets come first in Shift + F9. Diable leads the list in MagicBounties. IBB, Tania and Knights of Ludd move to "More opponents..." when the menu fills up.
 * Search "Gulf" in MagicBounties for Gulf Part 2. The First Relay jumps in after 30 seconds. Copying the fleet gives you the escorts.

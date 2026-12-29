@@ -27,11 +27,11 @@ final class Reports {
         row(runs,"Run","Outcome","Combat ID","Seconds","Map seed","Objectives","DCR file","Side","Enemy deploy all");
         append(runs,FLEET+"\tWall seconds\tEffective speed");
         StringBuilder settings=new StringBuilder();
-        row(settings,"Opponent","Opponent ID","Runs","Steps per frame","Player deploy all","Reroll","Objectives","Battle size","Adversary setup","Player source","Player fleet ID","Player Adversary setup");
-        row(settings,b.label,b.id,b.count,b.speed,b.deploy,b.reroll,b.objectives,Global.getSettings().getBattleSize(),
+        row(settings,"Opponent","Opponent ID","Runs","Steps per frame","Player deploy all","Reroll","Objectives","Battle size","Adversary setup","Player source","Player fleet ID","Player Adversary setup","Objective layout");
+        row(settings,b.label,b.id,b.count,b.speed,b.deploy,b.reroll,b.objectives!=ObjectiveLayout.OFF,Global.getSettings().getBattleSize(),
                 b.opponent.get(0).hasTag(Adversary.APPLIED),b.selectedPlayer?"Picker":"Campaign",
                 Objects.toString(b.playerId,""),b.playerTemplates.get(0).hasTag(Adversary.APPLIED)
-                        || (!b.selectedPlayer && b.playerId!=null && PlayerFleetSwap.usedAdversarySetup()));
+                        || (!b.selectedPlayer && b.playerId!=null && PlayerFleetSwap.usedAdversarySetup()),b.objectives.label);
         long timestamp=System.currentTimeMillis();
         prefix=Trials.FOLDER+"/"+timestamp+"/";
         try { write("settings",settings); }

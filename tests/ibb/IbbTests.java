@@ -54,7 +54,7 @@ public class IbbTests {
         var dialog=stub(InteractionDialogAPI.class,(k,a)->null);
         for (boolean reroll:List.of(false,true)) {
             int rolls=SWP_IBBIntel.rolls;
-            var batch=new Batch("ibb/undine",20,2,false,reroll,true,side);
+            var batch=new Batch("ibb/undine",20,2,false,reroll,ObjectiveLayout.RANDOM,side);
             for (int i=0;i<20;i++) {
                 batch.completed=i;
                 batch.launch(dialog);

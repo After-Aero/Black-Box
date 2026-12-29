@@ -59,6 +59,14 @@ public final class TrialCombat extends BaseEveryFrameCombatPlugin {
                     stop("Observer deployment setting mismatch");
                     return;
                 }
+                var points=engine.getObjectives();
+                StringJoiner objectives=new StringJoiner(" | ");
+                for (var o:points) objectives.add(o.getType()+" "+Math.round(o.getLocation().x)+","+Math.round(o.getLocation().y));
+                batch.layout=objectives.toString();
+                if (batch.objectives.fixed() && !batch.objectives.matches(points)) {
+                    stop("The encounter changed the selected objective layout");
+                    return;
+                }
                 batch.attached=true;
                 boolean playerJump=AnswerJump.applies(batch.playerId);
                 boolean enemyJump=AnswerJump.applies(batch.id);
@@ -67,9 +75,6 @@ public final class TrialCombat extends BaseEveryFrameCombatPlugin {
                             AnswerJump.attach(member.getShip(),playerJump,enemyJump));
                     for (var ship:engine.getShips()) AnswerJump.attach(ship,playerJump,enemyJump);
                 }
-                StringJoiner objectives=new StringJoiner(" | ");
-                for (var o:engine.getObjectives()) objectives.add(o.getType()+" "+Math.round(o.getLocation().x)+","+Math.round(o.getLocation().y));
-                batch.layout=objectives.toString();
                 Global.getLogger(TrialCombat.class).info("Observer attached. Player Deploy All = "+batch.deploy+
                         ", enemy Deploy All = "+batch.context.enemyDeployAll);
             }

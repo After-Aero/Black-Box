@@ -15,7 +15,8 @@ import java.util.*;
 final class Batch {
     final String id,label;
     final int count,speed;
-    final boolean deploy,reroll,objectives;
+    final boolean deploy,reroll;
+    final ObjectiveLayout objectives;
     final Reports report;
     final List<CampaignFleetAPI> playerTemplates;
     final String playerId;
@@ -32,17 +33,17 @@ final class Batch {
     String stopped, layout;
     boolean attached;
 
-    Batch(String id,int count,int speed,boolean deploy,boolean reroll,boolean objectives,FleetChoice player) throws Exception {
+    Batch(String id,int count,int speed,boolean deploy,boolean reroll,ObjectiveLayout objectives,FleetChoice player) throws Exception {
         this(id,count,speed,deploy,reroll,objectives,
                 player==null?List.of(Fleets.copy(Global.getSector().getPlayerFleet(),0)):player.fleets(),
                 Opponents.snapshot(id),Opponents.label(id),player==null?PlayerFleetSwap.currentId():player.id(),player!=null);
     }
-    Batch(String id,int count,int speed,boolean deploy,boolean reroll,boolean objectives,
+    Batch(String id,int count,int speed,boolean deploy,boolean reroll,ObjectiveLayout objectives,
           CampaignFleetAPI baseline,List<CampaignFleetAPI> opponent,String label) throws Exception {
         this(id,count,speed,deploy,reroll,objectives,List.of(baseline),opponent,label,null,false);
     }
 
-    Batch(String id,int count,int speed,boolean deploy,boolean reroll,boolean objectives,
+    Batch(String id,int count,int speed,boolean deploy,boolean reroll,ObjectiveLayout objectives,
           List<CampaignFleetAPI> player,List<CampaignFleetAPI> opponent,String label,String playerId,boolean selected) throws Exception {
         this.id=id;
         this.label=label;
@@ -50,7 +51,7 @@ final class Batch {
         this.speed=speed;
         this.deploy=deploy;
         this.reroll=reroll;
-        this.objectives=objectives;
+        this.objectives=Opponents.allowsObjectives(id)?objectives:ObjectiveLayout.OFF;
         this.playerTemplates=player;
         this.playerId=playerId;
         this.selectedPlayer=selected;
@@ -75,7 +76,8 @@ final class Batch {
         enemy.getMemoryWithoutUpdate().set(MemFlags.SALVAGE_SEED,seed);
         context=new ObservedBattle(player,enemy,deploy);
         context.setPlayerCommandPoints((int)player.getCommanderStats().getCommandPoints().getModifiedValue());
-        context.objectivesAllowed=objectives;
+        context.objectivesAllowed=objectives!=ObjectiveLayout.OFF;
+        context.forceObjectivesOnMap=objectives.fixed();
         Opponents.configure(id,context);
         if (context.fightToTheLast) context.aiRetreatAllowed=false;
         report.manifest(this);

@@ -95,11 +95,20 @@ public class Tests {
     }
     static CampaignFleetAPI fleet(boolean populated){
         PersonAPI[] commander={person()};
+        long[] seed={0};
+        var flags=stub(MemoryAPI.class,(k,a)->{
+            if (a!=null && a.length>0 && com.fs.starfarer.api.impl.campaign.ids.MemFlags.SALVAGE_SEED.equals(a[0])) {
+                if (k.equals("set")) seed[0]=(long)a[1];
+                if (k.equals("getLong")) return seed[0];
+            }
+            return null;
+        });
         var tags=new HashSet<String>();
         boolean[] station={false};
         List<FleetMemberAPI> members=new ArrayList<>();
         if(populated) members.add(member(variant(),commander[0]));
         var data=stub(FleetDataAPI.class,(k,a)->switch(k) {
+            case "getNumMembers" -> members.size();
             case "getMembersListCopy","getCombatReadyMembersListCopy" -> new ArrayList<>(members);
             case "addFleetMember" -> {
                 var m=a[0] instanceof String id?member(variant(id),null):(FleetMemberAPI)a[0];
@@ -130,7 +139,7 @@ public class Tests {
             case "getFlagship" -> members.isEmpty()?null:members.get(0);
             case "getLocation","getLocationInHyperspace" -> new Vector2f();
             case "getDetectedRangeMod" -> new StatBonus();
-            case "getMemoryWithoutUpdate" -> memory;
+            case "getMemoryWithoutUpdate" -> flags;
             case "getCargo" -> stub(CargoAPI.class,(s,x)->null);
             default -> null;
         });
@@ -183,6 +192,9 @@ public class Tests {
         }));
     }
     static void checkController(Batch b,boolean cancel) {
+        checkController(b,cancel,List.of(),false);
+    }
+    static void checkController(Batch b,boolean cancel,List<BattleObjectiveAPI> points,boolean mismatch) {
         var clock=new MutableStat(1);
         clock.modifyMult("SU_SpeedUpEveryFrame0",6);
         Map<String,Object> data=new HashMap<>();
@@ -194,6 +206,7 @@ public class Tests {
         var engine=stub(CombatEngineAPI.class,(k,a)->switch(k) {
             case "isInCampaign" -> true;
             case "getContext" -> b.context;
+            case "getObjectives" -> points;
             case "getCustomData" -> data;
             case "getFleetManager" -> stub(CombatFleetManagerAPI.class,(s,x)->s.equals("getAdmiralAI")?ai:null);
             case "getTimeMult" -> clock;
@@ -204,6 +217,10 @@ public class Tests {
         var plugin=new TrialCombat();
         plugin.init(engine);
         plugin.advance(1,List.of());
+        if (mismatch) {
+            assert end[0] && !b.attached && b.stopped.contains("objective layout");
+            return;
+        }
         assert b.attached && Math.abs(clock.getModifiedValue()-1)<1e-5;
         assert (data.get(FleetObserver.DEPLOY_ALL_ADMIRAL)==ai)==b.deploy;
         if(cancel) plugin.processInputPreCoreControls(0,List.of(stub(InputEventAPI.class,(k,a)->switch(k) {
@@ -314,7 +331,8 @@ public class Tests {
     static void menus() {
         var before=Map.copyOf(settings);
         var buttons=new HashSet<Object>();
-        var ui=picker(buttons);
+        var directEscape=new HashSet<Object>();
+        var ui=picker(buttons,directEscape);
         assert !buttons.contains("more");
         for (var c:Opponents.Category.values())
             assert buttons.contains(c)==(c!=Opponents.Category.TANIA && c!=Opponents.Category.IBB && c!=Opponents.Category.KOL);
@@ -323,6 +341,13 @@ public class Tests {
         assert buttons.contains("job/remnant/ten");
         ui.optionSelected("","job/remnant/ten");
         assert buttons.contains("objectives");
+        for (var layout:ObjectiveLayout.values()) {
+            ui.optionSelected("","objectives");
+            assert buttons.containsAll(List.of(ObjectiveLayout.values())) && buttons.size()==10;
+            assert directEscape.equals(Set.of("back"));
+            ui.optionSelected("",layout);
+            assert buttons.contains("start") && buttons.contains("objectives");
+        }
         ui.optionSelected("","speed");
         for (int n:List.of(1,2,4,6,8,10)) assert buttons.contains("speed/"+n);
         assert buttons.size()==8 && buttons.contains("higher");
@@ -356,6 +381,7 @@ public class Tests {
         ui.optionSelected("","job/dweller/high");
         ui.optionSelected("","start");
         assert Trials.batch!=null && Trials.batch.context.enemyDeployAll;
+        assert Trials.batch.objectives==ObjectiveLayout.OFF && !Trials.batch.context.forceObjectivesOnMap;
         assert settings.get("combatStepsPerFrame").equals(30f);
         assert settings.get("combatSpeedMult").equals(1f);
         assert Trials.batch.speed==30;
@@ -483,7 +509,7 @@ public class Tests {
         assert registered.keySet().equals(Set.of(Trials.Hotkey.class,FleetObserver.Toggle.class));
         ((Trials.Hotkey)registered.get(Trials.Hotkey.class)).processCampaignInputPreCore(List.of(key(Keyboard.KEY_F9)));
         assert dialogs==1 && campaignSettings.isEmpty();
-        var b=new Batch("test",3,2,true,false,true,original,List.of(enemy),"Test");
+        var b=new Batch("test",3,2,true,false,ObjectiveLayout.RANDOM,original,List.of(enemy),"Test");
         var dialog=stub(InteractionDialogAPI.class,(k,a)->null);
         Trials.batch=b;
         var seen=new HashSet<String>();
@@ -507,7 +533,7 @@ public class Tests {
             assert !FleetObserver.shouldObserve(mission);
             assert !FleetObserver.shouldObserve(refit);
             var saved=new HashMap<>(campaignSettings);
-            var second=new Batch("test",1,2,false,false,true,original,List.of(enemy),"Test");
+            var second=new Batch("test",1,2,false,false,ObjectiveLayout.RANDOM,original,List.of(enemy),"Test");
             Trials.batch=second;
             second.launch(dialog);
             checkController(second,true);

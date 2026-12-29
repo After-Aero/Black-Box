@@ -175,7 +175,7 @@ final class SavedFleetTests {
         assert buttons.containsAll(List.of("fleet/trial","fleet/confirm"));
         menu.optionSelected("","fleet/trial");
         assert buttons.contains("fleet/clear");
-        var batch=new Batch(id,20,2,false,false,true,copy);
+        var batch=new Batch(id,20,2,false,false,ObjectiveLayout.RANDOM,copy);
         for (int i=0;i<20;i++) {
             batch.completed=i;
             batch.launch(stub(InteractionDialogAPI.class,(k,a)->null));

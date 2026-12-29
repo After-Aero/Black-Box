@@ -82,6 +82,6 @@ if [ -d tests ]; then
     exit 1
   fi
   tail -1 "$work/hooks.log"
-  echo 'Observer, Deploy All, DCR reports and EMP patches passed in the merged jar.'
+  echo 'Observer, Deploy All, objectives, DCR reports and EMP patches passed in the merged jar.'
 fi
 mv "$work/trials.jar" jars/fleet-trials.jar
