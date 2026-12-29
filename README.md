@@ -9,13 +9,14 @@
 
 **Mother/Origin/End of all balance testing and fleet design tools/objects/constructs.**
 
-Lucky you. I'm not sharing this mod anywhere. It'll be our little secret. I always wanted to have a little secret. ◼️
+*Modder/Builder/Designer? Lucky you. 
+You have been cleared to conduct/undergo/partake.* ◼️
 
 Maybe you want to find out how your faction fares against the vanilla roster.<br>
 Maybe you're trying to balance a particularly nasty boss fleet.<br>
 Maybe you've spent three days arguing with yourself over whether a destroyer needs another five vents.<br>
 Maybe you've put together a fleet in your campaign save and you'd like to turn it into a unique encounter for your mod.<br>
-Maybe you just want to drown yourself in an absolutely unreasonable amount of combat data.
+Maybe you just want to drown yourself in an absolutely unreasonable amount of the highest quality, most repeatable combat data.
 
 **Good news. So did I.**
 
