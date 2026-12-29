@@ -119,7 +119,7 @@ Finish your refits, return to the campaign map and choose **Shift + F9 → Expor
 
 You'll find a single `.data` file in `saves/common/FleetTrials/Exports/`. That's all the fleet author needs. To get the individual files, open [Unpack Fleet.html](Unpack%20Fleet.html) from the mod folder, drop the file onto the page and click **Download ZIP**. It works offline.
 
-With a boss flagship selected, the ZIP also includes `Handcrafted/` with the Diable fleet definition (This is my mod after all), shared variants and MagicBounty files. The `ships` list pairs each escort with its captain. If you change the number of ships after export, update `fleet_preset_ships` in the bounty file too. Leave the flagship out of that count. Read `For the coder.txt` before using the files. You'll still need to write the contract and choose a location.
+With a boss flagship selected, the ZIP also includes `Handcrafted/` with the Diable fleet definition (This is my mod after all), shared variants and MagicBounty files. The `ships` list pairs each escort with its captain. If you change the number of ships after export, update `fleet_preset_ships` in the bounty file too. Leave the flagship out of that count. You'll still need to write the contract and choose a location.
 
 ## What The Trials adds to DCR
 

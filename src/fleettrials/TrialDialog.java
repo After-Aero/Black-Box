@@ -102,7 +102,7 @@ final class TrialDialog implements InteractionDialogPlugin {
             field.setText(exportTitle);
             text.addTooltip();
             detail("Variants only","Save the loadouts of your ships and their modules as .variant files.");
-            detail("Fleet + officers","Add captains, your skills and the files for a Diable boss fleet.");
+            detail("Fleet + officers","Save who commands each ship and which skills you and your officers have.");
             if (export.flagship==null)
                 text.addPara("You aren't piloting an active ship. Fleet + officers will ask where to put the admiral.");
             else detail("Flagship",export.flagship.name());

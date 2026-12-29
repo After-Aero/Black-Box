@@ -101,6 +101,7 @@ public final class ExportTests {
         var pack=extractor.build("Signal Lost",true,extractor.vacant.get(1));
         assert pack.boss() && pack.officers()==2 && pack.fits()==2;
         var files=new JSONObject(pack.json()).getJSONObject("files");
+        assert !files.has("Handcrafted/For the coder.txt");
         var officers=files.getJSONObject("Source/officers.json");
         assert officers.isNull("flagship") && officers.getBoolean("command_shuttle");
         assert officers.getJSONObject("officers").getJSONObject("admiral").getJSONObject("skills").getInt("gunnery_implants")==2;

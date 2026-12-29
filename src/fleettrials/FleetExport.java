@@ -5,7 +5,6 @@ import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
-import com.fs.starfarer.api.loading.WithSourceMod;
 import org.json.JSONObject;
 
 import java.io.IOException;
@@ -93,7 +92,6 @@ final class FleetExport {
         final Map<String,Object> files=new LinkedHashMap<>();
         final Map<String,Object> officers=new LinkedHashMap<>();
         final List<String> notes=new ArrayList<>();
-        final Map<String,Set<String>> dependencies=new TreeMap<>();
         final Set<String> sourceIds=new HashSet<>(), fitIds=new HashSet<>(), names=new HashSet<>();
         final Map<Map<String,Object>,String> shared=new HashMap<>();
         final List<Map<String,Object>> roster=new ArrayList<>(), escorts=new ArrayList<>();
@@ -139,7 +137,7 @@ final class FleetExport {
                 source.put("ships",roster);
                 source.put("notes",notes);
                 files.put("Source/officers.json",source);
-                if (lead!=null) handoff();
+                if (lead!=null) writeBossFleet();
             }
             var bundle=new JSONObject();
             bundle.put("format","fleet-trials-1");
@@ -211,19 +209,10 @@ final class FleetExport {
                 if (level==(int)level) skills.put(id,(int)level);
                 else skills.put(id,level);
                 if (level!=(int)level || level>2) notes.add("Check skill "+id+" at level "+level+" before using the Diable builder.");
-                recordMod("skill",id,skill.getSkill());
             }
             fields.put("skills",skills);
             return fields;
         }
-
-        void recordMod(String kind,String id,WithSourceMod spec) {
-            if (lead==null || spec==null || spec.getSourceMod()==null) return;
-            String mod=spec.getSourceMod().getId();
-            if (mod!=null && !Set.of("diableavionics","MagicLib","starsector").contains(mod))
-                dependencies.computeIfAbsent(mod,k->new TreeSet<>()).add(kind+" "+id);
-        }
-
 
         String variant(ShipVariantAPI v,String id,int depth) {
             if (depth>32) throw new IllegalArgumentException("Recursive module on "+id);
@@ -247,16 +236,6 @@ final class FleetExport {
             for (String slot:v.getFittedWeaponSlots()) {
                 String gun=v.getWeaponId(slot);
                 if (gun!=null && !gun.isBlank()) guns.put(slot,gun);
-            }
-            if (lead!=null) {
-                var settings=Global.getSettings();
-                recordMod("hull",spec.getHullId(),spec);
-                for (String weapon:guns.values()) recordMod("weapon",weapon,settings.getWeaponSpec(weapon));
-                for (String wing:wings) if (!wing.isBlank()) recordMod("wing",wing,settings.getFighterWingSpec(wing));
-                var mods=new TreeSet<>(v.getHullMods());
-                mods.addAll(v.getPermaMods());
-                mods.addAll(v.getSuppressedMods());
-                for (String mod:mods) recordMod("hullmod",mod,settings.getHullModSpec(mod));
             }
             var groups=new ArrayList<Map<String,Object>>();
             for (var group:v.getWeaponGroups()) {
@@ -303,9 +282,8 @@ final class FleetExport {
             return staged;
         }
 
-        void handoff() {
-            String path="data/config/fleets/"+key+".json";
-            files.put("Handcrafted/"+path,Map.of("fleet_name",title,"faction","diableavionics_unknown",
+        void writeBossFleet() {
+            files.put("Handcrafted/data/config/fleets/"+key+".json",Map.of("fleet_name",title,"faction","diableavionics_unknown",
                     "officers",officers,"commander","admiral","flagship",bossFlagship,"ships",escorts));
             String trigger="DAFleetPicked_"+key;
             var job=new LinkedHashMap<String,Object>();
@@ -325,25 +303,6 @@ final class FleetExport {
             admiral.forEach((k,v)->job.put("target_"+("ai_core".equals(k)?"aiCoreId":k),v));
             files.put("Handcrafted/bounty-roster.json",Map.of(key,job));
             files.put("Handcrafted/rule-row.csv","daPicked_"+key+","+trigger+",,DAConfigureBounty "+key+",,,\n");
-            var lines=new ArrayList<String>();
-            lines.add(title);
-            lines.add(ships.size()+" ships, "+officers.size()+" officers including the admiral.");
-            lines.add("Flagship    "+bossFlagship.getOrDefault("ship_name",bossFlagship.get("variant")));
-            lines.add("Crew file   "+path);
-            if (flagship==null) lines.add("The admiral commands ship "+lead.index()+" in the boss copy only.");
-            lines.add("");
-            lines.add("Merge data into a test copy of Diable. Restart after adding variants.");
-            lines.add("Quest    DAFleetBuilder.create(\""+key+"\") reads ships. Place the returned fleet in the quest.");
-            lines.add("MagicBounty    Merge bounty-roster.json into the contract. Append rule-row.csv to data/campaign/rules.csv.");
-            lines.add("Supply terms, location, reward and victory condition. Match fleet_preset_ships to the escorts in ships.");
-            lines.add("Source preserves the original roster. Re-export after refitting.");
-            lines.addAll(notes);
-            if (!dependencies.isEmpty()) {
-                lines.add("");
-                lines.add("Check these additional mods before shipping");
-                dependencies.forEach((mod,items)->lines.add(mod+"    "+String.join(", ",items)));
-            }
-            files.put("Handcrafted/For the coder.txt",String.join("\n",lines)+"\n");
         }
     }
 }
