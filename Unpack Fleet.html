@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 body{margin:0;color:#e3eff4;background:#0d1822;font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 main{width:min(600px,90%);margin:clamp(36px,11vh,112px) auto}
-header,footer{display:flex;align-items:center;gap:14px;color:#99b9c9;font:13px/1.5 Menlo,monospace;letter-spacing:1.6px}
+header{display:flex;align-items:center;gap:14px;color:#99b9c9;font:13px/1.5 Menlo,monospace;letter-spacing:1.6px}
 header:after{content:"";height:1px;flex:auto;background:#36556b}
 svg{width:42px}
 h1{font-size:clamp(36px,7vw,54px);line-height:1.12;letter-spacing:-.04em;margin:28px 0 14px;font-weight:600}
@@ -23,19 +23,17 @@ a:focus,a:hover{background:#ffe5bd}
 small{display:block;color:#a6c2d0;margin-top:12px}
 h2{font-size:23px;margin:16px 0 4px;overflow-wrap:anywhere}
 #problem{color:#ffb592}
-footer{letter-spacing:0;border-top:1px solid #36556b;margin-top:40px;padding-top:16px}
 </style>
 </head>
 <body><main>
 <header><svg viewBox="0 0 56 40" fill="#ffd18b" aria-hidden="true"><path d="M28 0L38 30L28 25L18 30Z"/><path fill="#94bfd0" d="M10 15L17 39L10 35L3 39ZM46 15L53 39L46 35L39 39Z"/></svg> THE TRIALS</header>
 <h1>Unpack fleet</h1>
-<p>Choose an export from <code>saves/common/FleetTrials/Exports/</code> to download its files as a ZIP.</p>
+<p>Choose an export from <code>saves/common/The Trials/Exports/</code>.</p>
 <label id="drop"><span>Choose fleet export</span><small>or drop a .data file here</small><input type="file" id="file" accept=".data,.json"></label>
 <div aria-live="polite">
 <p id="problem" role="alert"></p>
-<section hidden id="result"><h2 id="fleet"></h2><p id="info"></p><a id="link">Download ZIP</a></section>
+<section hidden id="result"><h2 id="fleet"></h2><p id="info"></p><a id="link">Save ZIP</a></section>
 </div>
-<footer>Runs offline. All files stay on this computer.</footer>
 </main>
 <script>
 'use strict';
@@ -97,7 +95,7 @@ async function read(file){
     byId('link').download=data.id+'.zip';
     byId('result').hidden=false;
   }catch(e){
-    if(request===serial)byId('problem').textContent='Choose an export from FleetTrials/Exports. Saved fleets open in game under Shift + F9 → Saved fleets.';
+    if(request===serial)byId('problem').textContent='Choose an export from The Trials/Exports. Saved fleets open in game under Shift + F9 → Saved fleets.';
   }
 }
 byId('file').onchange=e=>read(e.target.files[0]);

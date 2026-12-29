@@ -11,8 +11,15 @@ compile=(javac --release 17 -proc:none -implicit:none -sourcepath '' -encoding U
 # Only the tests run with these optional mod stand-ins. Never ship them in the jar.
 "${compile[@]}" -cp "$cp" -d "$work/tania" tests/tania/*.java
 "${compile[@]}" -cp "$cp" -d "$work/swp" tests/swp/*.java
+kolcp="$work/kol"
+for jar in "$mods"/*/jars/KnightsOfSelkie.jar; do
+  if [[ -f "$jar" ]]; then kolcp="$jar"; break; fi
+done
+if [[ -d tests/kol && ! -f "$kolcp" ]]; then
+  "${compile[@]}" -cp "$cp" -d "$kolcp" tests/kol/*.java
+fi
 find src -name '*.java' > "$work/sources"
-"${compile[@]}" -cp "$cp:$work/tania:$work/swp" -d "$work/classes" @"$work/sources"
+"${compile[@]}" -cp "$cp:$work/tania:$work/swp:$kolcp" -d "$work/classes" @"$work/sources"
 jar cf "$work/trials.jar" -C "$work/classes" .
 if [ -d tests ]; then
   if [[ -z "${TEST_JAVA:-}" && -x /usr/libexec/java_home ]]; then
@@ -26,6 +33,11 @@ if [ -d tests ]; then
   cp="$work/tests:$cp"
   "${run[@]}" -cp "$cp" fleettrials.Tests "$@"
   "${run[@]}" -cp "$cp" fleettrials.ExportTests
+  "${run[@]}" -cp "$cp" fleettrials.KolTests "${kolcp%/jars/*}" >"$work/kol.log" 2>&1 || {
+    cat "$work/kol.log"
+    exit 1
+  }
+  tail -1 "$work/kol.log"
   "${compile[@]}" -cp "$cp:$work/swp" -d "$work/ibb" tests/ibb/*.java
   "${run[@]}" -cp "$work/ibb:$work/swp:$cp" fleettrials.IbbTests >"$work/ibb.log" 2>&1 || {
     cat "$work/ibb.log"

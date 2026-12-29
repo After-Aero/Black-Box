@@ -4,11 +4,15 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.*;
 import org.lwjgl.util.vector.Vector2f;
 
-// The Answer's usual jump needs a campaign BattleAPI. Trials only have the combat.
+// The campaign version of the jump also handles the escorts' withdrawal from the sector.
 final class AnswerJump implements HullDamageAboutToBeTakenListener {
     private static final float JUMP_TIME=0.5f;
     private boolean leaving;
     private float remaining=JUMP_TIME;
+
+    static boolean applies(String id) {
+        return "diable_signal_lost".equals(id) || Bounties.GULF_II.equals(id);
+    }
 
     static void attach(ShipAPI ship,boolean player,boolean enemy) {
         if (ship==null) return;
@@ -35,7 +39,7 @@ final class AnswerJump implements HullDamageAboutToBeTakenListener {
             ship.blockCommandForOneFrame(ShipCommand.TOGGLE_SHIELD_OR_PHASE_CLOAK);
             remaining=Math.max(0,remaining-amount);
             ship.setExtraAlphaMult2(remaining/JUMP_TIME);
-            if (remaining==0) ship.getLocation().set(0f,1000000f);
+            if (remaining==0) ship.getLocation().set(0f,ship.getOriginalOwner()==0?-1000000f:1000000f);
         });
         return true;
     }

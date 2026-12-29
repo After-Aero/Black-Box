@@ -2,9 +2,10 @@ package fleettrials;
 
 import com.fs.starfarer.api.*;
 import org.json.*;
+import org.magiclib.bounty.MagicBountyLoader;
 import org.magiclib.bounty.MagicBountySpec;
 import java.nio.file.*;
-import java.util.Map;
+import java.util.*;
 import static fleettrials.Tests.stub;
 
 final class BountyTests {
@@ -20,6 +21,7 @@ final class BountyTests {
         }
         var job=(MagicBountySpec)ctor.newInstance(args);
         job.id=id;
+        job.source_mod_id=null;
         job.job_pick_script=null;
         job.existing_target_memkey=null;
         job.target_skills=Map.of();
@@ -74,9 +76,130 @@ final class BountyTests {
         System.out.println("Installed "+mod+" pick rules passed: "+jobs+".");
     }
 
+    static void seeker() throws Exception {
+        var previous=MagicBountyLoader.BOUNTIES;
+        var jobs=new HashMap<String,MagicBountySpec>();
+        var root=Path.of("../SEEKER");
+        var defs=Files.isDirectory(root)?data(root):null;
+        try {
+            MagicBountyLoader.BOUNTIES=jobs;
+            Tests.setup(Tests.fleet(true));
+            Bounties.reset();
+            assert Bounties.find("seeker").isEmpty();
+            Tests.setup(Tests.fleet(true),Set.of("SEEKER"));
+            assert Bounties.find("seeker").size()==6 && jobs.isEmpty();
+            for (var boss:Seeker.values()) {
+                var job=job(boss.id);
+                job.existing_target_memkey=defs==null?boss.memKey():defs.getJSONObject(boss.id).getString("existing_target_memkey");
+                assert Bounties.reader(boss.id,job)==Bounties.Reader.SEEKER;
+                if (defs!=null) assert Files.exists(root.resolve("data/variants/"+boss.variant+".variant")):boss.id;
+                if (boss!=Seeker.NOVA && boss!=Seeker.DEMETER) jobs.put(boss.id,job);
+            }
+            assert Opponents.find(Opponents.Category.BOUNTIES,"seeker").size()==6 && jobs.size()==4;
+            assert Bounties.find("white dwarf").equals(List.of("SKR_whitedwarf"));
+            assert Bounties.find("nova").equals(List.of("SKR_nova"));
+            var changed=jobs.get("SKR_rampage");
+            changed.job_pick_script="Changed";
+            assert Bounties.reader(changed.id,changed)==Bounties.Reader.EXISTING;
+            changed.job_pick_script=null;
+            changed.existing_target_memkey="$other";
+            assert Bounties.reader(changed.id,changed)==Bounties.Reader.EXISTING;
+            assert Bounties.reader("SKR_augur",job("SKR_augur"))==Bounties.Reader.MAGICLIB;
+            assert Seeker.retinue().size()==20;
+            if (defs!=null) for (var variant:Seeker.retinue().keySet())
+                assert Files.exists(root.resolve("data/variants/"+variant+".variant")):variant;
+        } finally {
+            MagicBountyLoader.BOUNTIES=previous;
+            Bounties.reset();
+        }
+        System.out.println("Seeker passed with missing jobs, disabled mod, duplicate targets and changed scripts.");
+    }
+
     static void run() throws Exception {
         installed("AFleetTestingMod","afleettestingmod","AFTMBountyScript",Bounties.Reader.AFTM_ORDO);
         installed("Diable Avionics Original Flavor","diableavionics","DARiseOfTheDamned",Bounties.Reader.DIABLE_DAMNED);
+        seeker();
+        picker();
         AdversaryTests.run();
+    }
+
+    static void picker() throws Exception {
+        var previous=MagicBountyLoader.BOUNTIES;
+        var jobs=new HashMap<String,MagicBountySpec>();
+        var enabled=new HashSet<String>();
+        var manager=stub(ModManagerAPI.class,(k,a)->switch(k) {
+            case "isModEnabled" -> enabled.contains(a[0]);
+            case "getModSpec" -> stub(ModSpecAPI.class,(s,x)->"NSP".equals(a[0])?"Xxarra's Variety Pack (XVP)":a[0]);
+            default -> null;
+        });
+        var player=Tests.fleet(true);
+        Tests.setup(player);
+        Global.setSettings(stub(SettingsAPI.class,(k,a)->switch(k) {
+            case "getModManager" -> manager;
+            case "doesVariantExist" -> true;
+            case "getBattleSize" -> 400;
+            default -> null;
+        }));
+        try {
+            MagicBountyLoader.BOUNTIES=jobs;
+            Bounties.reset();
+            var sample=job("nsp_new");
+            sample.job_name="A new bounty";
+            sample.source_mod_id="NSP";
+            jobs.put(sample.id,sample);
+            assert Bounties.find("").isEmpty();
+            enabled.add("NSP");
+            assert Bounties.find("xarra").equals(List.of(sample.id));
+            assert Bounties.find("XVP").equals(List.of(sample.id));
+            assert Bounties.find("gulf").isEmpty();
+            var root=Path.of("../Xxarra's Variety Pack (XVP)-0.9-RC2");
+            if (Files.isDirectory(root)) {
+                var defs=data(root);
+                for (var it=defs.keys();it.hasNext();) {
+                    var id=it.next().toString();
+                    var def=defs.getJSONObject(id);
+                    var spec=job(id);
+                    spec.job_name=def.getString("job_name");
+                    spec.source_mod_id="NSP";
+                    spec.job_pick_script=def.optString("job_pick_script",null);
+                    spec.existing_target_memkey=def.optString("existing_target_memkey",null);
+                    assert Bounties.reader(id,spec)==Bounties.Reader.MAGICLIB:id;
+                    assert Files.isRegularFile(root.resolve("data/variants/"+def.getString("fleet_flagship_variant")+".variant")):id;
+                    jobs.put(id,spec);
+                }
+                assert Bounties.find("xvp").size()==defs.length()+1;
+                System.out.println("Checked "+defs.length()+" installed XVP bounties.");
+            }
+            enabled.add("diableavionics");
+            for (String id:List.of("diable_gulf","diable_virtuous","diable_signal_lost","diable_damned_diable")) {
+                var spec=job(id);
+                spec.source_mod_id="diableavionics";
+                jobs.put(id,spec);
+            }
+            assert Bounties.find("").subList(0,5).stream().allMatch(id->id.startsWith("diable_"));
+            assert Bounties.find("gulf").containsAll(List.of("diable_gulf",Bounties.GULF_II));
+            assert Bounties.find("first relay").equals(List.of(Bounties.GULF_II));
+            assert !jobs.containsKey(Bounties.GULF_II);
+            assert Bounties.reader(Bounties.GULF_II,null)==Bounties.Reader.GULF_PART_TWO;
+            var ctx=new com.fs.starfarer.api.combat.BattleCreationContext(player,null,Tests.fleet(true),null);
+            Opponents.configure(Bounties.GULF_II,ctx);
+            assert !ctx.aiRetreatAllowed && ctx.enemyDeployAll && ctx.fightToTheLast;
+            assert AnswerJump.applies(Bounties.GULF_II) && !AnswerJump.applies("diable_gulf");
+            var buttons=new LinkedHashSet<Object>();
+            var ui=Tests.picker(buttons);
+            assert new ArrayList<>(buttons).subList(0,6).equals(List.of(Opponents.Category.THREAT,Opponents.Category.DWELLER,
+                    Opponents.Category.REMNANT,Opponents.Category.DEFENSE,Opponents.Category.PATROLS,Opponents.Category.BOUNTIES));
+            ui.optionSelected("",Opponents.Category.BOUNTIES);
+            assert buttons.contains("job/"+Bounties.GULF_II);
+            ui.optionSelected("","job/"+Bounties.GULF_II);
+            assert buttons.contains("start") && buttons.contains("fleet/preview");
+            enabled.remove("NSP");
+            assert Bounties.find("XVP").isEmpty() && Bounties.find("").size()==5;
+            enabled.clear();
+            assert Bounties.find("").isEmpty();
+        } finally {
+            MagicBountyLoader.BOUNTIES=previous;
+            Bounties.reset();
+        }
     }
 }

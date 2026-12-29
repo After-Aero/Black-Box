@@ -175,7 +175,7 @@ public class Tests {
             case "getBoolean","getFloat" -> settings.get(a[0]);
             case "setBoolean","setFloat" -> settings.put((String)a[0],a[1]);
             case "getBattleSize" -> 400;
-            case "getModManager" -> stub(ModManagerAPI.class,(s,x)->s.equals("isModEnabled") && mods.contains(x[0]));
+            case "getModManager" -> stub(ModManagerAPI.class,(s,x)->s.equals("isModEnabled") ? mods.contains(x[0]) : null);
             case "writeTextFileToCommon" -> files.put((String)a[0],(String)a[1]);
             case "fileExistsInCommon" -> files.containsKey(a[0]);
             case "readTextFileFromCommon" -> files.get(a[0]);
@@ -219,13 +219,19 @@ public class Tests {
         var enemy=b.context.getOtherFleet().getFlagship();
         var left=new Ship(player.getId(),"One",ShipAPI.HullSize.FRIGATE,"Vapor",100,80,0,6,"","vapor",ShipStatus.OK,"",0);
         var right=new Ship(enemy.getId(),"Two",ShipAPI.HullSize.DESTROYER,"Coanda",100,0,1,10,"","coanda",ShipStatus.DISABLED,"",0);
+        var relay=member(variant(),null);
+        var station=new Ship(relay.getId(),"First Relay",ShipAPI.HullSize.CAPITAL_SHIP,"Station",100,0,1,0,"","station",ShipStatus.OK,"",0);
         var d=new Damage(id,"Test",10,20,30,40,false,left,right,1);
         var raw=new data.scripts.combatanalytics.damagedetection.DamageDetectorResult();
         raw.combatId=id;
-        raw.damages=new Damage[]{d};
+        raw.damages=won?new Damage[]{d,new Damage(id,"Test",10,0,100,0,false,left,station,1)}:new Damage[]{d};
         raw.combatDurationSeconds=60;
         var victory=stub(EngagementResultForFleetAPI.class,(k,a)->k.equals("getDeployed")?List.of(won?player:enemy):null);
-        var defeat=stub(EngagementResultForFleetAPI.class,(k,a)->k.equals("getDisabled")?List.of(won?enemy:player):null);
+        var defeat=stub(EngagementResultForFleetAPI.class,(k,a)->switch(k) {
+            case "getDisabled" -> List.of(won?enemy:player);
+            case "getDestroyed" -> won?List.of(relay):List.of();
+            default -> null;
+        });
         var result=stub(EngagementResultAPI.class,(k,a)->switch(k) {
             case "didPlayerWin" -> won;
             case "getWinnerResult" -> victory;
@@ -236,6 +242,11 @@ public class Tests {
         b.exportResult(result,raw);
         assert left.status==(won?ShipStatus.OK:ShipStatus.DISABLED);
         assert right.status==(won?ShipStatus.DISABLED:ShipStatus.OK);
+        if (won) {
+            assert station.status==ShipStatus.DESTROYED;
+            var detail=files.get(b.report.prefix+b.completed+"_ships.tsv");
+            assert detail.lines().filter(line->line.contains("\t"+relay.getId()+"\t")).count()==1;
+        }
     }
     static void jump(){
         List<Object> listeners=new ArrayList<>();
@@ -304,8 +315,9 @@ public class Tests {
         var before=Map.copyOf(settings);
         var buttons=new HashSet<Object>();
         var ui=picker(buttons);
+        assert !buttons.contains("more");
         for (var c:Opponents.Category.values())
-            assert buttons.contains(c)==(c!=Opponents.Category.TANIA && c!=Opponents.Category.IBB);
+            assert buttons.contains(c)==(c!=Opponents.Category.TANIA && c!=Opponents.Category.IBB && c!=Opponents.Category.KOL);
         ui.optionSelected("",Opponents.Category.REMNANT);
         ui.optionSelected("","next");
         assert buttons.contains("job/remnant/ten");
@@ -351,6 +363,7 @@ public class Tests {
         assert Trials.batch.playerTemplates.get(0)!=Trials.batch.opponent.get(0);
         assert Trials.batch.context.getPlayerFleet()!=Trials.batch.playerTemplates.get(0);
         assert campaignSettings.isEmpty();
+        assert Trials.batch.report.prefix.startsWith("The Trials/");
         assert files.get(Trials.batch.report.prefix+"settings.tsv").contains("Picker\tdweller/high");
         assert files.get(Trials.batch.report.prefix+"settings.tsv").contains("\t30\t");
         assert settings.get("idleWhileWindowNotVisible").equals(false);
@@ -381,7 +394,7 @@ public class Tests {
         TrialSettings.begin(10);
         TrialSettings.restore();
         assert settings.equals(before);
-        int[] counts={0,8,5,9,6,10,0,0,0};
+        int[] counts={0,8,5,9,6,10,0,0,0,0};
         for(var c:Opponents.Category.values()) if (c!=Opponents.Category.BOUNTIES) {
             var keys=Opponents.find(c,"");
             assert keys.size()==counts[c.ordinal()];
@@ -504,8 +517,11 @@ public class Tests {
         Trials.batch=null;
         System.out.println("Observer checks passed. Default off, Shift+F9 when off, saved on/off, manual missions and refit, trial Deploy All on/off, cancellation.");
         assert b.report.score().contains("50.0%");
-        String[] player=files.get(b.report.prefix+"summary.tsv").split("\\R")[1].split("\t");
-        assert player[7].equals("60.0") && player[12].equals("60.0") && player[13].equals("60.0") && player[14].equals("1"):Arrays.toString(player);
+        String[] summary=files.get(b.report.prefix+"summary.tsv").split("\\R");
+        String[] player=summary[1].split("\t");
+        assert player[7].equals("160.0") && player[12].equals("60.0") && player[13].equals("160.0") && player[14].equals("1"):Arrays.toString(player);
+        String[] other=summary[2].split("\t");
+        assert other[14].equals("1") && other[15].equals("1"):Arrays.toString(other);
         assert files.get(b.report.prefix+"runs.tsv").contains("Interrupted");
         assert files.values().stream().anyMatch(x->x.contains("Firing Ship ID") && x.contains("test1"));
         for (String file:files.values()) {

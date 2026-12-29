@@ -12,10 +12,12 @@ import java.awt.Color;
 import java.util.*;
 import org.lwjgl.input.Keyboard;
 import org.magiclib.bounty.MagicBountyLoader;
+import static fleettrials.Opponents.Category.*;
 
 final class TrialDialog implements InteractionDialogPlugin {
     private static final Color GOLD=new Color(255,195,103);
     private static final int PAGE=5;
+    private static final List<Opponents.Category> MAIN=List.of(THREAT,DWELLER,REMNANT,DEFENSE,PATROLS,BOUNTIES,SAVED);
     private InteractionDialogAPI dialog;
     private OptionPanelAPI options;
     private TextPanelAPI text;
@@ -56,15 +58,31 @@ final class TrialDialog implements InteractionDialogPlugin {
         if (swapped)
             text.addPara("You've replaced your campaign fleet. Restore it before disabling The Trials.",GOLD);
         else text.addPara("Recent fights are under The Trials in Intel (E).");
-        for(var c:Opponents.Category.values()) {
-            if (c==Opponents.Category.TANIA && !Tania.enabled()) continue;
-            if (c==Opponents.Category.IBB && !Ibb.load()) continue;
-            options.addOption(c.label,c);
-        }
+        for (var c:MAIN) options.addOption(c.label,c);
+        var extra=extraCategories();
+        if (extra.size()==1) options.addOption(extra.get(0).label,extra.get(0));
+        if (extra.size()>1) options.addOption("More opponents...","more",String.join(", ",extra.stream().map(c->c.label).toList()));
         if (player!=null) options.addOption("Use campaign fleet again","fleet/clear");
         if (swapped) options.addOption("Restore original fleet and skills","fleet/restore");
         options.addOption("Save or export fleet","export/open",GOLD,"Save your campaign fleet for trials or export files for a mod.");
         escapeOption("Close","exit");
+    }
+
+    private List<Opponents.Category> extraCategories() {
+        var extra=new ArrayList<Opponents.Category>();
+        if (Ibb.load()) extra.add(IBB);
+        if (Tania.enabled()) extra.add(TANIA);
+        if (Kol.enabled()) extra.add(KOL);
+        return extra;
+    }
+
+    private void moreCategories() {
+        var extra=extraCategories();
+        if (extra.size()<2) { categories(); return; }
+        screen("Pick a fight     /     Page 2");
+        detail("Your side",playerLabel());
+        for (var c:extra) options.addOption(c.label,c);
+        escapeOption("Previous page","categories");
     }
     private void screen(String title) {
         field=null;
@@ -211,11 +229,12 @@ final class TrialDialog implements InteractionDialogPlugin {
             case DEFENSE -> "Looking for the Diktat? Try Hyder or Caden for the two defense armadas.";
             case PATROLS -> "Try Askonia for the quest fleets with level 15 commanders. No quest progress needed.";
             case TANIA -> "Tania supplies the ships and officers. You can fight or copy them without starting the quests.";
+            case KOL -> "Fight or copy a boss, an abyssal patrol or a Knights expedition. No quest progress needed. Elysian capacitors can recharge faster near a star in your campaign.";
             case IBB -> "Even bounties you've already collected are fair game. This list depends on your enabled mods.";
         });
         text.addPara(switch (category) {
             case SAVED -> "Search by fleet name or filename";
-            case BOUNTIES -> "Search by bounty, faction or ID";
+            case BOUNTIES -> "Search by mod, bounty, faction or ID";
             case IBB -> "Search by captain or flagship";
             case DEFENSE, PATROLS -> "Search by fleet, faction or ID";
             default -> "Search by name, description or ID";
@@ -243,7 +262,7 @@ final class TrialDialog implements InteractionDialogPlugin {
         }
         if (page>0) options.addOption("Previous page","prev");
         if ((page+1)*PAGE<ids.size()) options.addOption("Next page","next");
-        escapeOption("Back to categories","categories");
+        escapeOption("Back to categories",MAIN.contains(category) || extraCategories().size()<2?"categories":"more");
     }
     private String playerLabel() {
         if (player!=null) return player.label()+" (trials only)";
@@ -403,6 +422,7 @@ final class TrialDialog implements InteractionDialogPlugin {
             if (cmd.startsWith("speed/")) { speed=Integer.parseInt(cmd.substring(6)); configure(); return; }
             switch(cmd) {
                 case "categories" -> categories();
+                case "more" -> moreCategories();
                 case "exit" -> { TrialSettings.restore(); Trials.batch=null; dialog.dismiss(); }
                 case "import" -> {
                     screen("Import a saved fleet");

@@ -97,6 +97,18 @@ final class SavedFleetTests {
         assert SavedFleets.save("Test fleet",pack,3).equals("tt_test_fleet_2");
         assert Tests.files.get(SavedFleets.DIRECTORY+"tt_test_fleet").equals(pack.json());
 
+        // A 0.5.0 install already has a fleet with this name. Keep both versions.
+        String old="FleetTrials/Fleets/";
+        for (String file:List.of("index","tt_test_fleet","tt_test_fleet_2"))
+            Tests.files.put(old+file,Tests.files.remove(SavedFleets.DIRECTORY+file));
+        SavedFleets.refresh();
+        assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==2;
+        assert SavedFleets.save("Test fleet",pack,3).equals("tt_test_fleet_3");
+        assert Tests.files.containsKey("The Trials/Fleets/tt_test_fleet_3");
+        assert !Tests.files.containsKey(old+"tt_test_fleet_3");
+        SavedFleets.refresh();
+        assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==3;
+
         // Only a single .data file follows the fleet to another installation.
         Tests.files.clear();
         Tests.files.put(SavedFleets.DIRECTORY+"shared",pack.json());

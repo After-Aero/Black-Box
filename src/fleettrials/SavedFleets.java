@@ -9,14 +9,21 @@ import java.util.*;
 
 final class SavedFleets {
     static final String FORMAT="fleet-trials-save-1";
-    static final String DIRECTORY="FleetTrials/Fleets/";
+    static final String DIRECTORY=Trials.FOLDER+"/Fleets/";
     private static final String INDEX=DIRECTORY+"index";
     private static final String PREFIX="saved/";
 
-    // SettingsAPI can open a known file in saves/common, but can't list the directory.
-    private static JSONObject index() throws Exception {
+    // Keep 0.5.0 fleets playable if the old folder is still there.
+    private static String existing(String name) {
         var settings=Global.getSettings();
-        return settings.fileExistsInCommon(INDEX)?new JSONObject(settings.readTextFileFromCommon(INDEX)):new JSONObject();
+        if (settings.fileExistsInCommon(DIRECTORY+name)) return DIRECTORY+name;
+        String old="FleetTrials/Fleets/"+name;
+        return settings.fileExistsInCommon(old)?old:null;
+    }
+
+    private static JSONObject index() throws Exception {
+        String path=existing("index");
+        return path==null?new JSONObject():new JSONObject(Global.getSettings().readTextFileFromCommon(path));
     }
 
     private static boolean valid(String name) {
@@ -29,7 +36,7 @@ final class SavedFleets {
         for (var it=entries.keys();it.hasNext();) {
             String name=(String)it.next();
             var row=entries.optJSONObject(name);
-            if (!valid(name) || row==null || !Global.getSettings().fileExistsInCommon(DIRECTORY+name)) continue;
+            if (!valid(name) || row==null || existing(name)==null) continue;
             int n=row.optInt("ships");
             if (n<1 || row.optString("name").isBlank()) continue;
             String detail=n+" active ship"+(n==1?"":"s")+". Same loadouts, officers and readiness every fight.   /   "+name+".data";
@@ -45,7 +52,7 @@ final class SavedFleets {
         var settings=Global.getSettings();
         String name=bundle.key();
         int n=1;
-        while (entries.has(name) || settings.fileExistsInCommon(DIRECTORY+name)) name=bundle.key()+"_"+(++n);
+        while (entries.has(name) || existing(name)!=null) name=bundle.key()+"_"+(++n);
         if (n>1) title+=" ("+n+")";
         settings.writeTextFileToCommon(DIRECTORY+name,bundle.json());
         register(entries,name,title,ships);
@@ -71,10 +78,9 @@ final class SavedFleets {
     }
 
     private static JSONObject read(String name) throws Exception {
-        var settings=Global.getSettings();
-        if (!valid(name) || !settings.fileExistsInCommon(DIRECTORY+name))
-            throw new IOException("Couldn't find "+name+".data in saves/common/"+DIRECTORY);
-        var file=new JSONObject(settings.readTextFileFromCommon(DIRECTORY+name));
+        String path=valid(name)?existing(name):null;
+        if (path==null) throw new IOException("Couldn't find "+name+".data in saves/common/"+DIRECTORY);
+        var file=new JSONObject(Global.getSettings().readTextFileFromCommon(path));
         if (!FORMAT.equals(file.optString("format")) || file.getString("name").isBlank()
                 || file.getString("name").length()>60 || file.getInt("ships")<1
                 || !file.getJSONObject("files").getJSONObject("Source/officers.json").has("crew"))

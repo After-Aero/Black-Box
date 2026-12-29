@@ -14,6 +14,7 @@ import java.util.List;
 import org.lwjgl.input.Keyboard;
 
 public final class Trials extends BaseModPlugin {
+    static final String FOLDER="The Trials";
     static Batch batch;
 
     @Override public PluginPick<MissileAIPlugin> pickMissileAI(MissileAPI missile, ShipAPI ship) {

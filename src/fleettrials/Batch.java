@@ -134,15 +134,23 @@ final class Batch {
             var ship=d.getShip();
             if (ship!=null && ship.getFleetMember()!=null) models.put(ship.getFleetMember().getId(),ship);
         }
-        for (var m:fleet.getFleetData().getMembersListCopy()) {
+        // Reinforcements like the First Relay can join without entering the campaign roster.
+        var roster=new LinkedHashMap<String,FleetMemberAPI>();
+        var destroyed=side.getDestroyed();
+        var disabled=side.getDisabled();
+        var retreated=side.getRetreated();
+        var fielded=side.getDeployed();
+        for (var members:List.of(fleet.getFleetData().getMembersListCopy(),fielded,destroyed,disabled,retreated))
+            for (var m:members) roster.putIfAbsent(m.getId(),m);
+        for (var m:roster.values()) {
             if (m.isFighterWing()) continue;
             ShipAPI model=models.get(m.getId());
             var ship=out.computeIfAbsent(m.getId(),k->model==null?new Ship(m,k):new Ship(model));
             ship.owner=owner;
-            ShipStatus status=side.getDestroyed().contains(m)?ShipStatus.DESTROYED:
-                    side.getDisabled().contains(m)?ShipStatus.DISABLED:
-                    side.getRetreated().contains(m)?ShipStatus.RETREATED:
-                    model!=null || side.getDeployed().contains(m) || deployed.containsKey(m.getId())?ShipStatus.OK:ShipStatus.NOT_FIELDED;
+            ShipStatus status=destroyed.contains(m)?ShipStatus.DESTROYED:
+                    disabled.contains(m)?ShipStatus.DISABLED:
+                    retreated.contains(m)?ShipStatus.RETREATED:
+                    model!=null || fielded.contains(m) || deployed.containsKey(m.getId())?ShipStatus.OK:ShipStatus.NOT_FIELDED;
             float hp=model!=null?model.getHitpoints():ship.maxHp*m.getStatus().getHullFraction();
             ship.setFleetMemberData(m.getCaptain(),Math.round(m.getDeploymentPointsCost()),status,Math.max(0,hp));
         }

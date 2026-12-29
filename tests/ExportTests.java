@@ -181,12 +181,12 @@ public final class ExportTests {
             assert choices.contains("export/"+choice):choices;
             dialog.optionSelected("","export/"+choice);
         }
-        assert saved.size()==3 && saved.keySet().stream().allMatch(s->s.startsWith("FleetTrials/Exports/"));
+        assert saved.size()==3 && saved.keySet().stream().allMatch(s->s.startsWith("The Trials/Exports/"));
         assert choices.contains("categories") && Trials.batch==null;
         dialog.optionSelected("","export/back");
         assert choices.containsAll(List.of("export/variants","export/save","export/diable","export/crew"));
         dialog.optionSelected("","export/save");
-        assert saved.containsKey("FleetTrials/Fleets/tt_signal_lost") : choices;
+        assert saved.containsKey("The Trials/Fleets/tt_signal_lost") : choices;
         assert choices.contains(Opponents.Category.SAVED);
         dialog.optionSelected("",Opponents.Category.SAVED);
         assert choices.contains("job/saved/tt_signal_lost");

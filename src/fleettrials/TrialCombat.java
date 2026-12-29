@@ -60,12 +60,12 @@ public final class TrialCombat extends BaseEveryFrameCombatPlugin {
                     return;
                 }
                 batch.attached=true;
-                boolean playerAnswer="diable_signal_lost".equals(batch.playerId);
-                boolean enemyAnswer="diable_signal_lost".equals(batch.id);
-                if (playerAnswer || enemyAnswer) {
+                boolean playerJump=AnswerJump.applies(batch.playerId);
+                boolean enemyJump=AnswerJump.applies(batch.id);
+                if (playerJump || enemyJump) {
                     engine.getListenerManager().addListener((FleetMemberDeploymentListener) member->
-                            AnswerJump.attach(member.getShip(),playerAnswer,enemyAnswer));
-                    for (var ship:engine.getShips()) AnswerJump.attach(ship,playerAnswer,enemyAnswer);
+                            AnswerJump.attach(member.getShip(),playerJump,enemyJump));
+                    for (var ship:engine.getShips()) AnswerJump.attach(ship,playerJump,enemyJump);
                 }
                 StringJoiner objectives=new StringJoiner(" | ");
                 for (var o:engine.getObjectives()) objectives.add(o.getType()+" "+Math.round(o.getLocation().x)+","+Math.round(o.getLocation().y));

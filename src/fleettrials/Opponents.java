@@ -10,7 +10,7 @@ final class Opponents {
     enum Category {
         BOUNTIES("MagicBounties"), THREAT("Threat"), DWELLER("Shrouded Dwellers"),
         REMNANT("Remnants"), DEFENSE("Faction defense fleets"), PATROLS("Faction armadas and patrols"),
-        TANIA("Navarchy of Tania"), IBB("IBB"), SAVED("Saved fleets");
+        TANIA("Navarchy of Tania"), KOL("Knights of Ludd"), IBB("IBB"), SAVED("Saved fleets");
         final String label;
         Category(String label) { this.label=label; }
     }
@@ -56,6 +56,7 @@ final class Opponents {
         human("league","Persean League - Double heavy patrol","Two heavy patrols, each with its own commander.",false,2);
         for (var entry:Askonia.values()) add(entry.preset);
         for (var entry:Tania.values()) add(entry.preset);
+        for (var entry:Kol.values()) add(entry.preset);
     }
     static void add(Preset p) {
         if (presets.putIfAbsent(p.id,p)!=null) throw new IllegalArgumentException(p.id);
@@ -96,6 +97,7 @@ final class Opponents {
         if (p==null) return true;
         return switch(p.category) {
             case TANIA -> Tania.encounter(id).available();
+            case KOL -> Kol.encounter(id).available();
             case IBB -> Ibb.available(id);
             default -> true;
         };
@@ -105,6 +107,7 @@ final class Opponents {
         if (p==null) return List.of(Bounties.snapshot(key));
         if (p.category==Category.SAVED) return List.of(SavedFleets.load(key));
         if (p.category==Category.TANIA) return List.of(Tania.encounter(key).snapshot());
+        if (p.category==Category.KOL) return List.of(Kol.encounter(key).snapshot());
         if (p.category==Category.IBB) return List.of(Ibb.snapshot(key));
         return VanillaFleets.generate(p,new Random());
     }
@@ -113,11 +116,18 @@ final class Opponents {
         if (p==null) return true;
         return switch(p.category) {
             case TANIA -> Tania.encounter(id).allowsObjectives();
+            case KOL -> Kol.encounter(id).allowsObjectives();
             case DWELLER -> false;
             default -> true;
         };
     }
     static void configure(String id,BattleCreationContext c) {
+        if (Bounties.GULF_II.equals(id)) {
+            c.aiRetreatAllowed=false;
+            c.enemyDeployAll=true;
+            c.fightToTheLast=true;
+            return;
+        }
         var preset=presets.get(id);
         if (preset==null) return;
         switch (preset.category) {
@@ -136,6 +146,7 @@ final class Opponents {
             case REMNANT -> c.aiRetreatAllowed=false;
             case IBB -> c.enemyDeployAll=true;
             case TANIA -> Tania.encounter(id).configure(c);
+            case KOL -> Kol.encounter(id).configure(c);
             default -> {}
         }
     }

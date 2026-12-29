@@ -17,15 +17,22 @@ public class IbbTests {
         SWPModPlugin.Module_FamousBounties=false;
         var ui=picker(buttons,directEscape);
         assert !buttons.contains(category) && Opponents.find(category,"").isEmpty();
+        assert buttons.contains(Opponents.Category.TANIA) && !buttons.contains("more");
         assert buttons.size()==10 && directEscape.equals(Set.of("exit"));
         SWPModPlugin.Module_FamousBounties=true;
         ui.optionSelected("","categories");
+        assert buttons.contains("more") && !buttons.contains(category);
+        ui.optionSelected("","more");
         assert buttons.contains(category):buttons;
+        assert buttons.contains(Opponents.Category.TANIA) && !buttons.contains(Opponents.Category.KOL);
+        ui.optionSelected("","categories");
         ui.optionSelected("",Opponents.Category.BOUNTIES);
         assert buttons.contains("categories");
         ui.optionSelected("","categories");
-        assert buttons.size()==11 && directEscape.equals(Set.of("exit"));
+        assert buttons.size()==10 && directEscape.equals(Set.of("exit"));
+        ui.optionSelected("","more");
         ui.optionSelected("",category);
+        assert buttons.contains("more");
         assert buttons.contains("job/ibb/gulf") && !buttons.contains("job/ibb/yamato");
         assert Opponents.find(category,"CAPTAIN").size()==3;
         assert Opponents.find(category,"undine").equals(List.of("ibb/undine"));
@@ -34,7 +41,7 @@ public class IbbTests {
         ui.optionSelected("","fleet/preview");
         assert buttons.contains("fleet/trial") && SWP_IBBIntel.rolls==1;
         ui.optionSelected("","fleet/trial");
-        assert buttons.contains("fleet/clear") && buttons.size()==12 && directEscape.equals(Set.of("exit"));
+        assert buttons.contains("fleet/clear") && buttons.size()==11 && directEscape.equals(Set.of("exit"));
 
         var side=FleetChoice.prepare("ibb/gulf");
         var copy=side.fleets().get(0);
@@ -66,6 +73,7 @@ public class IbbTests {
         SWPModPlugin.Module_FamousBounties=false;
         ui.optionSelected("","categories");
         assert !buttons.contains(category) && Opponents.find(category,"").isEmpty();
+        assert buttons.contains(Opponents.Category.TANIA) && !buttons.contains("more");
         assert campaignSettings.isEmpty();
         System.out.println("IBB toggle, factions, copy, fixed and regenerated batches, and failed fleet isolation passed.");
     }

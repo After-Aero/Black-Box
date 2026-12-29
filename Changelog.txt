@@ -1,4 +1,16 @@
 ===============================================================================
+VERSION: Unreleased
+===============================================================================
+
+* Fleets, exports and battle reports now go in saves/common/The Trials/. Your old saved fleets still work.
+* Vanilla fleets come first in Shift + F9. Diable leads the list in MagicBounties. IBB, Tania and Knights of Ludd move to "More opponents..." when the menu fills up.
+* Search "Gulf" in MagicBounties for Gulf Part 2. The First Relay jumps in after 30 seconds. Copying the fleet gives you the escorts.
+* Battle reports now count losses among reinforcements that join mid-fight.
+* You can search MagicBounties by mod. Try "XVP" for all seven of Xxarra's bounties.
+* Search "Seeker" in MagicBounties to fight or copy Demeter, Nova, Safeguard, Rampage, White Dwarf and Cataclysm. Dead, alive or missing from your save.
+* Knights of Ludd adds nine bosses, six abyssal patrols and four Knights expeditions. No quest progress needed.
+
+===============================================================================
 DATE: 29/12/2026
 VERSION: Version 0.5.0 - "Those five vents"
 ===============================================================================

@@ -48,7 +48,7 @@ The Trials [0.5.0](Changelog.txt) runs on **Starsector 0.98.5a RC10**. Put the m
 
 Coming from 0.4.0 or earlier? Install 0.5.0 manually. TriOS and LunaLib can then check for future updates.
 
-If you want to fight a bounty from another mod, you'll need that mod too.
+Depending on your mod list, you can also test your fleet against unique encounters from other mods.
 
 ## Pick a fight
 
@@ -88,9 +88,9 @@ The first swap backs up your original fleet and character build. Further swaps k
 
 ### A word about bounties
 
-**MagicBounties** lists the jobs loaded by MagicLib. Search by name, faction or ID. Some jobs need a target that already exists in your save.
+**MagicBounties** lists the jobs loaded by MagicLib. Search by mod, name, faction or ID. Some jobs need a target that already exists in your save.
 
-Some mods assign officers or refit ships when you accept a bounty. The Trials reproduces those changes for supported jobs in Diable Avionics Original Flavor and Adversary, for instance. It skips unfamiliar scripts, so the fleet you fight may differ from the one you'd meet in the campaign.
+Some mods assign officers or refit ships when you accept a bounty. The Trials reproduces those changes for supported jobs. It skips unfamiliar scripts, so the fleet you fight may differ from the one you'd meet in the campaign.
 
 ## Save or export a fleet
 
@@ -107,11 +107,11 @@ Save your fleet, refit it and save it again. If you reuse the name, you keep bot
 
 Each battle starts with the loadouts, captains, AI cores, hull damage and combat readiness you saved. To refit an old lineup, use **Copy this fleet... → Replace my campaign fleet...** on a test save. You'll need the mods that supply the ships, equipment and skills.
 
-To share a fleet, send its `.data` file from `saves/common/FleetTrials/Fleets/`. Leave `index.data` alone. Put a fleet someone sent you in the same folder and enter its filename under **Saved fleets → Import by filename...**.
+To share a fleet, send its `.data` file from `saves/common/The Trials/Fleets/`. Leave `index.data` alone. Put a fleet someone sent you in the same folder and enter its filename under **Saved fleets → Import by filename...**.
 
 ### Exporting files for a mod
 
-The three export options each write a single `.data` file to `saves/common/FleetTrials/Exports/`. Open [Unpack Fleet.html](Unpack%20Fleet.html) from the mod folder, drop the file onto the page and click **Download ZIP**. It works offline.
+The three export options each write a single `.data` file to `saves/common/The Trials/Exports/`. Open [Unpack Fleet.html](Unpack%20Fleet.html) from the mod folder, drop the file onto the page and click **Save ZIP**.
 
 **Diable export** is for me ! Won't do anything useful for you, it just rearranges the export to fit in a diable fleet definition, tbh i've never tried the feature myself yet. Can't work on my mod smh cause of this secret penguin larp.
 
@@ -127,7 +127,7 @@ The three export options each write a single `.data` file to `saves/common/Fleet
 
 ## Comparing a whole batch
 
-Open `saves/common/FleetTrials/` and find your batch by timestamp. Start with `summary.tsv.data`. These are tab-separated text files. If your spreadsheet asks for a delimiter, pick **Tab**.
+Open `saves/common/The Trials/` and find your batch by timestamp. Start with `summary.tsv.data`. These are tab-separated text files. If your spreadsheet asks for a delimiter, pick **Tab**.
 
 | File | What to look for |
 | --- | --- |

@@ -57,7 +57,7 @@ final class FleetExport {
     record Bundle(String key, String json, int files, int officers, int fits, boolean boss) {
         String save() throws IOException {
             var settings=Global.getSettings();
-            String base="FleetTrials/Exports/"+System.currentTimeMillis()+"_"+key;
+            String base=Trials.FOLDER+"/Exports/"+System.currentTimeMillis()+"_"+key;
             String name=base;
             int duplicate=1;
             while (settings.fileExistsInCommon(name)) name=base+"_"+(++duplicate);

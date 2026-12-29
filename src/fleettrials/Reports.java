@@ -33,10 +33,10 @@ final class Reports {
                 Objects.toString(b.playerId,""),b.playerTemplates.get(0).hasTag(Adversary.APPLIED)
                         || (!b.selectedPlayer && b.playerId!=null && PlayerFleetSwap.usedAdversarySetup()));
         long timestamp=System.currentTimeMillis();
-        prefix="FleetTrials/"+timestamp+"/";
+        prefix=Trials.FOLDER+"/"+timestamp+"/";
         try { write("settings",settings); }
         catch (java.io.IOException missingDirectory) {
-            prefix="FleetTrials_"+timestamp+"_";
+            prefix=Trials.FOLDER+"_"+timestamp+"_";
             write("settings",settings);
         }
     }
