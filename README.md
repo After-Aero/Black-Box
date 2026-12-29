@@ -17,7 +17,7 @@ Maybe you've spent three days arguing with yourself over whether a destroyer nee
 Maybe you've put together a fleet in your campaign save and you'd like to turn it into a unique encounter for your mod.<br>
 Maybe you just want to drown yourself in an absolutely unreasonable amount of combat data.
 
-**Good news, bozos. So did I.**
+**Good news. So did I.**
 
 The Trials lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic list* and leave both sides to Starsector's Admiral AI.<br>
 Once. Fifty times. **A MORBILLION TIMES.** It saves a combat report after each fight.
@@ -31,7 +31,7 @@ You can now measure missile saturation, count individual micromissiles (this was
 EMP weapons also get some much-needed attention. You can see how much EMP went through shields, which weapons and engines were disabled, and what was responsible for disabling them. And then there's performance against fighters on top of the usual PD metrics.
 The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-the-trials-adds-to-dcr). 
 
-#### The goal of the Data portion of this tool is to give you *extremely high quality* Data. How you use this Data is on you and your design philosophy.###
+### The goal of the Data portion of this tool is to give you *extremely high quality* Data. How you use this Data is on you and your design philosophy.
 
 The Trials lets you do *A LOT* of things. Keep reading bozoids.
 
