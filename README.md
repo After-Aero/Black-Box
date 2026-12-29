@@ -30,7 +30,7 @@ You can now measure missile saturation, count individual micromissiles (this was
 
 EMP weapons also get some much-needed attention. You can see how much EMP went through shields, which weapons and engines were disabled, and what was responsible for disabling them. And then there's performance against fighters on top of the usual PD metrics.
 
-The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-the-trials-adds-to-dcr).
+The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-the-trials-adds-to-dcr). The whole goal of the Data portion of this tool is to give you *extremely high quality Data*. How you use that Data is on you and your design philosophy.
 
 The Trials lets you do *A LOT* of things. Keep reading bozoids.
 
