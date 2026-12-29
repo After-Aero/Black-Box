@@ -76,7 +76,7 @@ Under **Objectives**, choose **Random layout**, **Off** or a fixed layout. Hover
 
 **Player Deploy All** tells your admiral to send in reinforcements as deployment points free up. The usual DP limit still applies.
 
-**Speed** sets how many combat steps the game runs per frame. Selecting 30× doesn't mean you'll finish thirty times faster. Check **Effective speed** in the run log. You can switch windows while the batch runs, provided your computer stays awake.
+**Speed** sets how many combat steps the game runs per frame. Selecting 30× doesn't mean you'll finish thirty times faster. Check **Effective speed** in `runs.tsv`. You can switch windows while the batch runs, provided your computer stays awake.
 
 ## Borrow somebody else's fleet
 
@@ -99,7 +99,7 @@ Some mods assign officers or refit ships when you accept a bounty. Black Box rep
 Choose **Shift + F9 → Save or export fleet** and give it a name. All four buttons use your campaign fleet, even when you've picked a different one for simulations. Mothballed ships and command shuttles stay behind.
 
 - **Variants only** gives you a `.variant` file for each ship and each of its modules.
-- **Save fleet** adds your lineup to **Shift + F9 → Saved fleets** across campaigns. No unpacking required.
+- **Save fleet** adds your lineup to **Shift + F9 → Saved fleets** across campaigns.
 - **Fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
 - **Diable export** is A/A's own personal button :)
 
@@ -113,7 +113,7 @@ To share a fleet, send its `.data` file from `saves/common/Black Box/Fleets/`. L
 
 ### Exporting files for a mod
 
-The three export options each write a single `.data` file to `saves/common/Black Box/Exports/`. Open [Unpack Fleet.html](Unpack%20Fleet.html) from the mod folder, drop the file onto the page and click **Save ZIP**.
+Each export gets its own folder in `saves/common/Black Box/Exports/`. The `.variant`, `.json` and `.csv` files are ready to use.
 
 **Diable export** is for me ! Won't do anything useful for you, it just rearranges the export to fit in a diable fleet definition, tbh i've never tried the feature myself yet. Can't work on my mod cause of this secret balance cult larp.
 
@@ -121,24 +121,26 @@ The three export options each write a single `.data` file to `saves/common/Black
 
 **In game**, the combat summary separates damage to ships from damage to fighters for both fleets. The weapon table puts **Ship dmg** and **Fighter dmg** alongside the kill counts. Both damage columns include shields, armor and hull.
 
-**In the exported TSV**, look in `saves/common/DetailedCombatResults/` for the individual fight.
+You'll find a `.tsv` file for each fight in `saves/common/DetailedCombatResults/`.
 
-- **Damage** — Filter **Target Ship** to **Fighters**. Each row gives one ship's damage with one weapon against all enemy fighters combined, with separate columns for shields, armor and hull. Fighter-sized drones count too.
-- **EMP damage by target** — See how much EMP each weapon dealt to each target and how many times it disabled weapons or engines. **Through shield** marks a piercing arc. **Exposed** can still mean a hit on armor. Separate columns show disables from EMP alone and from hits that also dealt physical damage.
-- **Micromissile launches** — For Diable micromissiles, check how many went up, how many were in flight on average and how many were airborne at once at the busiest point. Use the **Fleet** rows for totals. The ship and hull rows break down those same launches. Thrush splits have their own entries.
+In **Damage**, filter **Target Ship** to **Fighters**. Each row totals the damage one ship dealt with one weapon to enemy fighters and fighter-sized drones. Shields, armor and hull have separate columns.
+
+**EMP damage by target** shows how much EMP each weapon dealt to each target. For weapon and engine disables, **EMP only** means the hit dealt no physical damage. **Mixed** means it did. **Through shield** marks a piercing arc. An **Exposed** hit can still land on armor.
+
+In **Micromissile launches**, filter **Scope** to **Fleet** for Diable's direct launcher totals. **Mean airborne** and **Peak airborne** tell you how many missiles were in flight at once. The **Ship** and **Hull** rows count those launches again. Look there for **Thrush splits**, which the fleet totals exclude.
 
 ## Comparing a whole batch
 
-Open `saves/common/Black Box/` and find your batch by timestamp. Start with `summary.tsv.data`. These are tab-separated text files. If your spreadsheet asks for a delimiter, pick **Tab**.
+Open `saves/common/Black Box/` and find your batch by timestamp. Start with `summary.tsv`. If your spreadsheet asks for a delimiter, pick **Tab**.
 
 | File | What to look for |
 | --- | --- |
-| `summary` | Win rate, ships lost, damage and EMP-only disables for each side across the batch. |
-| `runs` | Two rows per completed battle. Both show the outcome from your side's perspective, the objectives, actual speed and the name of the detailed report. |
-| `settings` | Which fleets fought, battle size and the options you picked. |
-| `1_fleets` | The ships, weapons, officers and skills that went into fight 1. |
-| `1_ships` | How long each ship was on the field, what it did and whether it came home. |
-| `weapons` | Damage and interceptions by side, ship class and weapon across the batch. |
+| `summary.tsv` | Win rate, ships lost, damage and EMP-only disables for each side across the batch. |
+| `runs.tsv` | One row per side for each completed fight. Both show the outcome from your perspective, the objectives and the actual speed. **DCR file** gives you the path to the full report. |
+| `settings.tsv` | Which fleets fought, battle size and the options you picked. |
+| `1_fleets.tsv` | The ships, weapons, officers and skills that went into fight 1. |
+| `1_ships.tsv` | How long each ship was on the field, what it did and whether it came home. |
+| `weapons.tsv` | Damage and interceptions by side, ship class and weapon across the batch. |
 
 A destroyer that spent half the fight in reserve had half the time to shoot. Check **Deployed seconds** before condemning the poor thing. The batch files count only hull damage under **Fighter hull**. For the full picture, check the shield and armor columns in the individual DCR export.
 

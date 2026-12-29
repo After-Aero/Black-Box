@@ -95,7 +95,8 @@ final class SavedFleetTests {
         var pack=export.build("Test fleet",FleetExport.Mode.SAVE,export.flagship);
         assert SavedFleets.save("Test fleet",pack,3).equals("bb_test_fleet");
         assert SavedFleets.save("Test fleet",pack,3).equals("bb_test_fleet_2");
-        assert Tests.files.get(SavedFleets.DIRECTORY+"bb_test_fleet").equals(pack.json());
+        String json=Tests.files.get(SavedFleets.DIRECTORY+"bb_test_fleet");
+        assert new org.json.JSONObject(json).getString("format").equals(SavedFleets.FORMAT);
 
         SavedFleets.refresh();
         assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==2;
@@ -105,18 +106,18 @@ final class SavedFleetTests {
         assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==3;
 
         // An older fleet copied into the new folder keeps its original ID.
-        var old=new org.json.JSONObject(pack.json()).put("format","fleet-legacy-save-1").put("id","tt_old");
+        var old=new org.json.JSONObject(json).put("format","fleet-legacy-save-1").put("id","tt_old");
         Tests.files.put(SavedFleets.DIRECTORY+"tt_old",old.toString());
         SavedFleets.addFile("tt_old.data");
         SavedFleets.refresh();
         assert Opponents.find(Opponents.Category.SAVED,"tt_old").equals(List.of("saved/tt_old"));
-        Tests.files.put(SavedFleets.DIRECTORY+"export",export.build("Test fleet",FleetExport.Mode.CREW,null).json());
+        Tests.files.put(SavedFleets.DIRECTORY+"export",new org.json.JSONObject(json).put("format","black-box-1").toString());
         try { SavedFleets.addFile("export.data"); throw new AssertionError(); }
         catch (IOException expected) {}
 
         // Only a single .data file follows the fleet to another installation.
         Tests.files.clear();
-        Tests.files.put(SavedFleets.DIRECTORY+"shared",pack.json());
+        Tests.files.put(SavedFleets.DIRECTORY+"shared",json);
         Tests.setup(Tests.fleet(true));
         SavedFleets.refresh();
         assert Opponents.find(Opponents.Category.SAVED,"").isEmpty();

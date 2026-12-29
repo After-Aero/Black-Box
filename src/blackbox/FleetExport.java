@@ -8,11 +8,11 @@ import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 final class FleetExport {
     enum Mode { VARIANTS, SAVE, DIABLE, CREW }
+    private static long lastExport;
 
     record Ship(int index, FleetMemberAPI member, PersonAPI captain) {
         String name() {
@@ -54,15 +54,20 @@ final class FleetExport {
         return id.isEmpty()?fallback:id;
     }
 
-    record Bundle(String key, String json, int files, int officers, int fits, boolean boss) {
-        String save() throws IOException {
-            var settings=Global.getSettings();
-            String base=BlackBox.FOLDER+"/Exports/"+System.currentTimeMillis()+"_"+key;
-            String name=base;
-            int duplicate=1;
-            while (settings.fileExistsInCommon(name)) name=base+"_"+(++duplicate);
-            settings.writeTextFileToCommon(name,json);
-            return "saves/common/"+name+".data";
+    record Bundle(String key, Map<String,Object> files, int officers, int fits, boolean boss) {
+        String export() throws IOException {
+            lastExport=Math.max(System.currentTimeMillis(),lastExport+1);
+            String folder=BlackBox.FOLDER+"/Exports/"+lastExport+"_"+key+"/";
+            for (var entry:files.entrySet()) {
+                try {
+                    var value=entry.getValue();
+                    String text=value instanceof String csv ? csv : new JSONObject((Map<?,?>)value).toString(4)+"\n";
+                    ExportFiles.write(folder+entry.getKey(),text);
+                } catch (Exception error) {
+                    throw new IOException("Could not write "+entry.getKey()+". Incomplete export in saves/common/"+folder,error);
+                }
+            }
+            return "saves/common/"+folder;
         }
     }
 
@@ -154,17 +159,7 @@ final class FleetExport {
                 files.put("Source/officers.json",source);
                 if (lead!=null) writeBossFleet();
             }
-            var bundle=new JSONObject();
-            bundle.put("format",saved?SavedFleets.FORMAT:"black-box-1");
-            bundle.put("name",title);
-            bundle.put("id",key);
-            bundle.put("ships",ships.size());
-            bundle.put("files",files);
-            String json=bundle.toString(saved?2:0);
-            if (saved && json.getBytes(StandardCharsets.UTF_8).length>990000) json=bundle.toString(0);
-            if (json.getBytes(StandardCharsets.UTF_8).length>990000)
-                throw new IOException("Fleet exceeds Starsector's 1 MB limit. Try a smaller fleet.");
-            return new Bundle(key,json,files.size(),officers.size(),shared.size(),lead!=null);
+            return new Bundle(key,files,officers.size(),shared.size(),lead!=null);
         }
 
         void export(Ship ship) {

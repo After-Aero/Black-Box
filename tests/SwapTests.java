@@ -184,7 +184,8 @@ final class SwapTests {
         var test=new SwapTests();
         var first=AdversaryTests.roster();
         first.addTag(Adversary.APPLIED);
-        AdversaryTests.add(first,"escort",false);
+        var escort=AdversaryTests.add(first,"escort",false);
+        escort.getRepairTracker().setCR(100f);
         var second=AdversaryTests.roster();
         second.getCommander().setAICoreId("alpha_core");
         test.install(false);
@@ -193,6 +194,8 @@ final class SwapTests {
         catch(IllegalStateException expected){ assert expected.getMessage().contains("simulate"); }
         test.checkOriginal();
         PlayerFleetSwap.replace("first","first",List.of(first));
+        assert test.ships.get(1).getRepairTracker().getBaseCR()==1f;
+        assert escort.getRepairTracker().getBaseCR()==100f;
         var after=new ArrayList<>(test.ships);
         test.fail=true;
         try { PlayerFleetSwap.replace("second","second",List.of(second)); throw new AssertionError(); }

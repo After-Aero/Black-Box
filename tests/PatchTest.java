@@ -14,7 +14,8 @@ public class PatchTest {
         });
     }
     public static void main(String[] args) throws Exception {
-        var mods=List.of(mod(args[0],"DetailedCombatResults"),mod(args[1],"aero_black_box"));
+        // Outside the launcher, PatchLib needs the game jar to find the SettingsAPI implementation.
+        var mods=List.of(mod(args[0],"DetailedCombatResults"),mod(args[1],"aero_black_box"),mod(args[2],"starsector"));
         var mm=EmpRegression.mock(ModManagerAPI.class,(s,a)->s.equals("getEnabledModsCopy")?mods:null);
         Global.setSettings(EmpRegression.mock(SettingsAPI.class,(s,a)->s.equals("getModManager")?mm:null));
         AgentMain.init(PatchTest.class.getClassLoader());
@@ -28,5 +29,6 @@ public class PatchTest {
         EmpRegression.main(new String[]{"patched"});
         blackbox.BlackBoxIntelTests.run();
         blackbox.ObjectiveTests.run();
+        blackbox.ExportTests.checkFilesOnDisk(EmpRegression.result("testexport"));
     }
 }

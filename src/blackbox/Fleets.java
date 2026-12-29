@@ -37,6 +37,12 @@ final class Fleets {
         return p;
     }
 
+    // Scripted fleets can enter combat before the campaign clamps CR to 0..1.
+    static float copiedCR(FleetMemberAPI from) {
+        float cr=from.getRepairTracker().getBaseCR();
+        return cr>0f ? Math.min(cr,1f) : 0f;
+    }
+
     static FleetMemberAPI copyShip(FleetMemberAPI from,int side,boolean forRefit) {
         var fit=from.getVariant().clone();
         if (forRefit) refittable(fit);
@@ -170,7 +176,7 @@ final class Fleets {
         fleet.updateCounts();
         for (var m:members) {
             var ship=copies.get(m);
-            ship.getRepairTracker().setCR(m.getRepairTracker().getBaseCR());
+            ship.getRepairTracker().setCR(copiedCR(m));
             if (ship.getVariant()==m.getVariant() || (m.getCaptain()!=null && !m.getCaptain().isDefault()
                     && ship.getCaptain()!=people.get(m.getCaptain())))
                 throw new IllegalStateException("Could not preserve loadout or captain for "+m.getShipName());

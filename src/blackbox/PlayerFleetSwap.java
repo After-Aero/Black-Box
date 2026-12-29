@@ -180,7 +180,7 @@ final class PlayerFleetSwap {
                             || !captain.getPersonalityAPI().getId().equals(c.getPersonalityAPI().getId())))
                         throw new IllegalStateException("Could not copy the captain of "+m.getShipName());
                 }
-                r.add(ship,captain,m.getRepairTracker().getBaseCR());
+                r.add(ship,captain,Fleets.copiedCR(m));
             }
         }
         if (r.ships.isEmpty()) throw new IllegalArgumentException("Empty fleet.");

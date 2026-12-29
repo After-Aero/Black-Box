@@ -5,6 +5,7 @@ import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 final class SavedFleets {
@@ -40,13 +41,24 @@ final class SavedFleets {
     }
 
     static String save(String title,FleetExport.Bundle bundle,int ships) throws Exception {
+        var archive=new JSONObject();
+        archive.put("format",FORMAT);
+        archive.put("name",title);
+        archive.put("id",bundle.key());
+        archive.put("ships",ships);
+        archive.put("files",bundle.files());
+        String json=archive.toString(2);
+        if (json.getBytes(StandardCharsets.UTF_8).length>990000) json=archive.toString(0);
+        if (json.getBytes(StandardCharsets.UTF_8).length>990000)
+            throw new IOException("Fleet exceeds Starsector's 1 MB limit. Try a smaller fleet.");
+
         var entries=index();
         var settings=Global.getSettings();
         String name=bundle.key();
         int n=1;
         while (entries.has(name) || settings.fileExistsInCommon(DIRECTORY+name)) name=bundle.key()+"_"+(++n);
         if (n>1) title+=" ("+n+")";
-        settings.writeTextFileToCommon(DIRECTORY+name,bundle.json());
+        settings.writeTextFileToCommon(DIRECTORY+name,json);
         register(entries,name,title,ships);
         return name;
     }

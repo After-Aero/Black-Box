@@ -61,7 +61,8 @@ if [ -d tests ]; then
   # RC10 needs verification disabled. Its XStream converters initialise when DCR saves a campaign result.
   "${run[@]}" -Xverify:none --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED \
       --add-opens=java.base/java.text=ALL-UNNAMED --add-opens=java.desktop/java.awt.font=ALL-UNNAMED \
-      "-javaagent:$patch/PatchLibAgent.jar" -cp "$cp" blackbox.dcr.PatchTest "$dcr" "$work/black-box.jar" >"$work/hooks.log" 2>&1 || {
+      "-Dcom.fs.starfarer.settings.paths.saves=$work/saves" "-javaagent:$patch/PatchLibAgent.jar" -cp "$cp" \
+      blackbox.dcr.PatchTest "$dcr" "$work/black-box.jar" "$mods/../Contents/Resources/Java/starfarer_obf.jar" >"$work/hooks.log" 2>&1 || {
     cat "$work/hooks.log"
     exit 1
   }

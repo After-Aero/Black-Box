@@ -7,6 +7,11 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.fleet.*;
 import com.fs.starfarer.api.loading.*;
 import com.fs.starfarer.api.ui.*;
+import com.fs.starfarer.settings.StarfarerSettings;
+import data.scripts.combatanalytics.CombatDataExporter;
+import data.scripts.combatanalytics.data.CombatResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 import org.json.*;
 import blackbox.FleetExport.Mode;
@@ -69,6 +74,19 @@ public final class ExportTests {
         });
     }
 
+    static JSONObject export(FleetExport.Bundle bundle,Map<String,String> saved) throws Exception {
+        String path=bundle.export();
+        assert path.startsWith("saves/common/Black Box/Exports/") && path.endsWith("_"+bundle.key()+"/");
+        String prefix=path.substring("saves/common/".length());
+        var files=new JSONObject();
+        for (String file:bundle.files().keySet()) {
+            String text=saved.get(prefix+file);
+            assert text!=null && text.endsWith("\n"):file;
+            files.put(file,file.endsWith(".csv")?text:new JSONObject(text));
+        }
+        return files;
+    }
+
     public static void main(String[] args) throws Exception {
         var saved=new HashMap<String,String>();
         Global.setSettings(stub(SettingsAPI.class,(k,a)->switch(k) {
@@ -90,7 +108,7 @@ public final class ExportTests {
         var extractor=new FleetExport(fleet,player);
         assert extractor.ships.size()==3 && extractor.mothballed==1;
         assert extractor.flagship==null && extractor.vacant.size()==2;
-        var classic=new JSONObject(extractor.build("Signal Lost",Mode.VARIANTS,null).json()).getJSONObject("files");
+        var classic=export(extractor.build("Signal Lost",Mode.VARIANTS,null),saved);
         assert classic.length()==6;
         var fit=classic.getJSONObject("exported_01_parent.variant");
         assert fit.getBoolean("goalVariant") && fit.getInt("fluxCapacitors")==10;
@@ -99,13 +117,13 @@ public final class ExportTests {
         var group=fit.getJSONArray("weaponGroups").getJSONObject(0);
         assert group.getString("mode").equals("ALTERNATING") && group.getBoolean("autofire");
         assert group.getJSONObject("weapons").getString("WS001").equals("diableavionics_banishsmall");
-        var raw=new JSONObject(extractor.build("Signal Lost",Mode.CREW,null).json()).getJSONObject("files");
+        var raw=export(extractor.build("Signal Lost",Mode.CREW,null),saved);
         assert raw.length()==7 && raw.getJSONObject("Source/officers.json").isNull("flagship");
         try { extractor.build("Signal Lost",Mode.DIABLE,extractor.ships.get(0)); throw new AssertionError(); }
         catch(IllegalArgumentException expected) {}
         var pack=extractor.build("Signal Lost",Mode.DIABLE,extractor.vacant.get(1));
         assert pack.boss() && pack.officers()==2 && pack.fits()==2;
-        var files=new JSONObject(pack.json()).getJSONObject("files");
+        var files=export(pack,saved);
         assert !files.has("Handcrafted/For the coder.txt");
         var officers=files.getJSONObject("Source/officers.json");
         assert officers.isNull("flagship") && officers.getBoolean("command_shuttle");
@@ -125,15 +143,15 @@ public final class ExportTests {
         assert !files.getJSONObject("Handcrafted/data/variants/da_signal_lost/da_signal_lost_parent.variant").getBoolean("goalVariant");
         assert files.getString("Handcrafted/rule-row.csv").contains("DAConfigureBounty da_signal_lost");
         assert data.getMembersListCopy().get(3).getCaptain()==null;
+        saved.clear();
         checkMenu(fleet,player,saved);
         data.addFleetMember(member("Flagship",v,player,false));
         var assigned=new FleetExport(fleet,player);
         assert assigned.flagship.index()==5;
-        var source=new JSONObject(assigned.build("Signal Lost",Mode.DIABLE,assigned.flagship).json())
-                .getJSONObject("files").getJSONObject("Source/officers.json");
+        var source=export(assigned.build("Signal Lost",Mode.DIABLE,assigned.flagship),saved).getJSONObject("Source/officers.json");
         assert !source.getBoolean("command_shuttle") && source.getJSONObject("flagship").getInt("index")==5;
         var plain=assigned.build("Signal Lost",Mode.CREW,assigned.flagship);
-        var crew=new JSONObject(plain.json()).getJSONObject("files");
+        var crew=export(plain,saved);
         assert !crew.has("Handcrafted/bounty-roster.json") && crew.length()==9;
         assert crew.getJSONObject("Source/officers.json").getJSONObject("officers").getJSONObject("admiral")
                 .getJSONObject("skills").getInt("gunnery_implants")==2;
@@ -150,10 +168,45 @@ public final class ExportTests {
         });
         var all=new FleetExport(extra,player).build("With reserve",Mode.CREW,null);
         assert all.officers()==3;
-        assert new JSONObject(all.json()).getJSONObject("files").getJSONObject("Source/officers.json")
+        assert export(all,saved).getJSONObject("Source/officers.json")
                 .getJSONObject("officers").has("reserve_1");
         SavedFleetTests.run();
         System.out.println("Four fleet options passed, with modules, officers and a command shuttle.");
+    }
+
+    public static void checkFilesOnDisk(CombatResult combat) throws Exception {
+        var saves=Path.of(System.getProperty("com.fs.starfarer.settings.paths.saves"));
+        var root=saves.resolve("common");
+        var factory=Arrays.stream(StarfarerSettings.class.getMethods())
+                .filter(m->m.getReturnType()==SettingsAPI.class && m.getParameterCount()==0).findFirst().orElseThrow();
+        var settings=(SettingsAPI)factory.invoke(null);
+        Global.setSettings(settings);
+        var fleet=Tests.fleet(false);
+        fleet.getFleetData().addFleetMember(member("Echo",variant(variant(null)),null,false));
+        var export=new FleetExport(fleet,player());
+        for (var mode:List.of(Mode.VARIANTS,Mode.CREW,Mode.DIABLE)) {
+            var bundle=export.build("Test",mode,export.vacant.get(0));
+            var folder=saves.getParent().resolve(bundle.export());
+            for (String name:bundle.files().keySet()) {
+                var file=folder.resolve(name);
+                String text=Files.readString(file);
+                if (name.endsWith(".csv")) assert text.equals(bundle.files().get(name));
+                else assert new JSONObject(text).length()>0;
+                assert !Files.exists(folder.resolve(name+".data"));
+            }
+        }
+        String report="Black Box/1234/summary.tsv";
+        ExportFiles.write(report,"first");
+        ExportFiles.write(report,"second");
+        assert Files.readString(root.resolve(report)).equals("second");
+        assert !settings.fileExistsInCommon(report);
+        for (String name:List.of("Black Box/Fleets/test","Other/report.tsv",report)) {
+            settings.writeTextFileToCommon(name,"normal");
+            assert Files.readString(root.resolve(name+".data")).equals("normal");
+        }
+        String dcr=CombatDataExporter.export(List.of(combat)).location;
+        assert dcr.endsWith(".tsv") && Files.size(saves.getParent().resolve(dcr))>0:dcr;
+        System.out.println("Direct fleet files, batch updates, DCR reports and ordinary .data writes passed.");
     }
 
     static void checkMenu(CampaignFleetAPI fleet,PersonAPI player,Map<String,String> saved) throws Exception {
@@ -182,7 +235,11 @@ public final class ExportTests {
             assert choices.contains("export/"+choice):choices;
             dialog.optionSelected("","export/"+choice);
         }
-        assert saved.size()==3 && saved.keySet().stream().allMatch(s->s.startsWith("Black Box/Exports/"));
+        assert saved.keySet().stream().allMatch(s->s.startsWith("Black Box/Exports/") &&
+                (s.endsWith(".variant") || s.endsWith(".json") || s.endsWith(".csv"))):saved.keySet();
+        assert saved.keySet().stream().map(s->s.split("/")[2]).distinct().count()==3;
+        assert saved.keySet().stream().filter(s->s.endsWith("/Source/officers.json")).count()==2;
+        assert saved.keySet().stream().anyMatch(s->s.endsWith("/Handcrafted/rule-row.csv"));
         assert choices.contains("categories") && BlackBox.batch==null;
         dialog.optionSelected("","export/back");
         assert choices.equals(List.of("export/variants","export/save","export/crew","export/diable","categories")):choices;

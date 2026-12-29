@@ -197,17 +197,15 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                 escapeOption("Close","exit");
                 return;
             }
-            String path=result.save();
+            String path=result.export();
             screen("Fleet exported");
             text.addPara(exportTitle,GOLD);
-            text.addPara(units(export.ships.size(),"ship")+"     /     "+units(result.files(),"file")+" after unpacking");
+            text.addPara(units(export.ships.size(),"ship")+"     /     "+units(result.files().size(),"file"));
             if (result.officers()>0) {
                 text.addPara(units(result.officers(),"officer")+" including the admiral.");
                 if (result.boss()) detail("Flagship",lead.name()+"     /     "+units(result.fits(),"distinct fit")+" including modules");
             }
             text.addPara(path,GOLD);
-            text.addPara("Open Unpack Fleet.html in the Black Box mod folder, drop in the .data file and click Save ZIP.");
-            text.highlightFirstInLastPara("Unpack Fleet.html",GOLD);
             text.addPara("To share a playable copy, choose Export again, then Save fleet.");
             text.highlightFirstInLastPara("Save fleet",GOLD);
             options.addOption("Export again","export/back");
@@ -438,7 +436,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         detail("Current speed",speed+"x     /     "+units(speed,"combat step")+" per frame");
         text.addPara("Starsector's native speed setting keeps the simulation at full fidelity.");
         text.addPara("30x runs 30 combat steps per frame. Your CPU sets the pace, so you may get less than a 30x speedup.");
-        text.addPara("Check Effective speed in runs.tsv.data for the actual speedup.");
+        text.addPara("Check Effective speed in runs.tsv for the actual speedup.");
         text.highlightFirstInLastPara("Effective speed",GOLD);
         for (int n:BlackBoxSettings.SPEEDS) {
             if ((n>10)==higher) options.addOption(n+"x"+(speed==n?" (current)":""),"speed/"+n);
@@ -597,7 +595,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                 text.highlightFirstInLastPara("Black Box",GOLD);
                 text.addPara(units(batch.completed,"result")+" saved in");
                 text.addPara("saves/common/"+batch.report.prefix,GOLD);
-                text.addPara("Start with summary.tsv.data for the batch or runs.tsv.data for individual fights and their DCR files.");
+                text.addPara("Start with summary.tsv for the batch or runs.tsv for individual fights and their DCR files.");
             } else text.addPara("No battles completed in this batch.");
         }
         batch=null;

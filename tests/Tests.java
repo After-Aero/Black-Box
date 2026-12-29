@@ -75,6 +75,13 @@ public class Tests {
         PersonAPI[] captain={c},admiral={null};
         String id="m"+(++ids);
         boolean[] flag={true};
+        float[] cr={.7f};
+        var tracker=stub(RepairTrackerAPI.class,(s,x)->switch(s) {
+            case "getBaseCR" -> cr[0];
+            case "getMaxCR" -> .7f;
+            case "setCR" -> cr[0]=(float)x[0];
+            default -> null;
+        });
         return stub(FleetMemberAPI.class,(k,a)->switch(k) {
             case "getVariant" -> v;
             case "getId" -> id;
@@ -82,7 +89,7 @@ public class Tests {
             case "getFleetCommanderForStats" -> admiral[0];
             case "getCaptain" -> captain[0];
             case "setCaptain" -> captain[0]=(PersonAPI)a[0];
-            case "getRepairTracker" -> stub(RepairTrackerAPI.class,(s,x)->s.equals("getBaseCR")?.7f:null);
+            case "getRepairTracker" -> tracker;
             case "getStatus" -> stub(FleetMemberStatusAPI.class,(s,x)->s.equals("getHullFraction")?1f:null);
             case "getHullId" -> "test_hull";
             case "getType" -> FleetMemberType.SHIP;
@@ -478,6 +485,16 @@ public class Tests {
         }
         System.out.println("38 vanilla presets, encounter flags, 2 x 200 ships, 10 commanders, ten speeds and restoration passed.");
     }
+    static void checkCopiedCR(CampaignFleetAPI source,float cr,float expected) {
+        var tracker=source.getFlagship().getRepairTracker();
+        tracker.setCR(cr);
+        for (int side=0;side<=1;side++) {
+            var copy=Fleets.copy(source,side);
+            assert copy.getFlagship().getRepairTracker().getBaseCR()==expected : cr;
+            assert tracker.getBaseCR()==cr;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         assert Bounties.desiredFP(100,0.5f,180)==140 && Bounties.desiredFP(100,0.5f,50)==100;
         assert Reports.cell("=1\t2").equals("'=1 2");
@@ -492,6 +509,13 @@ public class Tests {
         SwapTests.run();
         DiableCrewTests.run();
         setup(original);
+        var source=fleet(true);
+        checkCopiedCR(source,100f,1f); // Montressor escorts in Tania 1.5.0
+        checkCopiedCR(source,1f,1f);
+        checkCopiedCR(source,source.getFlagship().getRepairTracker().getMaxCR(),.7f);
+        checkCopiedCR(source,.53f,.53f);
+        checkCopiedCR(source,0f,0f);
+        checkCopiedCR(source,-.1f,0f);
         jump();
         var enemy=fleet(true);
         presets(original,enemy);

@@ -43,7 +43,7 @@ final class Reports {
 
     private void write(String name, StringBuilder data) throws Exception {
         if (data.length()>PART_SIZE) writeParts(name,data.toString());
-        else Global.getSettings().writeTextFileToCommon(prefix+name+".tsv",data.toString());
+        else ExportFiles.write(prefix+name+".tsv",data.toString());
     }
     String writeParts(String name,String tsv) throws Exception {
         int start=0,part=0;
@@ -53,7 +53,7 @@ final class Reports {
             if (end<tsv.length()) end=tsv.lastIndexOf('\n',end-1)+1;
             if (end<=start) throw new IllegalStateException("Single report row exceeds file limit");
             String file=prefix+name+String.format(Locale.ROOT,"_part%03d.tsv",++part);
-            Global.getSettings().writeTextFileToCommon(file,tsv.substring(start,end));
+            ExportFiles.write(file,tsv.substring(start,end));
             start=end;
         }
         return "saves/common/"+prefix+name+"_part001.tsv through part"+String.format(Locale.ROOT,"%03d",part);
