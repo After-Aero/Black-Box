@@ -4,7 +4,9 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.EngagementResultAPI;
+import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.TextFieldAPI;
+import com.fs.starfarer.api.ui.UIPanelAPI;
 import java.awt.Color;
 import java.util.*;
 import org.lwjgl.input.Keyboard;
@@ -38,17 +40,30 @@ final class TrialDialog implements InteractionDialogPlugin {
     private void categories() {
         export=null;
         preview=null;
-        screen("Fleet selection");
-        text.addPara("Your side     /     "+playerLabel(),GOLD);
-        text.addPara("Choose a fleet to fight or copy.");
+        screen("Pick a fight");
+        detail("Your side",playerLabel());
+        if (player==null) {
+            text.addPara("Pick an opponent. The AI flies fresh copies of both fleets. You can lose every ship and still have them all back in the campaign.");
+            text.addPara("Want to swap sides? Pick their fleet first, then choose Copy this fleet...");
+            text.highlightFirstInLastPara("Copy this fleet...",GOLD);
+        } else {
+            text.addPara(player.summary());
+            text.addPara("Pick an opponent. You keep this lineup until you switch back or close the menu.");
+            text.addPara("Exports still use your campaign fleet.");
+        }
+        boolean swapped=PlayerFleetSwap.current()!=null;
+        if (swapped)
+            text.addPara("You've replaced your campaign fleet. Restore it before disabling The Trials.",GOLD);
+        else text.addPara("Recent fights are under The Trials in Intel (E).");
         for(var c:Opponents.Category.values()) {
             if (c==Opponents.Category.TANIA && !Tania.enabled()) continue;
+            if (c==Opponents.Category.IBB && !Ibb.load()) continue;
             options.addOption(c.label,c);
         }
         if (player!=null) options.addOption("Use campaign fleet again","fleet/clear");
-        if (PlayerFleetSwap.current()!=null) options.addOption("Restore original fleet and skills","fleet/restore");
+        if (swapped) options.addOption("Restore original fleet and skills","fleet/restore");
         options.addOption(player==null?"Export current fleet":"Export campaign fleet","export/open",GOLD,"Export ships and officers from your campaign.");
-        exit("Close");
+        escapeOption("Close","exit");
     }
     private void screen(String title) {
         field=null;
@@ -56,44 +71,55 @@ final class TrialDialog implements InteractionDialogPlugin {
         text.clear();
         text.addPara("THE TRIALS     /     "+title,GOLD);
     }
-    private void exit(String title) {
-        options.addOption(title,"exit");
-        options.setShortcut("exit",Keyboard.KEY_ESCAPE,false,false,false,true);
+    private void detail(String label,String value) {
+        text.addPara(label+"     "+value);
+        text.highlightFirstInLastPara(label,GOLD);
+    }
+    private static String units(long n,String noun) {
+        return n+" "+noun+(n==1?"":"s");
+    }
+    private void escapeOption(String title,String id) {
+        options.addOption(title,id);
+        // After the ninth button there's no number key. A second shortcut would print "null. Close [Esc]".
+        if (options instanceof UIPanelAPI panel) {
+            var rows=panel.getChildrenCopy2();
+            if (rows.size()>9 && rows.get(rows.size()-1) instanceof ButtonAPI button) {
+                button.setShortcut(Keyboard.KEY_ESCAPE,true);
+                return;
+            }
+        }
+        options.setShortcut(id,Keyboard.KEY_ESCAPE,false,false,false,true);
     }
     private void exportMenu() {
-        screen("Export current fleet");
-        text.addPara(export.ships.size()+" active ships     /     "+export.mothballed+" mothballed ships excluded");
+        screen("Export campaign fleet");
+        if (player!=null) text.addPara("Only your campaign fleet gets exported. The fleet you picked for trials stays here.",GOLD);
+        text.addPara(units(export.ships.size(),"active ship")+"     /     "+units(export.mothballed,"mothballed ship")+" excluded");
         if (export.ships.isEmpty()) {
-            text.addPara("No active ships to export.",GOLD);
+            text.addPara("You need an active ship to export. Command shuttles and standalone wings don't count.",GOLD);
         } else {
-            text.addPara("Fleet name");
+            text.addPara("Fleet name (1 to 60 characters)");
             field=text.beginTooltip().addTextField(320,5);
             field.setText(exportTitle);
             text.addTooltip();
-            text.addPara("Variants only exports each active ship and its modules.");
-            text.addPara("Fleet + officers includes the captains, your skills and files for a Diable boss fleet.");
+            detail("Variants only","Save the loadouts of your ships and their modules as .variant files.");
+            detail("Fleet + officers","Add captains, your skills and the files for a Diable boss fleet.");
             if (export.flagship==null)
-                text.addPara("You command no active ship. Choose a vacant flagship for the copy or keep the original roster.",GOLD);
-            else text.addPara("Flagship     "+export.flagship.name());
+                text.addPara("You aren't piloting an active ship. Fleet + officers will ask where to put the admiral.");
+            else detail("Flagship",export.flagship.name());
             options.addOption("Variants only","export/variants");
             options.addOption("Fleet + officers","export/crew");
         }
-        exportBack("Back","categories");
-    }
-
-    private void exportBack(String label,String id) {
-        options.addOption(label,id);
-        options.setShortcut(id,Keyboard.KEY_ESCAPE,false,false,false,true);
+        escapeOption("Back","categories");
     }
 
     private void exportSeats() {
-        screen("Flagship for the boss copy");
+        screen("Choose a flagship for the export");
         var seats=export.vacant;
         text.addPara(exportTitle,GOLD);
-        if (seats.isEmpty()) text.addPara("Every ship has a captain. Free a seat to prepare a boss fleet, or export the original roster.");
+        if (seats.isEmpty()) text.addPara("Every ship has a captain. To make a boss fleet, free up a ship in your fleet screen and try again.");
         else {
-            text.addPara("Choose a vacant ship. Your fleet in the campaign stays as it is.");
-            text.addPara("Page "+(seatPage+1)+" of "+((seats.size()+PAGE-1)/PAGE));
+            text.addPara("Pick an unofficered ship for the admiral to fly in the boss fleet. Your campaign fleet stays as it is.");
+            if (seats.size()>PAGE) text.addPara("Page "+(seatPage+1)+" of "+((seats.size()+PAGE-1)/PAGE));
             for (int i=seatPage*PAGE;i<Math.min(seats.size(),(seatPage+1)*PAGE);i++) {
                 var ship=seats.get(i);
                 options.addOption(ship.index()+". "+ship.name()+"  /  "+ship.member().getVariant().getHullSpec().getHullName(),"export/seat/"+i);
@@ -101,8 +127,9 @@ final class TrialDialog implements InteractionDialogPlugin {
             if (seatPage>0) options.addOption("Previous page","export/prev");
             if ((seatPage+1)*PAGE<seats.size()) options.addOption("Next page","export/next");
         }
+        detail("Original roster only","Keep the ships and officers as they are and skip the boss files.");
         options.addOption("Original roster only","export/source", "Include officers without preparing a boss fleet.");
-        exportBack("Back","export/back");
+        escapeOption("Back","export/back");
     }
 
     private void exportAction(String cmd) {
@@ -121,7 +148,7 @@ final class TrialDialog implements InteractionDialogPlugin {
                 case "variants","crew" -> {
                     exportTitle=field.getText().strip();
                     if (exportTitle.isEmpty() || exportTitle.length()>60) {
-                        text.addPara("Enter a fleet name of 1 to 60 characters.",GOLD);
+                        text.addPara("Give the fleet a name between 1 and 60 characters.",GOLD);
                         return;
                     }
                     if ("crew".equals(cmd) && export.flagship==null) {
@@ -136,23 +163,24 @@ final class TrialDialog implements InteractionDialogPlugin {
             String path=result.save();
             screen("Fleet exported");
             text.addPara(exportTitle,GOLD);
-            text.addPara(export.ships.size()+" ships     /     "+result.files()+" files in one export");
+            text.addPara(units(export.ships.size(),"ship")+"     /     "+units(result.files(),"file")+" in one bundle");
             if (result.officers()>0) {
-                text.addPara(result.officers()+" officers including the admiral.");
-                if (result.boss()) text.addPara("Boss flagship     "+lead.name()+"     /     "+result.fits()+" distinct fits including modules");
-                else text.addPara("Original roster only. No boss flagship assigned.");
+                text.addPara(units(result.officers(),"officer")+" including the admiral.");
+                if (result.boss()) detail("Boss flagship",lead.name()+"     /     "+units(result.fits(),"distinct fit")+" including modules");
+                else text.addPara("Saved the original roster without the boss files.");
             }
-            text.addPara("Send this file to the fleet author.",GOLD);
+            text.addPara("Sharing the fleet? Send this one file.",GOLD);
             text.addPara(path);
-            text.addPara("To get a ZIP, open Unpack Fleet.html in the mod folder and drop the file onto it.");
+            text.addPara("For a ZIP, open Unpack Fleet.html in this mod's folder and drop the .data file onto the page.");
+            text.highlightFirstInLastPara("Unpack Fleet.html",GOLD);
             options.addOption("Export again","export/back");
             options.addOption("Main menu","categories");
-            exit("Close");
+            escapeOption("Close","exit");
         } catch (Exception | LinkageError error) {
             Global.getLogger(Trials.class).error("Fleet export failed",error);
             screen("Export failed");
-            text.addPara(Objects.toString(error.getMessage(),"See starsector.log"),GOLD);
-            exportBack("Main menu","categories");
+            problem(error);
+            escapeOption("Main menu","categories");
         }
     }
 
@@ -160,15 +188,35 @@ final class TrialDialog implements InteractionDialogPlugin {
         var ids=Opponents.find(category,query);
         page=Math.min(page,Math.max(0,(ids.size()-1)/PAGE));
         screen(category.label);
-        text.addPara("Your side     /     "+playerLabel());
-        text.addPara("Search this category by name or ID");
+        detail("Your side",playerLabel());
+        text.addPara(switch (category) {
+            case BOUNTIES -> "You can test a bounty without taking the job. Some targets need to exist in your save.";
+            case THREAT -> "Start with a lone Fabricator or give it some company. Overwhelming is a custom stress test.";
+            case DWELLER -> "Feeble starts with a handful of Tendrils. Extreme brings two Maws.";
+            case REMNANT -> "Each Ordo keeps its own admiral and fleet skills. Even if you bring ten.";
+            case DEFENSE -> "Looking for the Diktat? Try Hyder or Caden for the two defense armadas.";
+            case PATROLS -> "Try Askonia for the quest fleets with level 15 commanders. No quest progress needed.";
+            case TANIA -> "Tania supplies the ships and officers. You can fight or copy them without starting the quests.";
+            case IBB -> "Even bounties you've already collected are fair game. This list depends on your enabled mods.";
+        });
+        text.addPara(switch (category) {
+            case BOUNTIES -> "Search by bounty, faction or ID";
+            case IBB -> "Search by captain or flagship";
+            case DEFENSE, PATROLS -> "Search by fleet, faction or ID";
+            default -> "Search by name, description or ID";
+        });
         field=text.beginTooltip().addTextField(280,5);
         field.setText(query);
         text.addTooltip();
-        text.addPara(ids.size()+" matches     /     Page "+(page+1)+" of "+Math.max(1,(ids.size()+PAGE-1)/PAGE));
-        if (ids.isEmpty() && query.isBlank() && category==Opponents.Category.TANIA)
-            text.addPara("No compatible Tania fleets found. Check starsector.log.",GOLD);
-        else if (ids.isEmpty()) text.addPara(category!=Opponents.Category.BOUNTIES?"Try a different search.":"Clear the search or check that MagicBounties is enabled.");
+        if (!ids.isEmpty()) {
+            text.addPara(units(ids.size(),"fleet")+(ids.size()>PAGE?"     /     Page "+(page+1)+" of "+((ids.size()+PAGE-1)/PAGE):""));
+        } else if (!query.isBlank()) {
+            text.addPara("No matches. Clear the field and press Search to see the whole list.",GOLD);
+        } else if (category==Opponents.Category.BOUNTIES) {
+            text.addPara("No bounties loaded. Check that MagicBounties is enabled.",GOLD);
+        } else {
+            text.addPara("No compatible fleets found. Check starsector.log for details.",GOLD);
+        }
         options.addOption("Search","search");
         for (int i=page*PAGE;i<Math.min(ids.size(),(page+1)*PAGE);i++) {
             var key=ids.get(i);
@@ -177,15 +225,14 @@ final class TrialDialog implements InteractionDialogPlugin {
         }
         if (page>0) options.addOption("Previous page","prev");
         if ((page+1)*PAGE<ids.size()) options.addOption("Next page","next");
-        options.addOption("Back to categories","categories");
-        options.setShortcut("categories",Keyboard.KEY_ESCAPE,false,false,false,true);
+        escapeOption("Back to categories","categories");
     }
     private String playerLabel() {
         if (player!=null) return player.label()+" (trials only)";
         var label=PlayerFleetSwap.current();
         long n=Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy().stream()
                 .filter(m->!m.isFighterWing() && !PlayerFleetSwap.shuttle(m)).count();
-        return (label==null?"Campaign fleet":label)+" ("+n+" ships)";
+        return (label==null?"Campaign fleet":label)+" ("+units(n,"ship")+")";
     }
 
     private void fleetAction(String action) {
@@ -198,17 +245,16 @@ final class TrialDialog implements InteractionDialogPlugin {
                     text.addPara(preview.summary());
                     text.addPara(preview.command());
                     if (!preview.setup().isEmpty()) text.addPara(preview.setup());
-                    text.addPara("Trials only keeps this exact fleet on your side until you close the menu. Choose an opponent next.");
-                    text.addPara("Campaign replacement lets you refit or export the ships. It replaces your officers and player skills.");
-                    if (preview.fleets().size()>1) text.addPara("Campaign uses one admiral for all groups. Trials keep separate commanders.",GOLD);
+                    detail("Use for trials only","Keep these ships and captains until you close the menu. Your opponent sets the battle conditions.");
+                    detail("Replace my campaign fleet","Swap your ships, officers and skills so you can refit or export this fleet.");
+                    if (preview.fleets().size()>1) text.addPara("Trials keep each group's admiral. In the campaign, the first admiral commands all groups.",GOLD);
                     options.addOption("Use for trials only","fleet/trial",GOLD,null);
                     options.addOption("Replace my campaign fleet...","fleet/confirm");
-                    exportBack("Back to setup","back");
+                    escapeOption("Back to setup","back");
                 }
                 case "trial" -> {
                     player=preview;
                     categories();
-                    text.addPara(player.summary());
                 }
                 case "clear" -> { player=null; categories(); }
                 case "confirm" -> {
@@ -216,39 +262,42 @@ final class TrialDialog implements InteractionDialogPlugin {
                     text.addPara(preview.label(),GOLD);
                     text.addPara(preview.summary());
                     text.addPara(preview.command());
-                    text.addPara("Use a test save. This changes your actual ships, officers, level, XP and skills. Crew is added if needed.");
+                    text.addPara("Use a test save. This replaces your ships, officers, level, XP and skills.",GOLD);
                     if (PlayerFleetSwap.current()!=null)
-                        text.addPara("This discards the current test fleet and any refits. The first backup stays available.",GOLD);
-                    text.addPara("Use Restore original fleet and skills in Shift + F9 to undo. Campaign events and inventory changes persist.");
+                        text.addPara("You'll lose the current test fleet and its refits. Restore still brings back your original fleet.",GOLD);
+                    else text.addPara("The Trials keeps your original fleet and skills. It adds crew if the new ships need it.");
+                    text.addPara("Use Shift + F9 to restore your fleet and skills. Purchases, cargo changes and quest progress carry over.");
                     options.addOption("Replace my fleet and skills","fleet/apply");
-                    exportBack("Cancel","back");
+                    escapeOption("Cancel","back");
                 }
                 case "apply" -> {
                     PlayerFleetSwap.replace(preview.id(),preview.label(),preview.fleets());
                     player=null;
                     exportTitle="";
                     categories();
-                    text.addPara("Campaign fleet replaced. Close to refit, or choose an opponent.");
+                    text.addPara("Fleet replaced. Close the menu to refit, or pick an opponent now.",GOLD);
                 }
                 case "restore" -> {
                     screen("Restore original fleet");
-                    text.addPara("Discard the current ships, refits and officer changes. Restore the original ships, officers and player build?");
+                    text.addPara("You'll get back the ships, officers, level, XP and skills you had before the first swap.");
+                    text.addPara("You'll lose the test fleet, including new ships and refits. Export anything you want to keep first.",GOLD);
+                    text.addPara("This won't undo purchases, story points spent or quest progress.");
                     options.addOption("Restore original fleet and skills","fleet/undo");
-                    exportBack("Cancel","categories");
+                    escapeOption("Cancel","categories");
                 }
                 case "undo" -> {
                     PlayerFleetSwap.restore();
                     player=null;
                     exportTitle="";
                     categories();
-                    text.addPara("Original fleet and skills restored.");
+                    text.addPara("Your original fleet, officers and skills are back.",GOLD);
                 }
             }
         } catch (Exception | LinkageError e) {
             Global.getLogger(Trials.class).error("Fleet selection failed",e);
             screen("Could not switch fleets");
-            text.addPara(Objects.toString(e.getMessage(),"See starsector.log"),GOLD);
-            exportBack("Main menu","categories");
+            problem(e);
+            escapeOption("Main menu","categories");
         }
     }
 
@@ -257,46 +306,66 @@ final class TrialDialog implements InteractionDialogPlugin {
         screen(Opponents.label(id));
         var preset=Opponents.presets.get(id);
         var s=preset==null?MagicBountyLoader.BOUNTIES.get(id):null;
-        text.addPara(id);
-        text.addPara("Your side     /     "+playerLabel(),GOLD);
-        text.addPara("Both admirals use AI. Battle size follows your settings ("+Global.getSettings().getBattleSize()+").");
+        detail("Your side",playerLabel());
+        text.addPara("AI vs AI     /     Battle size "+Global.getSettings().getBattleSize()+"     /     "+units(count,"fight")+" at "+speed+"x");
         var method=preset==null?Bounties.reader(id,s):null;
         boolean stored=method==Bounties.Reader.EXISTING;
         if (preset!=null) {
             text.addPara(preset.description());
-            if (preset.strength()!=null) text.addPara("Dwellers deploy together without objectives.");
         } else {
+            detail("Bounty ID",id);
             if (stored) reroll=false;
             if (method==Bounties.Reader.SCRIPT_SKIPPED)
-                text.addPara("The Trials skips "+s.job_pick_script+". The starting fleet may differ.",GOLD);
+                text.addPara("Skipping "+s.job_pick_script+". Check the roster for missing officers or refits.",GOLD);
             else if (stored || method==Bounties.Reader.ADVERSARY_OFFICERS) text.addPara(method.description,GOLD);
             else if (!method.description.isEmpty()) text.addPara(method.description);
             if ((method==Bounties.Reader.ADVERSARY || method==Bounties.Reader.ADVERSARY_OFFICERS)
                     && Global.getSettings().getModManager().isModEnabled("second_in_command"))
-                text.addPara("Second-in-Command presets are omitted.",GOLD);
+                text.addPara("No Second-in-Command preset in this trial.",GOLD);
         }
-        text.addPara("Each battle starts with fresh copies. DCR exports automatically. Shift + F9 ends the batch.");
+        detail("Player Deploy All",deploy
+                ?"Send in reserves up to the usual DP cap."
+                :"Let your admiral hold ships in reserve.");
+        boolean allowObjectives=Opponents.allowsObjectives(id);
+        if (!allowObjectives) {
+            detail("Objectives",preset.category()==Opponents.Category.DWELLER
+                    ?"No capture points. The Dwellers use Deploy All."
+                    :"No capture points in this encounter.");
+        } else if (!objectives) {
+            detail("Objectives","No capture points to fight over.");
+        } else if (preset!=null && preset.category()==Opponents.Category.THREAT) {
+            detail("Objectives","Random layout, even in small Threat battles.");
+        } else {
+            detail("Objectives","Random layout if the fight is big enough.");
+        }
+        if (!stored) detail("Enemy fleet",reroll
+                ?"Roll a new enemy each fight. Handcrafted fleets can still come out the same."
+                :"Same ships and captains every fight.");
+        text.addPara("Shift + F9 stops the batch. Finished fights are saved.");
+        text.highlightFirstInLastPara("Shift + F9",GOLD);
         options.addOption("Start "+count+" battle"+(count==1?"":"s"),"start",GOLD,null);
         options.addOption("Battles     "+count,"count");
         options.addOption("Speed     "+speed+"x","speed");
         options.addOption("Player Deploy All     "+(deploy?"On":"Off"),"deploy");
-        if (Opponents.allowsObjectives(id)) options.addOption("Objectives     "+(objectives?"Random layout":"Off"),"objectives");
+        if (allowObjectives) options.addOption("Objectives     "+(objectives?"Random layout":"Off"),"objectives");
         if (!stored) options.addOption("Enemy fleet     "+(reroll?"Regenerate each battle":"Fixed for batch"),"reroll");
         options.addOption("Copy this fleet...","fleet/preview",GOLD,"Use this fleet on your side for trials or refit it in campaign.");
         options.addOption("Change opponent","browse");
-        exit("Close");
+        escapeOption("Close","exit");
     }
     private void speeds(boolean higher) {
         screen("Simulation speed");
-        text.addPara("Current setting: "+speed+" combat steps per rendered frame.");
-        text.addPara("More steps can lower the frame rate. Compare Effective speed in the run log to see which setting finishes battles fastest.");
+        detail("Current speed",speed+"x     /     "+units(speed,"combat step")+" per frame");
+        text.addPara("Starsector's native simulation runs more combat steps between frames. You keep full simulation fidelity at every speed.");
+        text.addPara("30x means 30 full steps per frame. Your CPU sets the pace. If the frame rate drops, you won't get a 30x speedup.");
+        text.addPara("Check Effective speed in runs.tsv.data to see how fast the fight actually ran.");
+        text.highlightFirstInLastPara("Effective speed",GOLD);
         for (int n:TrialSettings.SPEEDS) {
             if ((n>10)==higher) options.addOption(n+"x"+(speed==n?" (current)":""),"speed/"+n);
         }
         if (higher) options.addOption("Lower speeds (1x to 10x)","lower");
         else options.addOption("Higher speeds (12x to 30x)","higher");
-        options.addOption("Back to setup","back");
-        options.setShortcut("back",Keyboard.KEY_ESCAPE,false,false,false,true);
+        escapeOption("Back to setup","back");
     }
     public void optionSelected(String label,Object data) {
         try {
@@ -329,7 +398,10 @@ final class TrialDialog implements InteractionDialogPlugin {
                 case "reroll" -> { reroll=!reroll; configure(); }
                 case "count" -> {
                     screen("Number of battles");
-                    text.addPara("Enter a number from 1 to 500 or choose a preset.");
+                    text.addPara("One fight can be a fluke. Run a batch to see how often your side wins.");
+                    text.addPara("Each fight starts fresh and gets its own report. The batch summary covers all completed fights.");
+                    text.addPara("Choose a preset below or enter a whole number from 1 to 500.");
+                    text.highlightFirstInLastPara("1 to 500",GOLD);
                     field=text.beginTooltip().addTextField(120,5);
                     field.setText(""+count);
                     text.addTooltip();
@@ -347,7 +419,7 @@ final class TrialDialog implements InteractionDialogPlugin {
                 default -> {
                     String number="custom".equals(cmd)?field.getText().strip():cmd;
                     if (!number.matches("[1-9][0-9]{0,2}") || Integer.parseInt(number)>500) {
-                        text.addPara("Choose 1 to 500.",GOLD);
+                        text.addPara("Enter a whole number from 1 to 500, then choose Use entered number.",GOLD);
                         return;
                     }
                     count=Integer.parseInt(number);
@@ -360,8 +432,8 @@ final class TrialDialog implements InteractionDialogPlugin {
     private void next() throws Exception {
         countdown=-1;
         screen("Battle "+(batch.completed+1)+" of "+count);
-        text.addPara(Opponents.label(id));
-        text.addPara("Shift + F9 during combat stops the batch.");
+        detail("Opponent",batch.label);
+        text.addPara("Shift + F9 stops the batch and discards this fight. Earlier results are safe.");
         Trials.batch=batch;
         batch.launch(dialog);
     }
@@ -375,11 +447,11 @@ final class TrialDialog implements InteractionDialogPlugin {
                 finish(batch.stopped==null?"Complete":batch.stopped);
                 return;
             }
-            screen("Battle "+batch.completed+" of "+count+" exported");
-            text.addPara(batch.report.score());
-            text.addPara("Next battle in 3 seconds.");
-            options.addOption("Stop here","stop");
-            options.setShortcut("stop",Keyboard.KEY_ESCAPE,false,false,false,true);
+            screen("Battle "+batch.completed+" of "+count+" saved");
+            detail(result.didPlayerWin()?"Victory":"Defeat",batch.label);
+            detail("Your side",batch.report.score());
+            text.addPara("Next fight in 3 seconds. Choose Stop here to finish with this result.");
+            escapeOption("Stop here","stop");
             countdown=System.nanoTime()+3_000_000_000L;
         } catch (Exception | LinkageError ex) { failed(ex); }
     }
@@ -387,10 +459,16 @@ final class TrialDialog implements InteractionDialogPlugin {
         if (countdown==-1) return;
         if (System.nanoTime()-countdown>=0) try { next(); } catch (Exception | LinkageError e) { failed(e); }
     }
+    private void problem(Throwable error) {
+        String message=error.getMessage();
+        if (message!=null && !message.isBlank()) text.addPara(message,GOLD);
+        if (message==null || !message.contains("starsector.log"))
+            text.addPara("See starsector.log for details.");
+    }
     private void failed(Throwable error) {
         Global.getLogger(Trials.class).error("The Trials stopped",error);
         finish("Stopped");
-        text.addPara(error.getClass().getSimpleName()+" - "+Objects.toString(error.getMessage(),"See starsector.log"),GOLD);
+        problem(error);
     }
     private void finish(String reason) {
         countdown=-1;
@@ -398,14 +476,22 @@ final class TrialDialog implements InteractionDialogPlugin {
         TrialSettings.restore();
         screen(reason);
         if (batch!=null) {
-            text.addPara(batch.report.score());
-            text.addPara("Reports in saves/common/"+batch.report.prefix);
+            detail("Opponent",batch.label);
+            if (batch.stopped!=null) text.addPara("The unfinished fight doesn't count.");
+            if (batch.completed>0) {
+                detail("Your side",batch.report.score());
+                text.addPara("Close the menu, press E and open The Trials to review your last 20 fights. Loading a save clears that list.");
+                text.highlightFirstInLastPara("The Trials",GOLD);
+                text.addPara(units(batch.completed,"result")+" saved in");
+                text.addPara("saves/common/"+batch.report.prefix,GOLD);
+                text.addPara("Start with summary.tsv.data for the batch or runs.tsv.data for individual fights and their DCR files.");
+            } else text.addPara("No battles completed in this batch.");
         }
         batch=null;
-        if (id!=null && category==Opponents.Category.TANIA && !Tania.encounter(id).available())
+        if (id!=null && !Opponents.available(id))
             options.addOption("Change opponent","browse");
         else options.addOption("Back to setup","back");
-        exit("Close");
+        escapeOption("Close","exit");
     }
     public void optionMousedOver(String s,Object d) {}
     public Object getContext(){ return null; }

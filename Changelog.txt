@@ -1,0 +1,64 @@
+===============================================================================
+DATE: 29/12/2026
+VERSION: Version 0.4.0
+===============================================================================
+
+New fleets (Shift + F9)
+* Search for "Askonia" under Faction armadas and patrols to fight the Mercenary Force or either version of the Executive Armada. All three have level 15 commanders.
+* Added seven Navarchy of Tania fleets, including Carina Sentinel, The Montressor Fleet and Redemption. You can fight or copy them without starting the quests.
+    * Redemption borrows the Dark Scavenger's asteroid field. Losing a ship in the original one can fail the actual quest.
+* Added an IBB menu when Ship/Weapon Pack's International Bounty Board is enabled. Search by captain or flagship, even if you've already collected the bounty.
+
+MagicBounties
+* New Adversary bounties that use the usual officer list now get their captains automatically.
+* The picker tells you when a bounty gets its custom officers and warns you if it skips a script.
+
+Combat reports
+* Press E and open The Trials to see the full DCR report for each of your last 20 fights. They stay out of your campaign stats.
+    * Loading a save clears the list. Run 500 fights and you still get all 500 exports.
+
+QOL
+* Reworked the entire Shift + F9 user experience and rewrote the tooltips to make The Trials more intuitive to use.
+
+General Bugfixing
+* Fixed batch reports crediting your fleet with EMP hits and micromissile launches from unknown sources. The individual reports still have the raw data.
+* Fixed a bug where copying a modular ship into your campaign fleet could change the stock variant too.
+* Fixed "null" showing up next to Close when backing out of MagicBounties.
+
+===============================================================================
+DATE: 28/12/2026
+VERSION: Version 0.3.2 - Main Menu Missions Hotfix
+===============================================================================
+
+General Bugfixing
+* Fixed the Admiral AI taking over missions launched from the main menu. You can deploy, give orders and fly your own ship again.
+    * Shift + F8 only affects campaign battles. The AI still handles both sides of a trial.
+
+===============================================================================
+DATE: 28/12/2026
+VERSION: Version 0.3.1 - "One roster is plenty"
+===============================================================================
+
+Fleet Trials is now The Trials. If you're updating, replace the old folder.
+
+Fleet exports
+* "Fleet + officers" now lists each escort alongside its captain. Six identical Wolves and one officer? You can tell which Wolf they're flying.
+* MagicBounties gets its escort counts from the same list. The flagship stays separate.
+
+Diable Avionics
+* The Answer, The Last Line and bounty officers now come straight from Diable. You'll need the Diable update with the new handcrafted fleets for those fights.
+
+===============================================================================
+DATE: 27/12/2026
+VERSION: Version 0.3.0 - Fleet Trials
+===============================================================================
+
+Initial release
+* Press Shift + F9 on the campaign map to pick a fight. Let the Admiral AI run it up to 500 times.
+* Convinced the other guy had the better fleet? Copy it, refit it and swap sides. You can export the ships with their officers, too.
+    * Trials use copies. Use a test save if you replace your campaign fleet.
+* Shift + F8 hands ordinary campaign battles over to the Admiral AI.
+
+Combat reports
+* Detailed Combat Results now shows how much damage each weapon did to fighters, even if it didn't kill any.
+* Exports track EMP hits, weapon and engine disables, and how many Diable micromissiles were in flight on average and at peak.

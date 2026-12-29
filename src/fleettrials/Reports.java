@@ -18,15 +18,17 @@ final class Reports {
     private int wins,played;
     private double seconds;
     private static final String[] SIDE={"Player","Enemy"};
+    private static final String NO_DAMAGE=new Stats().damageColumns();
+    private static final int PART_SIZE=900_000;
     private static final String METRICS="Ship shields\tShip armor\tShip hull\tShip EMP\tFighter hull\tMissile kills\tShip kills";
     private static final String FLEET=METRICS+"\tShip seconds\tShip hull per deployed minute\tDisabled\tDestroyed\tRetreated\tMicros\tMean airborne\tEMP through shields\tEMP-only weapon disables\tEMP-only engine disables";
 
-    Reports(Batch b,String label) throws Exception {
+    Reports(Batch b) throws Exception {
         row(runs,"Run","Outcome","Combat ID","Seconds","Map seed","Objectives","DCR file","Side","Enemy deploy all");
         append(runs,FLEET+"\tWall seconds\tEffective speed");
         StringBuilder settings=new StringBuilder();
         row(settings,"Opponent","Opponent ID","Runs","Steps per frame","Player deploy all","Reroll","Objectives","Battle size","Adversary setup","Player source","Player fleet ID","Player Adversary setup");
-        row(settings,label,b.id,b.count,b.speed,b.deploy,b.reroll,b.objectives,Global.getSettings().getBattleSize(),
+        row(settings,b.label,b.id,b.count,b.speed,b.deploy,b.reroll,b.objectives,Global.getSettings().getBattleSize(),
                 b.opponent.get(0).hasTag(Adversary.APPLIED),b.selectedPlayer?"Picker":"Campaign",
                 Objects.toString(b.playerId,""),b.playerTemplates.get(0).hasTag(Adversary.APPLIED)
                         || (!b.selectedPlayer && b.playerId!=null && PlayerFleetSwap.usedAdversarySetup()));
@@ -40,13 +42,14 @@ final class Reports {
     }
 
     private void write(String name, StringBuilder data) throws Exception {
-        if (data.length()>900000) writeParts(name,data.toString());
+        if (data.length()>PART_SIZE) writeParts(name,data.toString());
         else Global.getSettings().writeTextFileToCommon(prefix+name+".tsv",data.toString());
     }
     String writeParts(String name,String tsv) throws Exception {
         int start=0,part=0;
         while(start<tsv.length()) {
-            int end=Math.min(start+900000,tsv.length());
+            // Leave room under the game's size limit and keep each row in one file.
+            int end=Math.min(start+PART_SIZE,tsv.length());
             if (end<tsv.length()) end=tsv.lastIndexOf('\n',end-1)+1;
             if (end<=start) throw new IllegalStateException("Single report row exceeds file limit");
             String file=prefix+name+String.format(Locale.ROOT,"_part%03d.tsv",++part);
@@ -56,14 +59,19 @@ final class Reports {
         return "saves/common/"+prefix+name+"_part001.tsv through part"+String.format(Locale.ROOT,"%03d",part);
     }
     static String cell(Object o) {
+        if (o instanceof Number) return o.toString();
         String s=Objects.toString(o,"").replace('\t',' ').replace('\r',' ').replace('\n',' ');
-        return !(o instanceof Number) && !s.stripLeading().isEmpty() && "=+-@".indexOf(s.stripLeading().charAt(0))>=0?"'"+s:s;
+        // A ship name starting with '=' is a formula to a spreadsheet.
+        String trimmed=s.stripLeading();
+        return !trimmed.isEmpty() && "=+-@".indexOf(trimmed.charAt(0))>=0?"'"+s:s;
     }
     private static double rounded(double value) { return Math.round(value*1000)/1000d; }
     private static void row(StringBuilder dest,Object... fields) {
-        var line=new StringJoiner("\t");
-        for (Object f:fields) line.add(cell(f));
-        dest.append(line).append("\r\n");
+        for (int i=0;i<fields.length;i++) {
+            if (i>0) dest.append('\t');
+            dest.append(cell(fields[i]));
+        }
+        dest.append("\r\n");
     }
     private static String person(PersonAPI p) {
         if (p==null || p.isDefault()) return "";
@@ -84,8 +92,10 @@ final class Reports {
                 .append(" | permanent=").append(v.getPermaMods()).append(" | smods=").append(v.getSMods())
                 .append(" | enhanced=").append(v.getSModdedBuiltIns()).append(" | suppressed=").append(v.getSuppressedMods())
                 .append(" | tags=").append(v.getTags());
-        if (v.getStationModules()!=null) for (String key:v.getModuleSlots())
-            if (v.getModuleVariant(key)!=null) out.append(" | module ").append(key).append(" [").append(variant(v.getModuleVariant(key))).append("]");
+        if (v.getStationModules()!=null) for (String key:v.getModuleSlots()) {
+            var module=v.getModuleVariant(key);
+            if (module!=null) out.append(" | module ").append(key).append(" [").append(variant(module)).append("]");
+        }
         return out.toString();
     }
     void manifest(Batch b) throws Exception {
@@ -94,11 +104,15 @@ final class Reports {
         for (int i=0;i<2;i++) {
             CampaignFleetAPI fleet=i==0?b.context.getPlayerFleet():b.context.getOtherFleet();
             var groups=i==0?b.playerGroups:b.groups;
-            for(var m:fleet.getFleetData().getMembersListCopy())
-                row(file,SIDE[i],m==fleet.getFlagship()?person(fleet.getCommander()):"",m==fleet.getFlagship(),m.getId(),
+            var flagship=fleet.getFlagship();
+            var commanders=new IdentityHashMap<PersonAPI,String>();
+            for(var m:fleet.getFleetData().getMembersListCopy()) {
+                var group=groups.get(m.getId());
+                row(file,SIDE[i],m==flagship?person(fleet.getCommander()):"",m==flagship,m.getId(),
                         m.getShipName(),m.getHullId(),m.getRepairTracker().getBaseCR(),m.getStatus().getHullFraction(),
                         m.isMothballed(),m.getPersonalityOverride(),person(m.getCaptain()),variant(m.getVariant()),
-                        groups.getOrDefault(m.getId(),1),groups.containsKey(m.getId())?person(m.getFleetCommanderForStats()):"");
+                        group==null?1:group,group==null?"":commanders.computeIfAbsent(m.getFleetCommanderForStats(),Reports::person));
+            }
         }
         write((b.completed+1)+"_fleets",file);
     }
@@ -133,17 +147,26 @@ final class Reports {
         }
     }
 
+    private static int sideIndex(String name) {
+        return SIDE[0].equals(name)?0:SIDE[1].equals(name)?1:-1;
+    }
+
     static void includeRows(Stats[] stats,String id,String source) {
         for (String line:source.split("\\R")) {
             String[] c=line.split("\t",-1);
             if (!id.equals(c[0])) continue;
             if (c.length==16 && c[2].equals("Fleet") && c[6].equals("Direct launchers")) {
-                var s=stats[c[1].equals("Enemy")?1:0];
+                int side=sideIndex(c[1]);
+                if (side<0) continue;
+                var s=stats[side];
                 s.micros+=Integer.parseInt(c[7]);
                 s.airtime+=Double.parseDouble(c[11]);
             }
-            if (c.length==17 && !c[3].equals(c[7]) && !c[8].equalsIgnoreCase("fighter")) {
-                var s=stats[c[3].equals("Enemy")?1:0];
+            if (c.length==17 && !c[8].equalsIgnoreCase("fighter")) {
+                // EMP arcs can come from nowhere. Count fire between the two fleets only.
+                int side=sideIndex(c[3]);
+                if (side<0 || !SIDE[1-side].equals(c[7])) continue;
+                var s=stats[side];
                 if (c[10].equals("Through shield")) s.pierce+=Double.parseDouble(c[12]);
                 s.weapons+=Integer.parseInt(c[13]);
                 s.engines+=Integer.parseInt(c[14]);
@@ -156,7 +179,9 @@ final class Reports {
         return weapons.computeIfAbsent(key,k->new Stats());
     }
     String score() {
-        return wins+" wins / "+(played-wins)+" losses"+(played==0?"":"     ("+rounded(100d*wins/played)+"% wins)");
+        int losses=played-wins;
+        return wins+(wins==1?" win":" wins")+" / "+losses+(losses==1?" loss":" losses")
+                +(played==0?"":"     ("+rounded(100d*wins/played)+"% win rate)");
     }
     void incomplete(Batch b,String reason) throws Exception {
         row(runs,b.completed+1,reason,"","",b.seed,b.layout,"","","");
@@ -195,7 +220,8 @@ final class Reports {
                 default -> {}
             }
             row(detail,c.combatId,SIDE[ship.owner],ship.id,ship.name,ship.hullClass,ship.deploymentPoints,ship.status,rounded(time));
-            append(detail,ships.getOrDefault(ship.id,new Stats()).damageColumns());
+            Stats damage=ships.get(ship.id);
+            append(detail,damage==null?NO_DAMAGE:damage.damageColumns());
         }
         write((played+1)+"_ships",detail);
         includeRows(battle,c.combatId,ReportRows.missiles(c.combatId));

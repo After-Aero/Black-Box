@@ -11,13 +11,13 @@ import java.util.function.Consumer;
 
 // I Spectros I's fleet builders supply the ships and officers. Never run the quest commands.
 enum Tania {
-    RAMIREZ("ramirez","The Blood Trail of Ramirez","Ramirez Gonzaga / Extended deployment burn."),
-    SPIES("spies","The Frost Fire","Hegemony spies / Junkyard ambush. All enemies deploy without objectives."),
+    RAMIREZ("ramirez","The Blood Trail of Ramirez","Ramirez Gonzaga / Deployment burn lasts five times as long."),
+    SPIES("spies","The Frost Fire","Hegemony spies / Junkyard ambush. The enemy uses Deploy All."),
     SENTINEL("sentinel","Carina Sentinel","Navarchy patrol / NTS Herald of Hope."),
     MONTRESSOR("montressor","The Montressor Fleet","Jim Hawkins / RLS Legacy."),
     SCAVENGER("scavenger","The Black Smith","Dark Scavenger / Asteroid field."),
     CHURCH("church","Holy Armada","Luddic Church revenge fleet / Ambush reinforcements."),
-    REDEMPTION("redemption","Redemption","Final duel / Joseph Baumgart. No objectives. Uses the scavenger asteroid field to avoid triggering a campaign defeat.");
+    REDEMPTION("redemption","Redemption","Final duel with Joseph Baumgart. The Dark Scavenger's asteroid field keeps a loss here from failing the quest.");
 
     static final String MOD="navarchy_of_tania";
     private static final String DUEL_FIELD="tania_asteroid_spawner";
@@ -39,7 +39,7 @@ enum Tania {
         return Global.getSettings().getModManager().isModEnabled(MOD);
     }
 
-    // Link one method at a time. An update can move a builder without breaking the other entries.
+    // Link one encounter at a time so a missing builder only hides its own fleet.
     boolean available() {
         if (unavailable || !enabled()) return false;
         try {
@@ -87,8 +87,7 @@ enum Tania {
         return copy;
     }
 
-    // The duel field also marks the real campaign as lost when a player ship dies.
-    // Strip both triggers from the clone before it can reach either side or a refit.
+    // Losing a ship in the duel field can end the real campaign. Strip both triggers before refit or combat.
     static void stripQuestTriggers(ShipVariantAPI variant) {
         for (String id:List.of(DUEL_FIELD,LOSS)) {
             if (!variant.hasHullMod(id)) continue;

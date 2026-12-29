@@ -6,7 +6,6 @@ import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import com.fs.starfarer.api.SettingsAPI;
 import java.util.List;
 
-/** Temporary RC10 runtime settings. The files on disk and the save are never edited. */
 final class TrialSettings {
     static final List<Integer> SPEEDS=List.of(1,2,4,6,8,10,12,15,20,30);
     private static final String IDLE="idleWhileWindowNotVisible";
@@ -30,7 +29,7 @@ final class TrialSettings {
         var s=Global.getSettings();
         active=new TrialSettings(s);
         try {
-            // Campaign dialogs pause the sector. RC10 normally blocks their updates when unfocused.
+            // Otherwise a batch stalls between fights when Starsector loses focus.
             s.setBoolean(IDLE,false);
             s.setFloat(STEPS,(float)speed);
             s.setFloat(MULT,1f);

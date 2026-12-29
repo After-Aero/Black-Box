@@ -8,6 +8,7 @@ import com.fs.starfarer.api.combat.MissileAIPlugin;
 import com.fs.starfarer.api.combat.MissileAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import fleettrials.dcr.Micromissiles;
+import fleettrials.dcr.TrialIntel;
 import fleettrials.observer.FleetObserver;
 import java.util.List;
 import org.lwjgl.input.Keyboard;
@@ -21,6 +22,7 @@ public final class Trials extends BaseModPlugin {
     }
 
     @Override public void onGameLoad(boolean newGame) {
+        TrialIntel.reset();
         Bounties.reset();
         TrialSettings.restore();
         batch = null;
@@ -28,6 +30,10 @@ public final class Trials extends BaseModPlugin {
         var listeners = Global.getSector().getListenerManager();
         if (!listeners.hasListenerOfClass(Hotkey.class)) listeners.addListener(new Hotkey(), true);
     }
+
+    @Override public void beforeGameSave() { TrialIntel.beforeSave(); }
+    @Override public void afterGameSave() { TrialIntel.afterSave(); }
+    @Override public void onGameSaveFailed() { TrialIntel.afterSave(); }
 
     static boolean shortcut(InputEventAPI e) {
         return !e.isConsumed() && e.isKeyDownEvent() && e.isShiftDown() && !e.isCtrlDown()

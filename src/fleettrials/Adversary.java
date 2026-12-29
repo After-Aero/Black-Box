@@ -10,8 +10,8 @@ import org.json.JSONObject;
 import org.json.JSONException;
 import java.util.*;
 
-// Combat setup from Tranquility's Adversary 8.0.0 AdversaryBountyPick.
-// Only run on newly built fleets. The campaign rule looks up a live job and can move it.
+// Based on AdversaryBountyPick from Tranquility's Adversary 8.0.0.
+// Calling the rule here could move the actual bounty fleet.
 final class Adversary {
     static final String OFFICERS="data/config/modFiles/magicBounty_officers.json";
     static final String APPLIED="aero_fleet_trials_adversary_setup";
@@ -37,7 +37,7 @@ final class Adversary {
 
     static void reset() { officers=null; }
 
-    // Only the changes buried in AdversaryBountyPick need a job ID here.
+    // New jobs use the officer file unless AdversaryBountyPick does extra work.
     private static Setup setup(String id) {
         return switch (id) {
             case "adversary_TriTachyon_Wolfpack", "adversary_Pirates_Derelict",
@@ -111,7 +111,7 @@ final class Adversary {
                 }
                 if (ship.isFlagship()) continue;
                 var profile=profiles.get(ship.getHullId());
-                // Tranquility deliberately leaves some hulls unofficered.
+                // No profile means the ship should sail without an officer.
                 if (profile==null) {
                     ship.setCaptain(null);
                     continue;
@@ -121,7 +121,7 @@ final class Adversary {
                 stats.setSkipRefresh(true);
                 stats.setLevel(profile.level);
                 ship.setCaptain(officer);
-                // Zeroes explicitly remove skills supplied by the core plugin.
+                // Keep the zeroes. They strip skills the AI core came with.
                 profile.skills.forEach((skill,level)->stats.setSkillLevel(skill,level));
                 stats.setSkipRefresh(false);
                 if (mode==Setup.ZIGGURAT || (mode==Setup.ULTRA && stats.getLevel()==7))

@@ -103,7 +103,7 @@ final class EmpTracker {
         }
     }
 
-    // Only keep components that were working immediately before this hit.
+    // Don't credit this hit for a gun or engine that was already out.
     private static final class Frame {
         ShipAPI target;
         Origin origin;
@@ -154,7 +154,7 @@ final class EmpTracker {
             Frame f = frames.get(depth++);
             if (ship == null) return;
             f.target = ship;
-            // Another hit on the same ship makes an outer before/after comparison ambiguous.
+            // A hit can cause another hit. Don't count the same disable twice.
             for (int i = 0; i < depth - 1; i++) {
                 Frame outer = frames.get(i);
                 if (outer.target == ship) outer.working.clear();
@@ -192,7 +192,7 @@ final class EmpTracker {
                     || f.target.isHulk()) return;
             boolean mixed = r.armorDamage > 0 || r.hullDamage > 0 || r.shieldDamage > 0;
             for (Object part : f.working) {
-                // In RC10 component HP hits zero first. Disabled state can follow on the next update.
+                // RC10 can flag a disable one frame after the component hits zero HP.
                 if (health(part) > 0) continue;
                 if (disabled(part)) c.disabled(part, mixed);
                 else pending.add(new Pending(f.target, part, c, mixed, engine.getTotalElapsedTime(false) + 0.5f));

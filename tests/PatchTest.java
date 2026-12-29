@@ -26,5 +26,6 @@ public class PatchTest {
         // RC10's reinforcement controller, matched by DeployAllPatch in the game.
         Class.forName("com.fs.starfarer.combat.ai.admiral.void",false,PatchTest.class.getClassLoader());
         EmpRegression.main(new String[]{"patched"});
+        fleettrials.TrialIntelTests.run();
     }
 }

@@ -6,15 +6,15 @@ import java.util.*;
 import static com.fs.starfarer.api.impl.combat.threat.DisposableThreatFleetManager.FabricatorEscortStrength;
 import static com.fs.starfarer.api.impl.campaign.rulecmd.DwellerCMD.DwellerStrength;
 
-/** Separate stable trial IDs from localized names and MagicBounty job IDs. */
 final class Opponents {
     enum Category {
         BOUNTIES("MagicBounties"), THREAT("Threat"), DWELLER("Shrouded Dwellers"),
         REMNANT("Remnants"), DEFENSE("Faction defense fleets"), PATROLS("Faction armadas and patrols"),
-        TANIA("Navarchy of Tania");
+        TANIA("Navarchy of Tania"), IBB("IBB");
         final String label;
         Category(String label) { this.label=label; }
     }
+    // Reports need the ID. Two different fleets can both be called Holy Armada.
     record Preset(String id, Category category, String label, String description, int groups,
                   int budget, FabricatorEscortStrength escorts, DwellerStrength strength) {}
     static final Map<String,Preset> presets=new LinkedHashMap<>();
@@ -51,17 +51,19 @@ final class Opponents {
         human("path","Holy Armada","Luddic Path / Close-range pressure.",false,1);
         human("independent","Elite Mercenary Company","Independents / High-quality ships and extra officers.",false,1);
         human("knights","Crusading Armada","Knights of Ludd / Church warships with a heavy combat doctrine.",false,1);
-        human("hegemony","Hegemony - Double heavy patrol","Two independent heavy patrol rolls.",false,2);
-        human("tritachyon","Tri-Tachyon - Double heavy patrol","Two independent heavy patrol rolls.",false,2);
-        human("league","Persean League - Double heavy patrol","Two independent heavy patrol rolls.",false,2);
+        human("hegemony","Hegemony - Double heavy patrol","Two heavy patrols, each with its own commander.",false,2);
+        human("tritachyon","Tri-Tachyon - Double heavy patrol","Two heavy patrols, each with its own commander.",false,2);
+        human("league","Persean League - Double heavy patrol","Two heavy patrols, each with its own commander.",false,2);
+        for (var entry:Askonia.values()) add(entry.preset);
         for (var entry:Tania.values()) add(entry.preset);
     }
-    private static void add(Preset p) {
+    static void add(Preset p) {
         if (presets.putIfAbsent(p.id,p)!=null) throw new IllegalArgumentException(p.id);
     }
     private static void threat(String key,String label,int n,FabricatorEscortStrength escorts) {
-        String desc=n+" Fabricator"+(n==1?"":"s")+" / Escort strength "+escorts+
-                (key.equals("overwhelming")?" / Custom stress test":"");
+        String desc=n+" Fabricator"+(n==1?"":"s")+
+                (escorts==FabricatorEscortStrength.NONE?" with no escorts.":" with "+escorts.name().toLowerCase(Locale.ROOT)+" escort strength.")+
+                (key.equals("overwhelming")?" Custom stress test.":"");
         add(new Preset("threat/"+key,Category.THREAT,label,desc,1,n,escorts,null));
     }
     private static void dweller(DwellerStrength str,String label,String desc) {
@@ -70,8 +72,8 @@ final class Opponents {
     }
     private static void remnant(String key,String label,int n,int fp) {
         add(new Preset("remnant/"+key,Category.REMNANT,label,
-                (n==1?"":n+" independent fleets x ")+fp+" FP generation budget."+
-                (n==10?" Large reserves. Expect longer battles and large exports.":""),
+                (n==1?"Fleet budget of "+fp+" FP.":n+" Ordos with a budget of "+fp+" FP each.")+
+                (n==10?" Expect a long fight and large exports.":" Total DP varies with the ships drawn."),
                 n,fp,null,null));
     }
     private static void human(String id,String label,String desc,boolean defense,int n) {
@@ -84,15 +86,25 @@ final class Opponents {
     }
     static List<String> find(Category category,String query) {
         if (category==Category.BOUNTIES) return Bounties.find(query);
+        if (category==Category.IBB && !Ibb.load()) return List.of();
         String q=query.strip().toLowerCase(Locale.ROOT);
-        return presets.values().stream().filter(p->p.category==category &&
-                (category!=Category.TANIA || Tania.encounter(p.id).available()) &&
+        return presets.values().stream().filter(p->p.category==category && available(p.id) &&
                 (p.label+" "+p.description+" "+p.id).toLowerCase(Locale.ROOT).contains(q)).map(Preset::id).toList();
+    }
+    static boolean available(String id) {
+        var p=presets.get(id);
+        if (p==null) return true;
+        return switch(p.category) {
+            case TANIA -> Tania.encounter(id).available();
+            case IBB -> Ibb.available(id);
+            default -> true;
+        };
     }
     static List<CampaignFleetAPI> snapshot(String key) throws Exception {
         Preset p=presets.get(key);
         if (p==null) return List.of(Bounties.snapshot(key));
         if (p.category==Category.TANIA) return List.of(Tania.encounter(key).snapshot());
+        if (p.category==Category.IBB) return List.of(Ibb.snapshot(key));
         return VanillaFleets.generate(p,new Random());
     }
     static boolean allowsObjectives(String id) {
@@ -121,6 +133,7 @@ final class Opponents {
                 c.enemyDeployAll=true;
             }
             case REMNANT -> c.aiRetreatAllowed=false;
+            case IBB -> c.enemyDeployAll=true;
             case TANIA -> Tania.encounter(id).configure(c);
             default -> {}
         }

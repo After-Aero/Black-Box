@@ -256,7 +256,7 @@ final class AdversaryTests {
         new SwapTests().compare("adversary_LuddicPath_Missile",template);
         var seen=new HashSet<PersonAPI>();
         for (int i=0;i<2;i++) {
-            var enemy=Fleets.opponent(List.of(template),new HashMap<>());
+            var enemy=Fleets.side(List.of(template),new HashMap<>(),1);
             assert enemy.hasTag(Adversary.APPLIED);
             assert enemy.getCommanderStats().getSkillLevel("officer_training")==0;
             assert enemy.getCommanderStats().getSkillLevel("hull_restoration")==0;

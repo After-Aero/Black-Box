@@ -8,11 +8,11 @@ patch="$mods/! PatchLib ! -1.1.2/jars"
 dcr="$mods/Detailed Combat Results-6.0.2/jars/StarSectorDetailedCombatResults.jar"
 cp="$mods/../Contents/Resources/Java/*:$mods/MagicLib-1.6.4/jars/*:$dcr:$mods/Diable Avionics Original Flavor/jars/*:$mods/LazyLib-3.0.0/jars/*:$patch/PatchLibAPI.jar:$mods/LunaLib-2.1.0/jars/*"
 compile=(javac --release 17 -proc:none -implicit:none -sourcepath '' -encoding UTF-8)
-# Compile against the builder signatures even if Tania changes or isn't installed.
-# Never put these stand-ins in the mod jar.
+# Only the tests run with these optional mod stand-ins. Never ship them in the jar.
 "${compile[@]}" -cp "$cp" -d "$work/tania" tests/tania/*.java
+"${compile[@]}" -cp "$cp" -d "$work/swp" tests/swp/*.java
 find src -name '*.java' > "$work/sources"
-"${compile[@]}" -cp "$cp:$work/tania" -d "$work/classes" @"$work/sources"
+"${compile[@]}" -cp "$cp:$work/tania:$work/swp" -d "$work/classes" @"$work/sources"
 jar cf "$work/trials.jar" -C "$work/classes" .
 if [ -d tests ]; then
   if [[ -z "${TEST_JAVA:-}" && -x /usr/libexec/java_home ]]; then
@@ -26,6 +26,12 @@ if [ -d tests ]; then
   cp="$work/tests:$cp"
   "${run[@]}" -cp "$cp" fleettrials.Tests "$@"
   "${run[@]}" -cp "$cp" fleettrials.ExportTests
+  "${compile[@]}" -cp "$cp:$work/swp" -d "$work/ibb" tests/ibb/*.java
+  "${run[@]}" -cp "$work/ibb:$work/swp:$cp" fleettrials.IbbTests >"$work/ibb.log" 2>&1 || {
+    cat "$work/ibb.log"
+    exit 1
+  }
+  tail -1 "$work/ibb.log"
   # Missing optional classes and a changed boss are expected in these tests.
   for kept in 7 6 0; do
     if [[ "$kept" == 6 ]]; then
@@ -40,14 +46,17 @@ if [ -d tests ]; then
   done
   "${run[@]}" -cp "$cp" fleettrials.dcr.MetricTest
   "${run[@]}" -cp "$cp" fleettrials.dcr.EmpRegression
-  # The obfuscated RC10 engine uses field names rejected by standard JVM verification. Match its launcher for this test.
-  "${run[@]}" -Xverify:none "-javaagent:$patch/PatchLibAgent.jar" -cp "$cp" fleettrials.dcr.PatchTest "$dcr" "$work/trials.jar" >"$work/hooks.log" 2>&1 || {
+  # RC10 needs verification disabled. Its XStream converters initialise when DCR saves a campaign result.
+  "${run[@]}" -Xverify:none --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED \
+      --add-opens=java.base/java.text=ALL-UNNAMED --add-opens=java.desktop/java.awt.font=ALL-UNNAMED \
+      "-javaagent:$patch/PatchLibAgent.jar" -cp "$cp" fleettrials.dcr.PatchTest "$dcr" "$work/trials.jar" >"$work/hooks.log" 2>&1 || {
     cat "$work/hooks.log"
     exit 1
   }
   for hook in 'CombatEngine on method preCombat' 'CombatState on method showDeployDialog' \
               'CombatState on method setAutopilot' 'DamageDetector on method complete' \
               'CombatResult on method setWeaponDamages' 'IntelCombatReport on method buildSummaryStatsTable' \
+              'IntelCombatReport on method getDataIfExists' \
               'CombatDataExporter on method toTsv'; do
     if ! grep -F 'Installed a hook patch site' "$work/hooks.log" | grep -F "$hook" >/dev/null; then
       cat "$work/hooks.log"
@@ -60,6 +69,7 @@ if [ -d tests ]; then
     echo "Expected both RC10 Deploy All redirects" >&2
     exit 1
   fi
+  tail -1 "$work/hooks.log"
   echo 'Observer, Deploy All, DCR reports and EMP patches passed in the merged jar.'
 fi
 mv "$work/trials.jar" jars/fleet-trials.jar

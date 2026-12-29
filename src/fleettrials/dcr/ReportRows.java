@@ -5,10 +5,11 @@ import com.fs.starfarer.api.SettingsAPI;
 import data.scripts.combatanalytics.data.CombatResult;
 import data.scripts.combatanalytics.util.Settings;
 import java.util.*;
+import java.util.regex.Pattern;
 
 /** Store plain rows outside the campaign save, keyed by DCR's own combat ID. */
 public final class ReportRows {
-    // The batch can still read this fight when writing its extra files failed.
+    // Keep the last few fights available to the batch even if the file write fails.
     public static String missiles(String combatId) { return MissileReports.ROWS.load(combatId); }
     public static String emp(String combatId) { return EmpTracker.ROWS.load(combatId); }
 
@@ -37,6 +38,7 @@ public final class ReportRows {
 
     private String file(String id) { return prefix + id + ".data"; }
     private static final String FOLDER = "DetailedCombatResults/";
+    private static final Pattern COMBAT_ID = Pattern.compile("[a-zA-Z0-9_-]+");
 
     void store(String id, String rows) {
         recent.put(id, rows);
@@ -53,7 +55,7 @@ public final class ReportRows {
     }
 
     String load(String id) {
-        if (id == null || !id.matches("[a-zA-Z0-9_-]+")) return "";
+        if (id == null || !COMBAT_ID.matcher(id).matches()) return "";
         String saved = recent.get(id);
         if (saved != null) return saved;
         SettingsAPI settings = Global.getSettings();
@@ -66,8 +68,9 @@ public final class ReportRows {
                         rows.append(line).append("\r\n");
                 }
                 if (rows.length() > 0) {
-                    recent.put(id, rows.toString());
-                    return recent.get(id);
+                    saved = rows.toString();
+                    recent.put(id, saved);
+                    return saved;
                 }
             } catch (Exception ex) {
                 Global.getLogger(ReportRows.class).warn("Could not read " + path, ex);

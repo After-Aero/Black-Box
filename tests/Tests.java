@@ -20,7 +20,7 @@ import org.lwjgl.util.vector.Vector2f;
 
 // JVM fixtures only. No test classes or proxies are shipped in the game jar.
 public class Tests {
-    static <T> T stub(Class<T> type,BiFunction<String,Object[],Object> f) {
+    public static <T> T stub(Class<T> type,BiFunction<String,Object[],Object> f) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(),new Class[]{type},(self,m,a)-> {
             if(m.getName().equals("hashCode")) return System.identityHashCode(self);
             if(m.getName().equals("equals")) return self==a[0];
@@ -62,9 +62,12 @@ public class Tests {
         });
     }
     static ShipVariantAPI variant(){
+        return variant("test_variant");
+    }
+    static ShipVariantAPI variant(String id){
         return stub(ShipVariantAPI.class,(k,a)->switch(k) {
-            case "clone" -> variant();
-            case "getHullVariantId" -> "test_variant";
+            case "clone" -> variant(id);
+            case "getHullVariantId" -> id;
             default -> null;
         });
     }
@@ -99,9 +102,17 @@ public class Tests {
         var data=stub(FleetDataAPI.class,(k,a)->switch(k) {
             case "getMembersListCopy","getCombatReadyMembersListCopy" -> new ArrayList<>(members);
             case "addFleetMember" -> {
-                var m=a[0] instanceof String?member(variant(),null):(FleetMemberAPI)a[0];
+                var m=a[0] instanceof String id?member(variant(id),null):(FleetMemberAPI)a[0];
                 members.add(m);
                 yield m;
+            }
+            case "removeFleetMember" -> members.remove(a[0]);
+            case "setFlagship" -> {
+                var lead=(FleetMemberAPI)a[0];
+                lead.setCaptain(commander[0]);
+                members.remove(lead);
+                members.add(0,lead);
+                yield null;
             }
             default -> null;
         });
@@ -126,6 +137,9 @@ public class Tests {
     }
     static final Map<Class<?>,Object> registered=new HashMap<>();
     static void setup(CampaignFleetAPI original) {
+        setup(original,Set.of());
+    }
+    static void setup(CampaignFleetAPI original,Set<String> mods) {
         var listeners=stub(com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI.class,(k,a)->switch(k) {
             case "hasListenerOfClass" -> registered.containsKey(a[0]);
             case "addListener" -> {
@@ -161,7 +175,7 @@ public class Tests {
             case "getBoolean","getFloat" -> settings.get(a[0]);
             case "setBoolean","setFloat" -> settings.put((String)a[0],a[1]);
             case "getBattleSize" -> 400;
-            case "getModManager" -> stub(com.fs.starfarer.api.ModManagerAPI.class,(s,x)->null);
+            case "getModManager" -> stub(ModManagerAPI.class,(s,x)->s.equals("isModEnabled") && mods.contains(x[0]));
             case "writeTextFileToCommon" -> files.put((String)a[0],(String)a[1]);
             case "fileExistsInCommon" -> files.containsKey(a[0]);
             case "readTextFileFromCommon" -> files.get(a[0]);
@@ -248,12 +262,29 @@ public class Tests {
         exit.advance(.25f);
         assert pos.y==1000000f;
     }
-    static void menus() {
-        var before=Map.copyOf(settings);
-        var buttons=new HashSet<Object>();
-        var options=stub(OptionPanelAPI.class,(k,a)->{
-            if (k.equals("clearOptions")) buttons.clear();
-            if (k.equals("addOption")) buttons.add(a[1]);
+    private interface PickerPanel extends OptionPanelAPI,UIPanelAPI {}
+
+    static TrialDialog picker(Set<Object> buttons) {
+        return picker(buttons,new HashSet<>());
+    }
+    static TrialDialog picker(Set<Object> buttons,Set<Object> directEscape) {
+        var rows=new ArrayList<ButtonAPI>();
+        var options=stub(PickerPanel.class,(k,a)->{
+            if (k.equals("clearOptions")) {
+                buttons.clear();
+                rows.clear();
+                directEscape.clear();
+            }
+            if (k.equals("getChildrenCopy2")) return rows;
+            if (k.equals("addOption")) {
+                buttons.add(a[1]);
+                rows.add(stub(ButtonAPI.class,(s,x)->{
+                    if (s.equals("setShortcut") && x[0].equals(Keyboard.KEY_ESCAPE)) directEscape.add(a[1]);
+                    return null;
+                }));
+            }
+            if (k.equals("setShortcut") && "exit".equals(a[0]))
+                assert rows.size()<=9 : "No number key for Close on row "+rows.size();
             return null;
         });
         var field=stub(TextFieldAPI.class,(k,a)->"getText".equals(k)?"":null);
@@ -266,7 +297,15 @@ public class Tests {
         });
         var ui=new TrialDialog();
         ui.init(dialog);
-        for (var c:Opponents.Category.values()) assert buttons.contains(c)==(c!=Opponents.Category.TANIA);
+        return ui;
+    }
+
+    static void menus() {
+        var before=Map.copyOf(settings);
+        var buttons=new HashSet<Object>();
+        var ui=picker(buttons);
+        for (var c:Opponents.Category.values())
+            assert buttons.contains(c)==(c!=Opponents.Category.TANIA && c!=Opponents.Category.IBB);
         ui.optionSelected("",Opponents.Category.REMNANT);
         ui.optionSelected("","next");
         assert buttons.contains("job/remnant/ten");
@@ -342,7 +381,7 @@ public class Tests {
         TrialSettings.begin(10);
         TrialSettings.restore();
         assert settings.equals(before);
-        int[] counts={0,8,5,9,6,7,0};
+        int[] counts={0,8,5,9,6,10,0,0};
         for(var c:Opponents.Category.values()) if (c!=Opponents.Category.BOUNTIES) {
             var keys=Opponents.find(c,"");
             assert keys.size()==counts[c.ordinal()];
@@ -390,13 +429,14 @@ public class Tests {
                 assert ship.getFleetCommanderForStats()!=templates.get(groups.get(ship.getId())-1).getCommander();
             }
         }
-        System.out.println("35 preset definitions, encounter flags, 2 x 200 ships, 10 commanders, ten speeds and restoration passed.");
+        System.out.println("38 vanilla presets, encounter flags, 2 x 200 ships, 10 commanders, ten speeds and restoration passed.");
     }
     public static void main(String[] args) throws Exception {
         assert Bounties.desiredFP(100,0.5f,180)==140 && Bounties.desiredFP(100,0.5f,50)==100;
         assert Reports.cell("=1\t2").equals("'=1 2");
         var original=fleet(true);
         BountyTests.run();
+        AskoniaTests.run();
         Global.setFactory(stub(FactoryAPI.class,(k,a)->switch(k) {
             case "createPerson" -> AdversaryTests.pilot();
             case "createFleetMember" -> member((ShipVariantAPI)a[1],null);
@@ -486,6 +526,12 @@ public class Tests {
         var stats=new Reports.Stats[]{new Reports.Stats(),new Reports.Stats()};
         Reports.includeRows(stats,"a","a\tPlayer\tFleet\tAll\t\t\tDirect launchers\t7\t0\t0\t0\t12.5\t3\t\t\t0");
         assert stats[0].micros==7 && stats[0].airtime==12.5;
+        Reports.includeRows(stats,"a","a\tOther\tFleet\tAll\t\t\tDirect launchers\t8\t0\t0\t0\t10\t3\t\t\t0");
+        String emp="a\ts\tShip\t%s\tGun\tt\tTarget\t%s\tCRUISER\tEMP_ARC\tThrough shield\t1\t42\t2\t1\t0\t0";
+        for (String from:List.of("Player","Enemy","Other")) for (String to:List.of("Player","Enemy","Other"))
+            Reports.includeRows(stats,"a",emp.formatted(from,to));
+        assert stats[0].micros==7 && stats[1].micros==0;
+        for (var side:stats) assert side.pierce==42 && side.weapons==2 && side.engines==1;
         if(args.length>0){
             stats=new Reports.Stats[]{new Reports.Stats(),new Reports.Stats()};
             for(String kind:List.of("Micros","EMP")) Reports.includeRows(stats,"40eeeff5",Files.readString(Path.of(args[0],"DCR_"+kind+"_40eeeff5.data.data")));

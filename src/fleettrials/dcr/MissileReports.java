@@ -2,7 +2,6 @@ package fleettrials.dcr;
 
 import java.util.*;
 
-/** Store plain rows outside the campaign save, keyed by DCR's own combat ID. */
 final class MissileReports {
     private static final String HEADER = "Combat ID\tSide\tScope\tHull ID\tShip ID\tShip\tSource\tLaunches"
             + "\tPer battle minute\tMean airborne\tPeak airborne\tMissile seconds\tBattle seconds"
@@ -32,7 +31,7 @@ final class MissileReports {
                     if (cells[1].equals("Enemy")) enemy = enemy.add(cells);
                     battle = Double.parseDouble(cells[12]);
                 }
-                // Do not display a partial average for a mixed selection of new and historical battles.
+                // An older fight with no launch data would skew the average.
                 if (battle <= 0) return null;
                 duration += battle;
             }

@@ -13,11 +13,13 @@ import data.scripts.combatanalytics.util.Helpers;
 import java.util.ArrayList;
 import java.util.List;
 import patchlib.api.context.AfterContext;
+import patchlib.api.context.BeforeContext;
 import patchlib.api.context.ConstructorCallContext;
 import patchlib.api.context.MethodCallContext;
 import patchlib.api.match.ClassMatch;
 import patchlib.api.match.MethodMatch;
 import patchlib.api.patch.After;
+import patchlib.api.patch.Before;
 import patchlib.api.patch.Patch;
 import patchlib.api.patch.RedirectConstructorCall;
 import patchlib.api.patch.RedirectMethodCall;
@@ -28,6 +30,11 @@ import patchlib.api.spec.FieldQuerySpec;
 public final class ReportPatch {
     private static final FieldQuerySpec PLAYER_STATS = FieldQuery.create().fieldName("AllPlayerShipStats").build();
     private static final FieldQuerySpec ENEMY_STATS = FieldQuery.create().fieldName("EnemyShipStats").build();
+
+    @Before(target = @MethodMatch(methodName = "getDataIfExists", parameterCount = 0))
+    public static void readTrial(BeforeContext context) {
+        if (context.getInferredSelf() instanceof TrialIntel trial) context.skipOriginal(trial.results());
+    }
 
     @After(target = @MethodMatch(methodName = "computeSummaryHeight", parameterCount = 1))
     public static void reserveSummarySpace(AfterContext context) {
@@ -64,6 +71,7 @@ public final class ReportPatch {
                 Misc.getTextColor(), Misc.getHighlightColor(), format(total.ships()), format(total.fighters()));
     }
 
+    // DCR uses kills to decide which weapons to show here. Keep fighter hits visible even at zero kills.
     @RedirectMethodCall(target = @MethodMatch(methodName = "getTransientData", parameterCount = 0),
             owner = @ClassMatch(type = AggregateDamage.class), call = @MethodMatch(methodName = "getFighterKills"))
     public static void showWeaponWithFighterDamage(MethodCallContext context) {

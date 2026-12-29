@@ -12,13 +12,13 @@ final class Bounties {
 
     enum Reader {
         MAGICLIB(""),
-        EXISTING("Uses the current ships and readiness of the fleet in this save."),
-        DIABLE_FACTORY("Uses Diable Avionics' fleet builder."),
-        DIABLE_DAMNED("Uses Rise of the Damned's ships, officers and paint jobs."),
-        DIABLE_CREW("Uses Diable Avionics' officer assignments."),
-        ADVERSARY("Uses Adversary's custom officers and combat setup. Campaign events are skipped."),
-        ADVERSARY_OFFICERS("Adversary officers are assigned by hull. Any extra scripted changes are skipped."),
-        AFTM_ORDO("Uses A Fleet Testing Mod's Ordo setup."),
+        EXISTING("This fleet must exist in your save. Each fight copies its current ships and combat readiness."),
+        DIABLE_FACTORY("Diable Avionics builds this fleet with its usual ships and officers."),
+        DIABLE_DAMNED("Rise of the Damned brings its own ships, officers and paint jobs."),
+        DIABLE_CREW("Diable Avionics assigns the captains for this bounty."),
+        ADVERSARY("You get Adversary's officers and combat setup without triggering campaign events."),
+        ADVERSARY_OFFICERS("The ships get Adversary's officers. Extra changes from the bounty script won't carry over."),
+        AFTM_ORDO("This Ordo uses the setup from A Fleet Testing Mod."),
         SCRIPT_SKIPPED("");
 
         final String description;
@@ -110,7 +110,7 @@ final class Bounties {
         CampaignFleetAPI source;
         if (existing) {
             source=MagicBountyCoordinator.getExistingTarget(spec.existing_target_memkey);
-            if (source==null) throw new IllegalArgumentException("Required fleet is absent in this save ("+spec.existing_target_memkey+")");
+            if (source==null) throw new IllegalArgumentException("This bounty needs a target that isn't in this save. Pick another fleet or load a save where it's still around.");
         } else {
             source=switch (method) {
                 case DIABLE_FACTORY -> Diable.create(id);

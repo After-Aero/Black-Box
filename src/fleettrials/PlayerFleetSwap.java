@@ -4,8 +4,6 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.characters.*;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
-import com.fs.starfarer.api.loading.VariantSource;
-import com.fs.starfarer.api.combat.ShipVariantAPI;
 import java.util.*;
 
 final class PlayerFleetSwap {
@@ -96,7 +94,7 @@ final class PlayerFleetSwap {
             active.add(activated);
         }
 
-        // Sector saves keep the actual ships and officer records, without serializing plugin classes.
+        // Keep the original ships and officers in the save. Roster itself belongs to the mod.
         Map<String,Object> store() {
             var out=new HashMap<String,Object>();
             out.put("flagship",flagship);
@@ -140,15 +138,6 @@ final class PlayerFleetSwap {
         }
     }
 
-    private static void refittable(ShipVariantAPI v) {
-        v.setSource(VariantSource.REFIT);
-        v.setOriginalVariant(null);
-        if (v.getStationModules()!=null) for (String slot:v.getModuleSlots()) {
-            var module=v.getModuleVariant(slot);
-            if (module!=null) refittable(module);
-        }
-    }
-
     private static Roster prepare(List<CampaignFleetAPI> sources,PersonAPI player) {
         var r=new Roster();
         var primary=sources.get(0);
@@ -161,20 +150,11 @@ final class PlayerFleetSwap {
             r.build=new Build(level,0,xp,skills(stats));
         }
 
-        // The officer pool may still list the captains replaced by an acceptance script.
-        // Use the final captain on each hull, including deliberate vacancies and AI cores.
+        // Check who's actually on the bridge. Bounty scripts can change the crew after generation.
         var people=new IdentityHashMap<PersonAPI,PersonAPI>();
         for (var source:sources) {
             for (var m:source.getFleetData().getMembersListCopy()) {
-                var fit=Fleets.variant(m.getVariant());
-                refittable(fit);
-                var ship=Global.getFactory().createFleetMember(m.getType(),fit);
-                ship.setOwner(0);
-                ship.setShipName(m.getShipName());
-                ship.setSpriteOverride(m.getSpriteOverride());
-                ship.setPersonalityOverride(m.getPersonalityOverride());
-                ship.getRepairTracker().setMothballed(m.isMothballed());
-                ship.getStatus().setHullFraction(m.getStatus().getHullFraction());
+                var ship=Fleets.copyShip(m,0,true);
                 if (source==primary && m==primary.getFlagship()) r.flagship=ship;
                 PersonAPI captain=null;
                 var c=m.getCaptain();
@@ -205,7 +185,7 @@ final class PlayerFleetSwap {
         }
         if (r.ships.isEmpty()) throw new IllegalArgumentException("Empty fleet.");
         if (!r.captains.contains(player)) {
-            // Give the player a seat without evicting an AI core or an independent flagship captain.
+            // Give the player a shuttle so the core or the boss keeps the flagship.
             r.combatLead=r.flagship==null?null:r.flagship.getId();
             var shuttle=Global.getSettings().createFleetMember(com.fs.starfarer.api.fleet.FleetMemberType.SHIP,"shuttlepod_Hull");
             shuttle.setVariant(shuttle.getVariant().clone(),false,false);
@@ -250,9 +230,10 @@ final class PlayerFleetSwap {
                 else if (Boolean.TRUE.equals(stored.get("addedProtection"))) me.getMemoryWithoutUpdate().unset(OFFICER_LIMIT);
                 sector.getPersistentData().remove(KEY);
             } else {
+                // Even after a dozen swaps, Restore should bring back the very first fleet.
                 var original=stored==null?before.store():new HashMap<>(stored);
                 original.put("lead",next.combatLead);
-                // Toolkit checks this flag before mothballing excess officers. No Toolkit classes required.
+                // Fleet Toolkit would mothball the ships over the officer cap.
                 if (Global.getSettings().getModManager().isModEnabled("SN_FleetToolkit")
                         && !me.getMemoryWithoutUpdate().getBoolean(OFFICER_LIMIT)) {
                     original.put("wasFalse",me.getMemoryWithoutUpdate().contains(OFFICER_LIMIT));

@@ -287,7 +287,7 @@ final class FleetExport {
             files.put((crew?"Source/":"")+id+".variant",data);
             if (lead==null) return null;
 
-            // Module IDs must be shared before comparing their parents.
+            // Give identical modules the same ID before comparing the parent fits.
             var fit=new LinkedHashMap<>(data);
             fit.remove("variantId");
             fit.put("goalVariant",false);

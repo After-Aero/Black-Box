@@ -15,16 +15,12 @@ final class PlayerAdmiral extends AdmiralAI {
     @Override
     public void preCombat() {
         super.preCombat();
-        if (alliedAdmiral != null) {
-            alliedAdmiral.preCombat();
-        }
+        alliedAdmiral.preCombat();
     }
 
     @Override
     public void advance(float amount) {
         super.advance(amount);
-        if (alliedAdmiral != null) {
-            alliedAdmiral.advance(amount);
-        }
+        alliedAdmiral.advance(amount);
     }
 }

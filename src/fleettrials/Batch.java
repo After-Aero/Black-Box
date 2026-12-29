@@ -1,6 +1,7 @@
 package fleettrials;
 
 import fleettrials.observer.ObservedBattle;
+import fleettrials.dcr.TrialIntel;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.combat.*;
@@ -12,7 +13,7 @@ import data.scripts.combatanalytics.data.*;
 import java.util.*;
 
 final class Batch {
-    final String id;
+    final String id,label;
     final int count,speed;
     final boolean deploy,reroll,objectives;
     final Reports report;
@@ -44,6 +45,7 @@ final class Batch {
     Batch(String id,int count,int speed,boolean deploy,boolean reroll,boolean objectives,
           List<CampaignFleetAPI> player,List<CampaignFleetAPI> opponent,String label,String playerId,boolean selected) throws Exception {
         this.id=id;
+        this.label=label;
         this.count=count;
         this.speed=speed;
         this.deploy=deploy;
@@ -53,13 +55,13 @@ final class Batch {
         this.playerId=playerId;
         this.selectedPlayer=selected;
         this.opponent=opponent;
-        report=new Reports(this,label);
+        report=new Reports(this);
     }
 
     void launch(InteractionDialogAPI dialog) throws Exception {
         if (completed>0 && reroll) opponent=Opponents.snapshot(id);
         var player=Fleets.side(playerTemplates,playerGroups,0);
-        var enemy=Fleets.opponent(opponent,groups);
+        var enemy=Fleets.side(opponent,groups,1);
         for (var fleet:List.of(player,enemy)) {
             if (fleet==Global.getSector().getPlayerFleet() || fleet.getBattle()!=null)
                 throw new IllegalStateException("Expected a disposable fleet");
@@ -84,8 +86,7 @@ final class Batch {
 
     void returned(EngagementResultAPI result) throws Exception {
         wallSeconds=(System.nanoTime()-started)*1e-9;
-        // The normal campaign encounter listener would also apply the campaign outcome.
-        // Consume only the detector's records and send them directly to the exporter.
+        // Stop at DCR's damage records. The campaign listener would apply the outcome to the save.
         exportResult(result, DamageDetector.complete());
     }
 
@@ -118,12 +119,21 @@ final class Batch {
         report.complete(this,combat,won,path);
         completed++;
         context=null;
+        try {
+            TrialIntel.publish(enemy.getFaction(),combat,label,completed,count,won);
+        } catch (RuntimeException | LinkageError error) {
+            // The files are already on disk. Keep the batch running if the Intel entry fails.
+            Global.getLogger(Trials.class).warn("Could not display trial "+combat.combatId+" in Intel",error);
+        }
     }
 
     private void recordSide(Map<String,Ship> out, CampaignFleetAPI fleet, EngagementResultForFleetAPI side, int owner) {
         Map<String,ShipAPI> models=new HashMap<>();
-        for (var d:side.getAllEverDeployedCopy()) if (!d.isFighterWing() && d.getShip()!=null && d.getShip().getFleetMember()!=null)
-            models.put(d.getShip().getFleetMember().getId(),d.getShip());
+        for (var d:side.getAllEverDeployedCopy()) {
+            if (d.isFighterWing()) continue;
+            var ship=d.getShip();
+            if (ship!=null && ship.getFleetMember()!=null) models.put(ship.getFleetMember().getId(),ship);
+        }
         for (var m:fleet.getFleetData().getMembersListCopy()) {
             if (m.isFighterWing()) continue;
             ShipAPI model=models.get(m.getId());

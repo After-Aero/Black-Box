@@ -6,6 +6,7 @@ import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.characters.*;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.fleet.*;
+import com.fs.starfarer.api.loading.VariantSource;
 import com.fs.starfarer.api.plugins.LevelupPlugin;
 import java.util.*;
 import static fleettrials.Tests.stub;
@@ -149,7 +150,37 @@ final class SwapTests {
         assert persist.isEmpty() && memory.isEmpty() && crew==15;
     }
 
+    // RC10 looks stock modules up by ID until the parent gets a refitted copy.
+    private static ShipVariantAPI modular(ShipVariantAPI child) {
+        VariantSource[] source={VariantSource.STOCK};
+        ShipVariantAPI[] module={child};
+        return stub(ShipVariantAPI.class,(k,a)->switch(k) {
+            case "clone" -> modular(module[0]);
+            case "isStockVariant" -> source[0]==VariantSource.STOCK;
+            case "setSource" -> source[0]=(VariantSource)a[0];
+            case "getStationModules" -> child==null?Map.of():Map.of("slot","stock");
+            case "getModuleSlots" -> child==null?List.of():List.of("slot");
+            case "getModuleVariant" -> module[0];
+            case "setModuleVariant" -> {
+                var fit=(ShipVariantAPI)a[1];
+                assert !fit.isStockVariant();
+                module[0]=fit;
+                yield null;
+            }
+            default -> null;
+        });
+    }
+
     static void run() {
+        var wing=modular(null);
+        var pod=modular(wing);
+        var base=modular(pod);
+        var ship=Tests.member(base,null);
+        var fit=Fleets.copyShip(ship,0,true).getVariant();
+        assert base.isStockVariant() && pod.isStockVariant() && wing.isStockVariant();
+        assert !fit.isStockVariant() && !fit.getModuleVariant("slot").isStockVariant();
+        assert !fit.getModuleVariant("slot").getModuleVariant("slot").isStockVariant();
+        assert Fleets.copyShip(ship,1,false).getVariant().isStockVariant();
         var test=new SwapTests();
         var first=AdversaryTests.roster();
         first.addTag(Adversary.APPLIED);

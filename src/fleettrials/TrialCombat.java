@@ -42,7 +42,7 @@ public final class TrialCombat extends BaseEveryFrameCombatPlugin {
         ending=true;
         batch.stopped=reason;
         engine.setPaused(false);
-        // RC10 requires a winner for forced exits. The report discards this result.
+        // RC10 needs a winner even on Shift+F9. The interrupted run won't count.
         engine.endCombat(0.2f,FleetSide.PLAYER);
     }
     @Override public void advance(float amount,List<InputEventAPI> events) {
@@ -78,6 +78,7 @@ public final class TrialCombat extends BaseEveryFrameCombatPlugin {
                 stop("Timeout after 45 minutes of combat");
                 return;
             }
+            // Otherwise SpeedUp stacks with the batch speed.
             float speedUp=1;
             var clock=engine.getTimeMult();
             for (var entry:clock.getMultMods().entrySet())
@@ -87,8 +88,9 @@ public final class TrialCombat extends BaseEveryFrameCombatPlugin {
             sample+=amount;
             if (sample<0.25f) return;
             for (var ship:engine.getShips()) {
-                if (!ship.isAlive() || ship.isFighter() || ship.isStationModule() || ship.isShuttlePod() || ship.getFleetMember()==null) continue;
-                batch.deployed.merge(ship.getFleetMember().getId(),(double)sample,Double::sum);
+                if (!ship.isAlive() || ship.isFighter() || ship.isStationModule() || ship.isShuttlePod()) continue;
+                var member=ship.getFleetMember();
+                if (member!=null) batch.deployed.merge(member.getId(),(double)sample,Double::sum);
             }
             sample=0;
         } catch (RuntimeException e) {

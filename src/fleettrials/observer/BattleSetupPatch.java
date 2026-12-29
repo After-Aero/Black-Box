@@ -25,8 +25,9 @@ public final class BattleSetupPatch {
         }
 
         AdmiralAIPlugin admiral = playerFleet.getAdmiralAI();
-        if (admiral instanceof AdmiralAI && ((AdmiralAI) admiral).isAllyMode()) {
-            admiral = new PlayerAdmiral(playerFleet, admiral);
+        if (admiral instanceof AdmiralAI vanilla && vanilla.isAllyMode()) {
+            // The allies still need their own orders when the AI takes over the player's ships.
+            admiral = new PlayerAdmiral(playerFleet, vanilla);
         } else if (!(admiral instanceof AdmiralAI)) {
             admiral = new AdmiralAI(playerFleet, false);
         }

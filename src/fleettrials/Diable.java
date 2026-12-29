@@ -14,7 +14,7 @@ import org.magiclib.bounty.*;
 import org.magiclib.util.MagicCampaign;
 import java.util.ArrayList;
 
-// Loaded only for the corresponding Diable Avionics jobs.
+// Keep Diable's classes here so the picker also opens without the mod.
 final class Diable {
     static void applyCrewRule(String id, CampaignFleetAPI fleet, MagicBountySpec spec) throws Exception {
         DAFleetBuilder.configure(fleet, fleet.getCommander(), id, "", spec.target_level, spec.target_skills);
@@ -33,7 +33,7 @@ final class Diable {
             case "diable_gulf":
                 return DiableGulfBountyFleetFactory.createFleet();
             case "diable_virtuous":
-                //keep the patrol out of the campaign
+                // Give the patrol an anchor off the campaign map.
                 var system = new StarSystem("The Trials");
                 var anchor=system.createToken(0,0);
                 var captain=MagicCampaign.createCaptainBuilder("diableavionics")

@@ -36,7 +36,7 @@ The Trials lets you do *A LOT* of things. Keep reading bozoids.
 
 ## What you need
 
-The Trials 0.3.2 runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib**, **Detailed Combat Results**, **PatchLib** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib.
+The Trials [0.4.0](Changelog.txt) runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib**, **Detailed Combat Results**, **PatchLib** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib.
 
 LunaLib is optional. It adds **Deploy All** for ordinary battles under **The Trials** in its settings (you can toggle the admiral AI inside your vanilla playthrough, if needed). If you want to fight a bounty from another mod, you'll need that mod too.
 
@@ -52,6 +52,12 @@ Each fight starts with fresh copies of both fleets. Your ships bring their curre
 
 Press **Shift + F9** during a fight to stop the batch and discard that fight. **Stop here** between fights keeps the last result. Completed reports are already on disk.
 
+### Review a fight in game
+
+Close the picker, press **E** and select **The Trials**. The list shows your 20 most recent completed fights across batches, newest first. Pick a run to open its full DCR report. Each entry shows the opponent, run number, outcome and combat time.
+
+Trial reports stay out of DCR's **Combat** history and **L** statistics. You can save and keep reviewing reports. Loading a save clears the list. Every completed fight still gets a TSV export, even in a 500-fight batch.
+
 ### Getting a useful comparison
 
 **Fixed for batch** keeps the same enemy ships and captains for every fight in that batch. **Regenerate each battle** rolls the enemy fleet again. A hand-built fleet may come out exactly the same. Your side stays fixed either way.
@@ -59,6 +65,18 @@ Press **Shift + F9** during a fight to stop the batch and discard that fight. **
 Each fight gets a new map seed. Turn **Objectives** off if you want to see how much of a difference those capture orders made. Shrouded Dwellers always fight without objectives. **Player Deploy All** tells your admiral to send in reinforcements as deployment points free up. The usual DP limit still applies.
 
 **Speed** sets how many combat steps the game runs per frame. Selecting 30× doesn't mean you'll finish thirty times faster. Check **Effective speed** in the run log. You can switch windows while the batch runs, provided your computer stays awake.
+
+### Askonia quest fleets
+
+Open **Shift + F9 → Faction armadas and patrols** and search for **Askonia**. Both the Executive Armada and the Mercenary Force have level 15 commanders. You can fight or copy them at any point in the campaign.
+
+The standard Executive Armada uses Advanced variants. **Executive Armada - Upgraded** has a Restricted Radiant, one Classified Aurora and one Restricted Aurora. Both presets roll the frigates and civilian ships as usual, regardless of what you've sold in the campaign.
+
+### International Bounty Board
+
+With **Ship/Weapon Pack** and its **Enable IBB** setting on, open **Shift + F9 → IBB**. Search by captain or flagship to fight or copy a fleet. You can pick bounties you've already beaten or haven't seen yet. The list only includes encounters supported by your enabled mods.
+
+Ship/Weapon Pack builds the fleet without posting or accepting a bounty. Your progress on the board stays the same.
 
 ### Navarchy of Tania
 

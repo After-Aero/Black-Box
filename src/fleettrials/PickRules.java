@@ -3,7 +3,6 @@ package fleettrials;
 import com.fs.starfarer.api.Global;
 import java.util.*;
 
-// A trigger can run several rules. Only trust a single unconditional command.
 final class PickRules {
     static final String PATH="data/campaign/rules.csv";
     private static final Map<String,Map<String,String>> scripts=new HashMap<>();
@@ -25,6 +24,7 @@ final class PickRules {
                 if (key.isEmpty() || key.startsWith("#") || trigger.isEmpty()) continue;
                 String script=row.optString("conditions").isBlank()
                         ? row.optString("script").strip().replaceAll("[ \\t]+"," ") : "";
+                // A second rule on the same trigger makes even a familiar pick command unsafe.
                 result.merge(trigger,script,(a,b)->"");
             }
             return result;

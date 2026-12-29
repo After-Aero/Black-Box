@@ -66,6 +66,7 @@ final class VanillaFleets {
             OfficerQuality.DEFAULT,2,0,Skills.COORDINATED_MANEUVERS,Skills.CREW_TRAINING,Skills.CARRIER_GROUP));
 
     private static CampaignFleetAPI human(Opponents.Preset p,Random random) {
+        for (var entry:Askonia.values()) if (entry.preset.id().equals(p.id())) return entry.generate(random);
         String key=p.id().split("/")[1];
         Defense d=defense.get(key);
         boolean caden=key.equals("caden");

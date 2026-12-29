@@ -6,7 +6,7 @@ import data.scripts.combatanalytics.damagedetection.DamageDetectorResult;
 import java.util.*;
 import static fleettrials.dcr.ReportRows.clean;
 
-/** Observe launches without replacing the missile AI. DCR owns the recording window. */
+// Count launches only while DCR records the fight.
 public final class Micromissiles {
     private Micromissiles() {}
 
@@ -87,7 +87,8 @@ public final class Micromissiles {
         private Stat row(Key key) { return rows.computeIfAbsent(key, k -> new Stat()); }
 
         private static String id(ShipAPI ship) {
-            return ship.getFleetMember() == null ? ship.getId() : ship.getFleetMember().getId();
+            var member = ship.getFleetMember();
+            return member == null ? ship.getId() : member.getId();
         }
 
         private Stat[] series(ShipAPI ship, String group) {
@@ -119,8 +120,9 @@ public final class Micromissiles {
             return stats;
         }
 
-        // Wait until spawn returns so a Thrush submunition has its parent weapon.
+        // Thrush sets the parent weapon after the submunition spawns.
         void flush() {
+            if (pending.isEmpty()) return;
             for (Map.Entry<MissileAPI,ShipAPI> e : pending.entrySet()) observe(e.getKey(),e.getValue(),false);
             pending.clear();
         }
@@ -133,6 +135,7 @@ public final class Micromissiles {
             elapsed = now;
             for (ShipAPI ship : engine.getShips()) {
                 if (ship.isFighter() || !ship.isAlive()) continue;
+                // Include launchers that never get a shot off.
                 if (listed.add(ship)) {
                     for (WeaponAPI w : ship.getAllWeapons()) {
                         String group = classify(w.getId());
@@ -141,17 +144,18 @@ public final class Micromissiles {
                 }
                 if (sources.containsKey(ship)) deployed.merge(id(ship), dt, Double::sum);
             }
-            // Release old projectile references during long battles with thousands of launches.
+            var missiles = engine.getMissiles();
+            // A long fight can leave thousands of spent missiles in known.
             if (now >= nextCleanup && !known.isEmpty()) {
                 Set<MissileAPI> live = Collections.newSetFromMap(new IdentityHashMap<>());
-                live.addAll(engine.getMissiles());
+                live.addAll(missiles);
                 known.keySet().retainAll(live);
                 nextCleanup = now + 10;
             }
             flush();
-            for (MissileAPI m : engine.getMissiles()) {
+            for (MissileAPI m : missiles) {
                 if (!PROJECTILE.equals(m.getProjectileSpecId())) continue;
-                Stat[] stats = observe(m,m.getSource(),true);
+                Stat[] stats = observe(m, null, true);
                 if (!m.isFizzling() && !m.didDamage() && m.getHitpoints() > 0) {
                     for (Stat s : stats) s.now++;
                 }
