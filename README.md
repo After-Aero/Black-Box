@@ -20,18 +20,23 @@ Maybe you just want to drown yourself in an absolutely unreasonable amount of co
 **Good news. So did I.**
 
 The Trials lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic list* and leave both sides to Starsector's Admiral AI.<br>
-Once. Fifty times. **A MORBILLION TIMES.** It saves a combat report after each fight.
+Once. Fifty times. **A MORBILLION TIMES.**
+
+**After every completed fight, The Trials exports an [enhanced Detailed Combat Results (DCR) report](#what-the-trials-adds-to-dcr) and automatically [updates the totals for the whole batch](#comparing-a-whole-batch).**
 
 Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let the unwashed masses copy their variants like medieval scribes at candle light. Pathethic :)
 
-**The Trials also expands Detailed Combat Results (DCR), even in ordinary campaign battles.**
+**You get the extra DCR stats in ordinary campaign battles too.**
 
-You can now measure missile saturation, count individual micromissiles (this was designed to work on Diable OF after all) and see how many were airborne at any given time.
+Want to measure missile saturation? You can count every Diable micromissile launched and see the average and peak numbers in flight. (I did build this for Diable OF, after all.)
 
-EMP weapons also get some much-needed attention. You can see how much EMP went through shields, which weapons and engines were disabled, and what was responsible for disabling them. And then there's performance against fighters on top of the usual PD metrics.
-The kill counter only cares who got the last shot. Now you can see [what each weapon actually contributed](#what-the-trials-adds-to-dcr). 
+EMP weapons also get some much-needed attention. You can see how much EMP each one put through shields and how often it knocked out enemy weapons and engines.
 
-### The goal of the Data portion of this tool is to give you *extremely high quality* Data. How you use this Data is on you and your design philosophy.
+Against fighters, the kill counter only cares who got the last shot. Now you can see how much damage each weapon actually did.
+
+Remember those five vents? Run 100 fights with them and 100 without. You get **200 individual reports**, but you only need to open **two batch summaries** to compare win rates, ship losses and damage dealt.
+
+### My job is to give you *extremely high-quality* data. What you do with it is between you and your design philosophy.
 
 The Trials lets you do *A LOT* of things. Keep reading bozoids.
 
@@ -39,7 +44,9 @@ The Trials lets you do *A LOT* of things. Keep reading bozoids.
 
 The Trials [0.4.0](Changelog.txt) runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib**, **Detailed Combat Results**, **PatchLib** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib.
 
-LunaLib is optional. It adds **Deploy All** for ordinary battles under **The Trials** in its settings (you can toggle the admiral AI inside your vanilla playthrough, if needed). If you want to fight a bounty from another mod, you'll need that mod too.
+**Shift + F8** toggles the Admiral AI in ordinary campaign battles. You only need **LunaLib** if you want to enable **Deploy All** for those battles. You'll find it under **The Trials** in LunaLib's settings.
+
+If you want to fight a bounty from another mod, you'll need that mod too.
 
 ## Pick a fight
 
@@ -101,7 +108,7 @@ The first swap backs up your original fleet and character build. Further swaps k
 
 **MagicBounties** lists the jobs loaded by MagicLib. Search by name, faction or ID. Some jobs need a target that already exists in your save.
 
-It is rare, but some mods assign officers when you accept a bounty. The Trials handles supported setups. Some bounties use custom scripts to modify their fleets when you accept the contract. The Trials supports several of these, including Diable Avionics Original Flavor's, Adversary's and Tania's. Unsupported scripts are skipped, so some encounters may differ from their campaign counterparts.
+Some mods assign officers or refit ships when you accept a bounty. The Trials reproduces those changes for supported jobs in Diable Avionics Original Flavor and Adversary. It skips unfamiliar scripts, so the fleet you fight may differ from the one you'd meet in the campaign.
 
 ## Export a fleet
 
@@ -121,7 +128,7 @@ With a boss flagship selected, the ZIP also includes `Handcrafted/` with the Dia
 **In the exported TSV**, look in `saves/common/DetailedCombatResults/` for the individual fight.
 
 - **Damage** — Filter **Target Ship** to **Fighters**. Each row gives one ship's damage with one weapon against all enemy fighters combined, with separate columns for shields, armor and hull. Fighter-sized drones count too.
-- **EMP damage by target** — See which weapon hit which ship, how much EMP got through and which hits disabled weapons or engines. **Through shield** marks a piercing arc. **Exposed** can still mean a hit on armor. Disables from EMP alone and hits that also dealt physical damage have separate columns.
+- **EMP damage by target** — See how much EMP each weapon dealt to each target and how many times it disabled weapons or engines. **Through shield** marks a piercing arc. **Exposed** can still mean a hit on armor. Separate columns show disables from EMP alone and from hits that also dealt physical damage.
 - **Micromissile launches** — For Diable micromissiles, check how many went up, how many were in flight on average and how many were airborne at once at the busiest point. Use the **Fleet** rows for totals. The ship and hull rows break down those same launches. Thrush splits have their own entries.
 
 ## Comparing a whole batch
@@ -130,7 +137,7 @@ Open `saves/common/FleetTrials/` and find your batch by timestamp. Start with `s
 
 | File | What to look for |
 | --- | --- |
-| `summary` | Win rate, ships lost, damage and EMP disables for each side across the batch. |
+| `summary` | Win rate, ships lost, damage and EMP-only disables for each side across the batch. |
 | `runs` | Two rows per completed battle. Both show the outcome from your side's perspective, the objectives, actual speed and the name of the detailed report. |
 | `settings` | Which fleets fought, battle size and the options you picked. |
 | `1_fleets` | The ships, weapons, officers and skills that went into fight 1. |
