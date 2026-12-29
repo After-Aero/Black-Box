@@ -1,7 +1,7 @@
 <p align="center">
   <a href="https://youtu.be/p4xjskbpdSk">
     <img src="https://i.ytimg.com/vi/p4xjskbpdSk/maxresdefault.jpg" alt="Watch the Black Box preview on YouTube" width="640"><br>
-    ▶ Watch on YouTube
+    ▶ Watch/See/Misunderstand
   </a>
 </p>
 
