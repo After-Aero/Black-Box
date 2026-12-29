@@ -76,26 +76,6 @@ Each fight gets a new map seed. Turn **Objectives** off if you want to see how m
 
 **Speed** sets how many combat steps the game runs per frame. Selecting 30× doesn't mean you'll finish thirty times faster. Check **Effective speed** in the run log. You can switch windows while the batch runs, provided your computer stays awake.
 
-### Askonia quest fleets
-
-Open **Shift + F9 → Faction armadas and patrols** and search for **Askonia**. Both the Executive Armada and the Mercenary Force have level 15 commanders. You can fight or copy them at any point in the campaign.
-
-The standard Executive Armada uses Advanced variants. **Executive Armada - Upgraded** has a Restricted Radiant, one Classified Aurora and one Restricted Aurora. Both presets roll the frigates and civilian ships as usual, regardless of what you've sold in the campaign.
-
-### International Bounty Board
-
-With **Ship/Weapon Pack** and its **Enable IBB** setting on, open **Shift + F9 → IBB**. Search by captain or flagship to fight or copy a fleet. You can pick bounties you've already beaten or haven't seen yet. The list only includes encounters supported by your enabled mods.
-
-Ship/Weapon Pack builds the fleet without posting or accepting a bounty. Your progress on the board stays the same.
-
-### Navarchy of Tania
-
-With I Spectros I’s **Navarchy of Tania** enabled, pick **Shift + F9 → Navarchy of Tania** to fight or copy seven fleets, including Carina Sentinel, The Montressor Fleet and Redemption. The Trials asks your installed copy of Tania for the ships and officers. You can leave the quests alone.
-
-Redemption uses the Dark Scavenger asteroid field. The original field can count a lost ship as a failed quest in your save.
-
-If a Tania update breaks one of the fleet builders, The Trials hides that encounter until you restart. Check `starsector.log` for the fleet ID.
-
 ## Borrow somebody else's fleet
 
 Pick a fleet and select **Copy this fleet...**. Check the ship count, DP, captains, AI cores and commander in the preview.
