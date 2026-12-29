@@ -1,6 +1,6 @@
-package fleettrials;
+package blackbox;
 
-import fleettrials.observer.FleetObserver;
+import blackbox.observer.FleetObserver;
 
 import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.campaign.*;
@@ -214,7 +214,7 @@ public class Tests {
             default -> null;
         });
         assert FleetObserver.shouldObserve(engine);
-        var plugin=new TrialCombat();
+        var plugin=new BlackBoxCombat();
         plugin.init(engine);
         plugin.advance(1,List.of());
         if (mismatch) {
@@ -292,10 +292,10 @@ public class Tests {
     }
     private interface PickerPanel extends OptionPanelAPI,UIPanelAPI {}
 
-    static TrialDialog picker(Set<Object> buttons) {
+    static BlackBoxDialog picker(Set<Object> buttons) {
         return picker(buttons,new HashSet<>());
     }
-    static TrialDialog picker(Set<Object> buttons,Set<Object> directEscape) {
+    static BlackBoxDialog picker(Set<Object> buttons,Set<Object> directEscape) {
         var rows=new ArrayList<ButtonAPI>();
         var options=stub(PickerPanel.class,(k,a)->{
             if (k.equals("clearOptions")) {
@@ -323,7 +323,7 @@ public class Tests {
             case "getOptionPanel" -> options;
             default -> null;
         });
-        var ui=new TrialDialog();
+        var ui=new BlackBoxDialog();
         ui.init(dialog);
         return ui;
     }
@@ -369,56 +369,56 @@ public class Tests {
         assert !buttons.contains("objectives");
         assert buttons.contains("fleet/preview");
         ui.optionSelected("","fleet/preview");
-        assert buttons.contains("fleet/confirm") && buttons.contains("fleet/trial"):buttons;
+        assert buttons.contains("fleet/confirm") && buttons.contains("fleet/simulate"):buttons;
         ui.optionSelected("","fleet/confirm");
         assert buttons.contains("fleet/apply");
         ui.optionSelected("","back");
         assert campaignSettings.isEmpty();
         ui.optionSelected("","fleet/preview");
-        ui.optionSelected("","fleet/trial");
+        ui.optionSelected("","fleet/simulate");
         assert buttons.contains("fleet/clear");
         ui.optionSelected("",Opponents.Category.DWELLER);
         ui.optionSelected("","job/dweller/high");
         ui.optionSelected("","start");
-        assert Trials.batch!=null && Trials.batch.context.enemyDeployAll;
-        assert Trials.batch.objectives==ObjectiveLayout.OFF && !Trials.batch.context.forceObjectivesOnMap;
+        assert BlackBox.batch!=null && BlackBox.batch.context.enemyDeployAll;
+        assert BlackBox.batch.objectives==ObjectiveLayout.OFF && !BlackBox.batch.context.forceObjectivesOnMap;
         assert settings.get("combatStepsPerFrame").equals(30f);
         assert settings.get("combatSpeedMult").equals(1f);
-        assert Trials.batch.speed==30;
-        assert Trials.batch.selectedPlayer && Trials.batch.playerId.equals("dweller/high");
-        assert Trials.batch.playerTemplates.get(0)!=Trials.batch.opponent.get(0);
-        assert Trials.batch.context.getPlayerFleet()!=Trials.batch.playerTemplates.get(0);
+        assert BlackBox.batch.speed==30;
+        assert BlackBox.batch.selectedPlayer && BlackBox.batch.playerId.equals("dweller/high");
+        assert BlackBox.batch.playerTemplates.get(0)!=BlackBox.batch.opponent.get(0);
+        assert BlackBox.batch.context.getPlayerFleet()!=BlackBox.batch.playerTemplates.get(0);
         assert campaignSettings.isEmpty();
-        assert Trials.batch.report.prefix.startsWith("The Trials/");
-        assert files.get(Trials.batch.report.prefix+"settings.tsv").contains("Picker\tdweller/high");
-        assert files.get(Trials.batch.report.prefix+"settings.tsv").contains("\t30\t");
+        assert BlackBox.batch.report.prefix.startsWith("Black Box/");
+        assert files.get(BlackBox.batch.report.prefix+"settings.tsv").contains("Picker\tdweller/high");
+        assert files.get(BlackBox.batch.report.prefix+"settings.tsv").contains("\t30\t");
         assert settings.get("idleWhileWindowNotVisible").equals(false);
-        Trials.batch.stopped="Interrupted";
+        BlackBox.batch.stopped="Interrupted";
         ui.backFromEngagement(null);
-        assert Trials.batch==null && settings.equals(before) && buttons.contains("back");
+        assert BlackBox.batch==null && settings.equals(before) && buttons.contains("back");
         System.out.println("Both speed pages, 30x activation, reporting and interrupt cleanup passed.");
     }
     static void presets(CampaignFleetAPI original,CampaignFleetAPI enemy) throws Exception {
         var before=Map.copyOf(settings);
-        assert TrialSettings.SPEEDS.equals(List.of(1,2,4,6,8,10,12,15,20,30));
-        for (int speed:TrialSettings.SPEEDS) {
-            TrialSettings.begin(speed);
+        assert BlackBoxSettings.SPEEDS.equals(List.of(1,2,4,6,8,10,12,15,20,30));
+        for (int speed:BlackBoxSettings.SPEEDS) {
+            BlackBoxSettings.begin(speed);
             assert settings.get("combatStepsPerFrame").equals((float)speed);
             assert settings.get("combatSpeedMult").equals(1f);
             assert settings.get("idleWhileWindowNotVisible").equals(false);
-            TrialSettings.restore();
-            TrialSettings.restore();
+            BlackBoxSettings.restore();
+            BlackBoxSettings.restore();
             assert settings.equals(before);
         }
-        TrialSettings.begin(30);
+        BlackBoxSettings.begin(30);
         try {
-            TrialSettings.begin(31);
+            BlackBoxSettings.begin(31);
             throw new AssertionError("Unexpected speed accepted");
         } catch (IllegalArgumentException expected) {
             assert settings.get("combatStepsPerFrame").equals(30f);
         }
-        TrialSettings.begin(10);
-        TrialSettings.restore();
+        BlackBoxSettings.begin(10);
+        BlackBoxSettings.restore();
         assert settings.equals(before);
         int[] counts={0,8,5,9,6,10,0,0,0,0};
         for(var c:Opponents.Category.values()) if (c!=Opponents.Category.BOUNTIES) {
@@ -503,15 +503,15 @@ public class Tests {
         var refit=stub(CombatEngineAPI.class,(k,a)->k.equals("isSimulation"));
         assert !FleetObserver.deployAllFor(normal);
         assert !FleetObserver.enabled(sector) && !FleetObserver.shouldObserve(campaign);
-        var plugin=new Trials();
+        var plugin=new BlackBox();
         plugin.onGameLoad(true);
         plugin.onGameLoad(false);
-        assert registered.keySet().equals(Set.of(Trials.Hotkey.class,FleetObserver.Toggle.class));
-        ((Trials.Hotkey)registered.get(Trials.Hotkey.class)).processCampaignInputPreCore(List.of(key(Keyboard.KEY_F9)));
+        assert registered.keySet().equals(Set.of(BlackBox.Hotkey.class,FleetObserver.Toggle.class));
+        ((BlackBox.Hotkey)registered.get(BlackBox.Hotkey.class)).processCampaignInputPreCore(List.of(key(Keyboard.KEY_F9)));
         assert dialogs==1 && campaignSettings.isEmpty();
         var b=new Batch("test",3,2,true,false,ObjectiveLayout.RANDOM,original,List.of(enemy),"Test");
         var dialog=stub(InteractionDialogAPI.class,(k,a)->null);
-        Trials.batch=b;
+        BlackBox.batch=b;
         var seen=new HashSet<String>();
         for(int i=0;i<3;i++){
             b.launch(dialog);
@@ -534,14 +534,14 @@ public class Tests {
             assert !FleetObserver.shouldObserve(refit);
             var saved=new HashMap<>(campaignSettings);
             var second=new Batch("test",1,2,false,false,ObjectiveLayout.RANDOM,original,List.of(enemy),"Test");
-            Trials.batch=second;
+            BlackBox.batch=second;
             second.launch(dialog);
             checkController(second,true);
             second.exportResult(null,null);
             assert campaignSettings.equals(saved) && FleetObserver.shouldObserve(campaign)==enabled;
         }
-        Trials.batch=null;
-        System.out.println("Observer checks passed. Default off, Shift+F9 when off, saved on/off, manual missions and refit, trial Deploy All on/off, cancellation.");
+        BlackBox.batch=null;
+        System.out.println("Observer checks passed. Default off, Shift+F9 when off, saved on/off, manual missions and refit, simulation Deploy All on/off, cancellation.");
         assert b.report.score().contains("50.0%");
         String[] summary=files.get(b.report.prefix+"summary.tsv").split("\\R");
         String[] player=summary[1].split("\t");
@@ -581,6 +581,6 @@ public class Tests {
             assert stats[0].pierce>=1350 && stats[0].weapons>=11;
             System.out.println("Live DCR input verified. Launches 7058 / 7394, through shield EMP "+stats[0].pierce);
         }
-        System.out.println("The Trials checks passed. Two rounds, interruption, speed, deployment, independent copies, DCR reports.");
+        System.out.println("Black Box checks passed. Two rounds, interruption, speed, deployment, independent copies, DCR reports.");
     }
 }

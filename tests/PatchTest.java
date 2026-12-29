@@ -1,4 +1,4 @@
-package fleettrials.dcr;
+package blackbox.dcr;
 import com.fs.starfarer.api.*;
 import java.util.*;
 import java.io.File;
@@ -14,7 +14,7 @@ public class PatchTest {
         });
     }
     public static void main(String[] args) throws Exception {
-        var mods=List.of(mod(args[0],"DetailedCombatResults"),mod(args[1],"aero_fleet_trials"));
+        var mods=List.of(mod(args[0],"DetailedCombatResults"),mod(args[1],"aero_black_box"));
         var mm=EmpRegression.mock(ModManagerAPI.class,(s,a)->s.equals("getEnabledModsCopy")?mods:null);
         Global.setSettings(EmpRegression.mock(SettingsAPI.class,(s,a)->s.equals("getModManager")?mm:null));
         AgentMain.init(PatchTest.class.getClassLoader());
@@ -26,7 +26,7 @@ public class PatchTest {
         // RC10's reinforcement controller, matched by DeployAllPatch in the game.
         Class.forName("com.fs.starfarer.combat.ai.admiral.void",false,PatchTest.class.getClassLoader());
         EmpRegression.main(new String[]{"patched"});
-        fleettrials.TrialIntelTests.run();
-        fleettrials.ObjectiveTests.run();
+        blackbox.BlackBoxIntelTests.run();
+        blackbox.ObjectiveTests.run();
     }
 }

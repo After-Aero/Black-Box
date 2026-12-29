@@ -1,4 +1,4 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.campaign.*;
@@ -10,7 +10,7 @@ import org.json.*;
 import org.magiclib.bounty.MagicBountyLoader;
 import java.nio.file.*;
 import java.util.*;
-import static fleettrials.Tests.stub;
+import static blackbox.Tests.stub;
 
 final class AdversaryTests {
     static PersonAPI pilot() {

@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mods=${FLEET_TRIALS_MODS:-"$(cd .. && pwd)"}
+mods=${BLACK_BOX_MODS:-"$(cd .. && pwd)"}
 patch="$mods/! PatchLib ! -1.1.2/jars"
 dcr="$mods/Detailed Combat Results-6.0.2/jars/StarSectorDetailedCombatResults.jar"
 cp="$mods/../Contents/Resources/Java/*:$mods/MagicLib-1.6.4/jars/*:$dcr:$mods/Diable Avionics Original Flavor/jars/*:$mods/LazyLib-3.0.0/jars/*:$patch/PatchLibAPI.jar:$mods/LunaLib-2.1.0/jars/*"
@@ -20,7 +20,7 @@ if [[ -d tests/kol && ! -f "$kolcp" ]]; then
 fi
 find src -name '*.java' > "$work/sources"
 "${compile[@]}" -cp "$cp:$work/tania:$work/swp:$kolcp" -d "$work/classes" @"$work/sources"
-jar cf "$work/trials.jar" -C "$work/classes" .
+jar cf "$work/black-box.jar" -C "$work/classes" .
 if [ -d tests ]; then
   if [[ -z "${TEST_JAVA:-}" && -x /usr/libexec/java_home ]]; then
     home=$(/usr/libexec/java_home -v 17 -F 2>/dev/null || true)
@@ -28,18 +28,18 @@ if [ -d tests ]; then
   fi
   run=("${TEST_JAVA:-java}" -ea "-Dcom.fs.starfarer.settings.paths.logs=$work" "-Dlog4j.configuration=file:$work/log.properties")
   cp tests/log.properties "$work/log.properties"
-  cp="$work/trials.jar:$cp:$patch/PatchLibAgent.jar"
+  cp="$work/black-box.jar:$cp:$patch/PatchLibAgent.jar"
   "${compile[@]}" -cp "$cp" -d "$work/tests" tests/*.java
   cp="$work/tests:$cp"
-  "${run[@]}" -cp "$cp" fleettrials.Tests "$@"
-  "${run[@]}" -cp "$cp" fleettrials.ExportTests
-  "${run[@]}" -cp "$cp" fleettrials.KolTests "${kolcp%/jars/*}" >"$work/kol.log" 2>&1 || {
+  "${run[@]}" -cp "$cp" blackbox.Tests "$@"
+  "${run[@]}" -cp "$cp" blackbox.ExportTests
+  "${run[@]}" -cp "$cp" blackbox.KolTests "${kolcp%/jars/*}" >"$work/kol.log" 2>&1 || {
     cat "$work/kol.log"
     exit 1
   }
   tail -1 "$work/kol.log"
   "${compile[@]}" -cp "$cp:$work/swp" -d "$work/ibb" tests/ibb/*.java
-  "${run[@]}" -cp "$work/ibb:$work/swp:$cp" fleettrials.IbbTests >"$work/ibb.log" 2>&1 || {
+  "${run[@]}" -cp "$work/ibb:$work/swp:$cp" blackbox.IbbTests >"$work/ibb.log" 2>&1 || {
     cat "$work/ibb.log"
     exit 1
   }
@@ -50,18 +50,18 @@ if [ -d tests ]; then
       rm "$work/tania/data/scripts/headache_rulescmd/tania_Spawn_Final_Boss.class"
     fi
     if [[ "$kept" == 0 ]]; then tania=""; else tania=":$work/tania"; fi
-    "${run[@]}" -cp "$cp$tania" fleettrials.TaniaTests "$kept" >"$work/tania.log" 2>&1 || {
+    "${run[@]}" -cp "$cp$tania" blackbox.TaniaTests "$kept" >"$work/tania.log" 2>&1 || {
       cat "$work/tania.log"
       exit 1
     }
     tail -1 "$work/tania.log"
   done
-  "${run[@]}" -cp "$cp" fleettrials.dcr.MetricTest
-  "${run[@]}" -cp "$cp" fleettrials.dcr.EmpRegression
+  "${run[@]}" -cp "$cp" blackbox.dcr.MetricTest
+  "${run[@]}" -cp "$cp" blackbox.dcr.EmpRegression
   # RC10 needs verification disabled. Its XStream converters initialise when DCR saves a campaign result.
   "${run[@]}" -Xverify:none --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED \
       --add-opens=java.base/java.text=ALL-UNNAMED --add-opens=java.desktop/java.awt.font=ALL-UNNAMED \
-      "-javaagent:$patch/PatchLibAgent.jar" -cp "$cp" fleettrials.dcr.PatchTest "$dcr" "$work/trials.jar" >"$work/hooks.log" 2>&1 || {
+      "-javaagent:$patch/PatchLibAgent.jar" -cp "$cp" blackbox.dcr.PatchTest "$dcr" "$work/black-box.jar" >"$work/hooks.log" 2>&1 || {
     cat "$work/hooks.log"
     exit 1
   }
@@ -84,4 +84,4 @@ if [ -d tests ]; then
   tail -1 "$work/hooks.log"
   echo 'Observer, Deploy All, objectives, DCR reports and EMP patches passed in the merged jar.'
 fi
-mv "$work/trials.jar" jars/fleet-trials.jar
+mv "$work/black-box.jar" jars/black-box.jar

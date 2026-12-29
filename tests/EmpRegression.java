@@ -1,4 +1,4 @@
-package fleettrials.dcr;
+package blackbox.dcr;
 
 import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.combat.*;

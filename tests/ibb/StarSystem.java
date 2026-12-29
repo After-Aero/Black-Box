@@ -1,7 +1,7 @@
 package com.fs.starfarer.campaign;
 
 import com.fs.starfarer.api.campaign.*;
-import static fleettrials.Tests.stub;
+import static blackbox.Tests.stub;
 
 // The game constructor loads background textures. The headless test only needs a hideout.
 public class StarSystem {

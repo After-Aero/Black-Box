@@ -1,4 +1,4 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.campaign.*;
@@ -9,11 +9,11 @@ import org.json.JSONObject;
 import org.json.CDL;
 import java.util.*;
 
-import static fleettrials.Tests.stub;
+import static blackbox.Tests.stub;
 
 final class DiableCrewTests {
     static void run() throws Exception {
-        String id="da_trial";
+        String id="da_simulation";
         var job=BountyTests.job(id);
         job.job_pick_script="DAFleetPicked_"+id;
         var definition=new JSONObject("""
@@ -22,7 +22,7 @@ final class DiableCrewTests {
                        {"variant":"haze","officer":"gunner"},
                        {"variant":"haze","officer":null}]}
             """);
-        var rules=CDL.toJSONArray("id,trigger,conditions,script\ncrew,DAFleetPicked_da_trial,,DAConfigureBounty da_trial\n");
+        var rules=CDL.toJSONArray("id,trigger,conditions,script\ncrew,DAFleetPicked_da_simulation,,DAConfigureBounty da_simulation\n");
         boolean[] enabled={false};
         Bounties.reset();
         Global.setSettings(stub(SettingsAPI.class,(s,a)->switch(s) {

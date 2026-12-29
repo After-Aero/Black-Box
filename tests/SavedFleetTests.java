@@ -1,4 +1,4 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.campaign.*;
@@ -10,7 +10,7 @@ import com.fs.starfarer.api.loading.*;
 import java.io.IOException;
 import java.util.*;
 
-import static fleettrials.Tests.stub;
+import static blackbox.Tests.stub;
 
 final class SavedFleetTests {
     private static ShipVariantAPI empty(String id,ShipHullSpecAPI hull) {
@@ -93,21 +93,26 @@ final class SavedFleetTests {
         Tests.setup(fleet);
         var export=new FleetExport(fleet,admiral);
         var pack=export.build("Test fleet",FleetExport.Mode.SAVE,export.flagship);
-        assert SavedFleets.save("Test fleet",pack,3).equals("tt_test_fleet");
-        assert SavedFleets.save("Test fleet",pack,3).equals("tt_test_fleet_2");
-        assert Tests.files.get(SavedFleets.DIRECTORY+"tt_test_fleet").equals(pack.json());
+        assert SavedFleets.save("Test fleet",pack,3).equals("bb_test_fleet");
+        assert SavedFleets.save("Test fleet",pack,3).equals("bb_test_fleet_2");
+        assert Tests.files.get(SavedFleets.DIRECTORY+"bb_test_fleet").equals(pack.json());
 
-        // A 0.5.0 install already has a fleet with this name. Keep both versions.
-        String old="FleetTrials/Fleets/";
-        for (String file:List.of("index","tt_test_fleet","tt_test_fleet_2"))
-            Tests.files.put(old+file,Tests.files.remove(SavedFleets.DIRECTORY+file));
         SavedFleets.refresh();
         assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==2;
-        assert SavedFleets.save("Test fleet",pack,3).equals("tt_test_fleet_3");
-        assert Tests.files.containsKey("The Trials/Fleets/tt_test_fleet_3");
-        assert !Tests.files.containsKey(old+"tt_test_fleet_3");
+        assert SavedFleets.save("Test fleet",pack,3).equals("bb_test_fleet_3");
+        assert Tests.files.containsKey("Black Box/Fleets/bb_test_fleet_3");
         SavedFleets.refresh();
         assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==3;
+
+        // An older fleet copied into the new folder keeps its original ID.
+        var old=new org.json.JSONObject(pack.json()).put("format","fleet-legacy-save-1").put("id","tt_old");
+        Tests.files.put(SavedFleets.DIRECTORY+"tt_old",old.toString());
+        SavedFleets.addFile("tt_old.data");
+        SavedFleets.refresh();
+        assert Opponents.find(Opponents.Category.SAVED,"tt_old").equals(List.of("saved/tt_old"));
+        Tests.files.put(SavedFleets.DIRECTORY+"export",export.build("Test fleet",FleetExport.Mode.CREW,null).json());
+        try { SavedFleets.addFile("export.data"); throw new AssertionError(); }
+        catch (IOException expected) {}
 
         // Only a single .data file follows the fleet to another installation.
         Tests.files.clear();
@@ -172,8 +177,8 @@ final class SavedFleetTests {
         menu.optionSelected("","job/"+id);
         assert !buttons.contains("reroll") && buttons.contains("fleet/preview");
         menu.optionSelected("","fleet/preview");
-        assert buttons.containsAll(List.of("fleet/trial","fleet/confirm"));
-        menu.optionSelected("","fleet/trial");
+        assert buttons.containsAll(List.of("fleet/simulate","fleet/confirm"));
+        menu.optionSelected("","fleet/simulate");
         assert buttons.contains("fleet/clear");
         var batch=new Batch(id,20,2,false,false,ObjectiveLayout.RANDOM,copy);
         for (int i=0;i<20;i++) {

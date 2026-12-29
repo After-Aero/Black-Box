@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
-<title>Unpack fleet · The Trials</title>
+<title>Unpack fleet · Black Box</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#e3eff4;background:#0d1822;font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -26,9 +26,9 @@ h2{font-size:23px;margin:16px 0 4px;overflow-wrap:anywhere}
 </style>
 </head>
 <body><main>
-<header><svg viewBox="0 0 56 40" fill="#ffd18b" aria-hidden="true"><path d="M28 0L38 30L28 25L18 30Z"/><path fill="#94bfd0" d="M10 15L17 39L10 35L3 39ZM46 15L53 39L46 35L39 39Z"/></svg> THE TRIALS</header>
+<header><svg viewBox="0 0 56 40" fill="#ffd18b" aria-hidden="true"><path d="M28 0L38 30L28 25L18 30Z"/><path fill="#94bfd0" d="M10 15L17 39L10 35L3 39ZM46 15L53 39L46 35L39 39Z"/></svg> BLACK BOX</header>
 <h1>Unpack fleet</h1>
-<p>Choose an export from <code>saves/common/The Trials/Exports/</code>.</p>
+<p>Choose an export from <code>saves/common/Black Box/Exports/</code>.</p>
 <label id="drop"><span>Choose fleet export</span><small>or drop a .data file here</small><input type="file" id="file" accept=".data,.json"></label>
 <div aria-live="polite">
 <p id="problem" role="alert"></p>
@@ -85,7 +85,9 @@ async function read(file){
     if(file.size>1100000) throw Error();
     const data=JSON.parse(await file.text());
     if(request!==serial)return;
-    if(data.format!=='fleet-trials-1'||!/^(?:da|tt)_[a-z0-9_]+$/.test(data.id)||!data.files||!Number.isInteger(data.ships))throw Error();
+    const legacy=/^fleet-[a-z]+-1$/.test(data.format);
+    const id=legacy?/^(?:da|tt)_[a-z0-9_]+$/:/^(?:da|bb)_[a-z0-9_]+$/;
+    if((!legacy&&data.format!=='black-box-1')||!id.test(data.id)||!data.files||!Number.isInteger(data.ships))throw Error();
     const archive=zip(data.files);
     const mode=data.files['Handcrafted/bounty-roster.json']?'Diable export':data.files['Source/officers.json']?'Fleet + officers':'Variants only';
     byId('fleet').textContent=data.name;
@@ -95,7 +97,7 @@ async function read(file){
     byId('link').download=data.id+'.zip';
     byId('result').hidden=false;
   }catch(e){
-    if(request===serial)byId('problem').textContent='Choose an export from The Trials/Exports. Saved fleets open in game under Shift + F9 → Saved fleets.';
+    if(request===serial)byId('problem').textContent='Choose an export from Black Box/Exports. Saved fleets open in game under Shift + F9 → Saved fleets.';
   }
 }
 byId('file').onchange=e=>read(e.target.files[0]);

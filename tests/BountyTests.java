@@ -1,4 +1,4 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.*;
 import org.json.*;
@@ -6,7 +6,7 @@ import org.magiclib.bounty.MagicBountyLoader;
 import org.magiclib.bounty.MagicBountySpec;
 import java.nio.file.*;
 import java.util.*;
-import static fleettrials.Tests.stub;
+import static blackbox.Tests.stub;
 
 final class BountyTests {
     static MagicBountySpec job(String id) throws Exception {

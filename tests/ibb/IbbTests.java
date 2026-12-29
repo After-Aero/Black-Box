@@ -1,10 +1,10 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import data.scripts.SWPModPlugin;
 import data.scripts.campaign.intel.SWP_IBBIntel;
 import java.util.*;
-import static fleettrials.Tests.*;
+import static blackbox.Tests.*;
 
 public class IbbTests {
     public static void main(String[] args) throws Exception {
@@ -39,8 +39,8 @@ public class IbbTests {
         ui.optionSelected("","job/ibb/gulf");
         assert buttons.contains("start") && buttons.contains("reroll") && SWP_IBBIntel.rolls==0;
         ui.optionSelected("","fleet/preview");
-        assert buttons.contains("fleet/trial") && SWP_IBBIntel.rolls==1;
-        ui.optionSelected("","fleet/trial");
+        assert buttons.contains("fleet/simulate") && SWP_IBBIntel.rolls==1;
+        ui.optionSelected("","fleet/simulate");
         assert buttons.contains("fleet/clear") && buttons.size()==11 && directEscape.equals(Set.of("exit"));
 
         var side=FleetChoice.prepare("ibb/gulf");

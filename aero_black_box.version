@@ -1,0 +1,6 @@
+{
+  "modName": "Black Box",
+  "modVersion": { "major": 0, "minor": 5, "patch": 0 },
+  "masterVersionFile": "https://raw.githubusercontent.com/After-Aero/Black-Box/main/aero_black_box.version",
+  "changelogURL": "https://raw.githubusercontent.com/After-Aero/Black-Box/main/Changelog.txt"
+}

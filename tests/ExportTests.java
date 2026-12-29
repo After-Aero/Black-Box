@@ -1,4 +1,4 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.campaign.*;
@@ -9,8 +9,8 @@ import com.fs.starfarer.api.loading.*;
 import com.fs.starfarer.api.ui.*;
 import java.util.*;
 import org.json.*;
-import fleettrials.FleetExport.Mode;
-import static fleettrials.Tests.stub;
+import blackbox.FleetExport.Mode;
+import static blackbox.Tests.stub;
 
 public final class ExportTests {
     static FleetMemberAPI member(String name, ShipVariantAPI v, PersonAPI captain, boolean mothballed) {
@@ -162,7 +162,7 @@ public final class ExportTests {
             case "getPlayerPerson" -> player;
             default -> null;
         }));
-        var choices=new HashSet<Object>();
+        var choices=new ArrayList<Object>();
         var options=stub(OptionPanelAPI.class,(k,a)->{
             if (k.equals("addOption")) choices.add(a[1]);
             if (k.equals("clearOptions")) choices.clear();
@@ -171,7 +171,7 @@ public final class ExportTests {
         var field=stub(TextFieldAPI.class,(k,a)->k.equals("getText")?"Signal Lost":null);
         var tooltip=stub(TooltipMakerAPI.class,(k,a)->k.equals("addTextField")?field:null);
         var text=stub(TextPanelAPI.class,(k,a)->k.equals("beginTooltip")?tooltip:null);
-        var dialog=new TrialDialog();
+        var dialog=new BlackBoxDialog();
         dialog.init(stub(InteractionDialogAPI.class,(k,a)->switch(k) {
             case "getTextPanel" -> text;
             case "getOptionPanel" -> options;
@@ -181,16 +181,16 @@ public final class ExportTests {
             assert choices.contains("export/"+choice):choices;
             dialog.optionSelected("","export/"+choice);
         }
-        assert saved.size()==3 && saved.keySet().stream().allMatch(s->s.startsWith("The Trials/Exports/"));
-        assert choices.contains("categories") && Trials.batch==null;
+        assert saved.size()==3 && saved.keySet().stream().allMatch(s->s.startsWith("Black Box/Exports/"));
+        assert choices.contains("categories") && BlackBox.batch==null;
         dialog.optionSelected("","export/back");
-        assert choices.containsAll(List.of("export/variants","export/save","export/diable","export/crew"));
+        assert choices.equals(List.of("export/variants","export/save","export/crew","export/diable","categories")):choices;
         dialog.optionSelected("","export/save");
-        assert saved.containsKey("The Trials/Fleets/tt_signal_lost") : choices;
+        assert saved.containsKey("Black Box/Fleets/bb_signal_lost") : choices;
         assert choices.contains(Opponents.Category.SAVED);
         dialog.optionSelected("",Opponents.Category.SAVED);
-        assert choices.contains("job/saved/tt_signal_lost");
-        dialog.optionSelected("","job/saved/tt_signal_lost");
+        assert choices.contains("job/saved/bb_signal_lost");
+        dialog.optionSelected("","job/saved/bb_signal_lost");
         assert choices.contains("start") && !choices.contains("reroll");
     }
 }

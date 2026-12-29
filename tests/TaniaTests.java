@@ -1,4 +1,4 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.ModManagerAPI;
@@ -8,7 +8,7 @@ import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetGoal;
 import com.fs.starfarer.api.loading.HullModSpecAPI;
 import java.util.*;
-import static fleettrials.Tests.*;
+import static blackbox.Tests.*;
 
 public class TaniaTests {
     private static ShipVariantAPI variant(Set<String> mods) {

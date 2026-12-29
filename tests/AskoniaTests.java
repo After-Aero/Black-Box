@@ -1,4 +1,4 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
@@ -7,7 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.*;
 import static com.fs.starfarer.api.impl.campaign.ids.Skills.*;
-import static fleettrials.Tests.*;
+import static blackbox.Tests.*;
 
 final class AskoniaTests {
     static void run() {

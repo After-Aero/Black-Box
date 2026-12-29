@@ -1,4 +1,4 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SettingsAPI;
@@ -8,7 +8,7 @@ import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetGoal;
 import java.nio.file.*;
 import java.util.*;
-import static fleettrials.Tests.*;
+import static blackbox.Tests.*;
 
 public class KolTests {
     private static ShipVariantAPI fit(Set<String> tags) {

@@ -1,4 +1,4 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import com.fs.starfarer.api.combat.*;
@@ -6,7 +6,7 @@ import com.fs.starfarer.api.impl.combat.BattleCreationPluginImpl;
 import com.fs.starfarer.api.mission.MissionDefinitionAPI;
 import org.lwjgl.util.vector.Vector2f;
 import java.util.*;
-import static fleettrials.Tests.*;
+import static blackbox.Tests.*;
 
 public class ObjectiveTests {
     // Run RC10's real battle setup with the PatchLib agent. No star system or graphics needed.
@@ -55,7 +55,7 @@ public class ObjectiveTests {
             var enemy=fleet(true);
             var b=new Batch("test",2,2,true,false,layout,player,List.of(enemy),"Test");
             assert files.get(b.report.prefix+"settings.tsv").strip().endsWith("\t"+layout.label);
-            Trials.batch=b;
+            BlackBox.batch=b;
             for (int i=0;i<2;i++) {
                 b.completed=i;
                 b.launch(dialog);
@@ -90,7 +90,7 @@ public class ObjectiveTests {
         assert place(normal,0).isEmpty();
         normal.context.forceObjectivesOnMap=true;
         assert place(normal,0).size()>=3;
-        Trials.batch=null;
+        BlackBox.batch=null;
         System.out.println("Objective layouts passed with RC10 battle creation, including changed fleet size and terrain rolls.");
     }
 }

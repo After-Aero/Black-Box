@@ -1,7 +1,7 @@
-package fleettrials.dcr;
+package blackbox.dcr;
 import data.scripts.combatanalytics.data.*;
 import data.scripts.combatanalytics.damagedetection.*;
-import data.scripts.combatanalytics.TrialTsv;
+import data.scripts.combatanalytics.BlackBoxTsv;
 import patchlib.api.context.AfterContext;
 import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.combat.*;
@@ -45,7 +45,7 @@ class MetricTest {
 
   var init=stub(AfterContext.class,Map.of("getArg",e));
   DetectionPatch.startMicros(init);
-  var p=new fleettrials.Trials();
+  var p=new blackbox.BlackBox();
 
   for(int i=0;i<20;i++) live.add(shot(mael,array));
   for(int i=0;i<4;i++){ live.add(shot(mael,small));live.add(shot(haze,small)); }
@@ -73,7 +73,7 @@ class MetricTest {
   assert MissileReports.summary(Set.of(r.combatId)).equals(summary);
   var c=new CombatResult(r.combatId,"Test","The Answer",10000L,new Damage[0],4f,CombatGoal.BATTLE,List.of());
   var prior=new CombatResult("old42","Test","Previous",200L,new Damage[0],16f,CombatGoal.BATTLE,List.of());
-  String base=TrialTsv.format(c);
+  String base=BlackBoxTsv.format(c);
   assert MissileReports.ROWS.append(base,List.of(prior)).equals(base);
   ExportPatch.exportMicros(stub(AfterContext.class,Map.of("getArg",List.of(c),"getReturnValue",base)));
   assert exported.startsWith(base);

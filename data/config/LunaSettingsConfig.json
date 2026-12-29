@@ -1,5 +1,5 @@
 {
-    "aero_fleet_trials": {
-        "iconPath": "graphics/fleettrials/icons/trials.png"
+    "aero_black_box": {
+        "iconPath": "graphics/blackbox/icons/black-box.png"
     }
 }

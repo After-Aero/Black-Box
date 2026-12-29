@@ -1,4 +1,4 @@
-package fleettrials;
+package blackbox;
 
 import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.campaign.*;
@@ -9,8 +9,8 @@ import com.fs.starfarer.api.fleet.*;
 import com.fs.starfarer.api.loading.VariantSource;
 import com.fs.starfarer.api.plugins.LevelupPlugin;
 import java.util.*;
-import static fleettrials.Tests.stub;
-import static fleettrials.PlayerFleetSwap.skills;
+import static blackbox.Tests.stub;
+import static blackbox.PlayerFleetSwap.skills;
 
 final class SwapTests {
     final List<FleetMemberAPI> ships=new ArrayList<>();
