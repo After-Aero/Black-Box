@@ -7,29 +7,29 @@
 
 # Black Box
 
-**Mother/Amplifier/Omega of all balance testing and fleet design tools/objects/constructs.**
+**Mother/Amplifier/Void of all balance testing and fleet design tools/objects/constructs.**
 
-*Modder/Builder/Designer? Lucky you. 
-You have been cleared to conduct/undergo/partake.* ◼️
+*< Builder/Modder/Designer? Lucky you.*<br>
+*You have been cleared to conduct/undergo/partake. >* ◼️
 
-Maybe you want to find out how your faction fares against the vanilla roster.<br>
-Maybe you're trying to balance a particularly nasty boss fleet.<br>
-Maybe you've spent three days arguing with yourself over whether a destroyer needs another five vents.<br>
-Maybe you've put together a fleet in your campaign save and you'd like to turn it into a unique encounter for your mod.<br>
-Maybe you just want to drown yourself in an absolutely unreasonable amount of the highest quality, most repeatable combat data.
+You want to find out how your faction/weapon/ship/fleet fares against the vanilla/any roster?<br>
+You're trying to balance a particularly nasty boss fleet?<br>
+You've spent three days arguing with yourself over whether a destroyer needs another five vents?<br>
+You've put together a fleet in your campaign save and you'd like to turn it into a unique encounter for your mod?<br>
+You just want to drown yourself in an absolutely unreasonable amount of the highest quality, most repeatable combat data?
 
-**Good news. So did I.**
+**Good news. So did I. And then, I met the Object/Construct.**
 
 Black Box lets you pit your campaign fleet against *any* bounty or a vanilla fleet you can choose from a *gigantic list* and leave both sides to Starsector's Admiral AI.<br>
-Once. Fifty times. **A MORBILLION TIMES.**
+Once/Fifty/Five Hundred/*Unknown* times.
 
 **After every completed fight, Black Box exports an [enhanced Detailed Combat Results (DCR) report](#what-black-box-adds-to-dcr) and automatically [updates the totals for the whole batch](#comparing-a-whole-batch).**
 
-Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let the unwashed masses copy their variants like medieval scribes at candle light. Pathethic :)
+Want the other fleet/enemy/Partner’s ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles/encounters/surprises. < Let the unknowers copy their variants like non-transient/fixed entities. Pathetic/Funny. >
 
-**Black Box also contains an add-on to DCR, tuned for our automated data collection, you get the extra DCR stats in ordinary campaign battles too.**
+**Black Box also contains an add-on to DCR, tuned for our automated data collection, but you get the extra DCR stats in ordinary campaign battles too. < Surprise/Elation/Despair :) >**
 
-Want to measure missile saturation? You can count every Diable micromissile launched and see the average and peak numbers in flight. 
+Want to measure missile saturation? You can count every Diable micromissile launched and see the average and peak numbers in flight. < author/again/predictable… >
 
 EMP weapons also get some much-needed attention. You can see how much EMP each one put through shields and how often it knocked out enemy weapons and engines.
 
@@ -37,9 +37,11 @@ Against fighters, the kill counter only cares who got the last shot. Now you can
 
 Remember those five vents? Run 100 fights with them and 100 without. You get **200 individual reports**, but you only need to open **two batch summaries** to compare win rates, ship losses and damage dealt.
 
-### My job is to give you *extremely high-quality* data. What you do with it is between you and your design philosophy.
+### My job is to give you *extremely high-quality* data. What you do with it is strictly between you, your design philosophy and the Object/Trial/Container.
 
-Black Box lets you do *A LOT* of things. Keep reading bozoids.
+Black Box lets you do *A LOT* of things.
+
+< You must keep reading/endure. Turning back is not permitted/possible. >
 
 ## What you need
 
