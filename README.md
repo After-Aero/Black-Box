@@ -1,5 +1,6 @@
 <p align="center">
-  <img src=".github/Black-Box-Logo.png" alt="Black Box logo, a penguin wearing a headset and carrying tools" width="320">
+  <img src=".github/Black-Box-Logo.png" alt="The words black box in lowercase inside a black square edged with grainy silver light" width="320">
+</p>
 <p align="center">
   https://youtu.be/B9MR9TofnKw
 </p>

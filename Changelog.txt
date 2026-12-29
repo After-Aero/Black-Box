@@ -2,7 +2,7 @@
 VERSION: Unreleased
 ===============================================================================
 
-* New name, new mod ID. Restore any borrowed campaign fleets before updating. Replace the old mod folder and enable Black Box in the launcher.
+* New name, new icon, new mod ID. Restore any borrowed campaign fleets before updating. Replace the old mod folder and enable Black Box in the launcher.
 * Fleets, exports and battle reports now go in saves/common/Black Box/. Move your old Fleets folder here to keep using your saved fleets.
 * Pick a fixed layout under Objectives to keep the same capture points across fights and batches. Hover to preview all seven layouts, including Vanilla diagonal.
 * Vanilla fleets come first in Shift + F9. Diable leads the list in MagicBounties. IBB, Tania and Knights of Ludd move to "More opponents..." when the menu fills up.
