@@ -7,7 +7,7 @@
 
 # Black Box
 
-**Mother/Origin/End of all balance testing and fleet design tools/objects/constructs.**
+**Mother/Amplifier/Omega of all balance testing and fleet design tools/objects/constructs.**
 
 *Modder/Builder/Designer? Lucky you. 
 You have been cleared to conduct/undergo/partake.* ◼️
