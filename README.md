@@ -7,9 +7,9 @@
 
 # Black Box
 
-**The mother of all balance testing and fleet design tools.**
+**Mother/Origin/End of all balance testing and fleet design tools/objects/constructs.**
 
-If you stumbled onto this, you're one of the chosen ones. I'm not sharing this mod anywhere. It'll be our little secret. I always wanted to have a little secret. ◼️
+Lucky you. I'm not sharing this mod anywhere. It'll be our little secret. I always wanted to have a little secret. ◼️
 
 Maybe you want to find out how your faction fares against the vanilla roster.<br>
 Maybe you're trying to balance a particularly nasty boss fleet.<br>
@@ -28,7 +28,7 @@ Want the other fellow's ships? Copy his fleet, refit it in the campaign and expo
 
 **Black Box also contains an add-on to DCR, tuned for our automated data collection, you get the extra DCR stats in ordinary campaign battles too.**
 
-Want to measure missile saturation? You can count every Diable micromissile launched and see the average and peak numbers in flight. (I did build this for Diable OF, after all.)
+Want to measure missile saturation? You can count every Diable micromissile launched and see the average and peak numbers in flight. 
 
 EMP weapons also get some much-needed attention. You can see how much EMP each one put through shields and how often it knocked out enemy weapons and engines.
 
@@ -101,7 +101,7 @@ Choose **Shift + F9 → Save or export fleet** and give it a name. All four butt
 - **Variants only** gives you a `.variant` file for each ship and each of its modules.
 - **Save fleet** adds your lineup to **Shift + F9 → Saved fleets** across campaigns.
 - **Fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
-- **Diable export** is A/A's own personal button :)
+- ** export** is A/A's own personal button :)
 
 ### Saved fleets
 
@@ -115,7 +115,7 @@ To share a fleet, send its `.data` file from `saves/common/Black Box/Fleets/`. L
 
 Each export gets its own folder in `saves/common/Black Box/Exports/`. The `.variant`, `.json` and `.csv` files are ready to use.
 
-**Diable export** is for me ! Won't do anything useful for you, it just rearranges the export to fit in a diable fleet definition, tbh i've never tried the feature myself yet. Can't work on my mod cause of this secret balance cult larp.
+**Diable export** is for me ! Won't do anything useful for you, it just rearranges the export to fit in a diable fleet definition, tbh i've never tried the feature myself yet. One day.
 
 ## What Black Box adds to DCR
 
@@ -127,7 +127,7 @@ In **Damage**, filter **Target Ship** to **Fighters**. Each row totals the damag
 
 **EMP damage by target** shows how much EMP each weapon dealt to each target. For weapon and engine disables, **EMP only** means the hit dealt no physical damage. **Mixed** means it did. **Through shield** marks a piercing arc. An **Exposed** hit can still land on armor.
 
-In **Micromissile launches**, filter **Scope** to **Fleet** for Diable's direct launcher totals. **Mean airborne** and **Peak airborne** tell you how many missiles were in flight at once. The **Ship** and **Hull** rows count those launches again. Look there for **Thrush splits**, which the fleet totals exclude.
+In **Micromissile launches**, filter **Scope** to **Fleet** for Diable's direct launcher totals. **Mean airborne** and **Peak airborne** tell you how many missiles were in flight at once. The **Ship** and **Hull** rows count those launches again. Look there for **Thrush splits**, which the fleet totals exclude. The Cube maintains a working relationship with the Corporation.
 
 ## Comparing a whole batch
 
