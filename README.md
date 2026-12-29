@@ -1,6 +1,6 @@
 <p align="center">
-  <a href="https://youtu.be/fh9-RxYeBZQ">
-    <img src="https://i.ytimg.com/vi/fh9-RxYeBZQ/maxresdefault.jpg" alt="Watch the Black Box preview on YouTube" width="640"><br>
+  <a href="https://youtu.be/p4xjskbpdSk">
+    <img src="https://i.ytimg.com/vi/p4xjskbpdSk/maxresdefault.jpg" alt="Watch the Black Box preview on YouTube" width="640"><br>
     ▶ Watch on YouTube
   </a>
 </p>
