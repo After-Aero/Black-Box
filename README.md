@@ -116,7 +116,7 @@ To share a fleet, send its `.data` file from `saves/common/Black Box/Fleets/`. L
 
 The three export options each write a single `.data` file to `saves/common/Black Box/Exports/`. Open [Unpack Fleet.html](Unpack%20Fleet.html) from the mod folder, drop the file onto the page and click **Save ZIP**.
 
-**Diable export** is for me ! Won't do anything useful for you, it just rearranges the export to fit in a diable fleet definition, tbh i've never tried the feature myself yet. Can't work on my mod smh cause of this secret penguin larp.
+**Diable export** is for me ! Won't do anything useful for you, it just rearranges the export to fit in a diable fleet definition, tbh i've never tried the feature myself yet. Can't work on my mod cause of this secret balance cult larp.
 
 ## What Black Box adds to DCR
 
