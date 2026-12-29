@@ -25,9 +25,9 @@ Once/Fifty/Five Hundred/*Unknown* times.
 
 **After every completed fight, Black Box exports an [enhanced Detailed Combat Results (DCR) report](#what-black-box-adds-to-dcr) and automatically [updates the totals for the whole batch](#comparing-a-whole-batch).**
 
-Want the other fleet/enemy/Partner’s ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles/encounters/surprises. *< Let the unknowers copy their variants like non-transient/fixed entities. Pathetic/Funny. >*
+Want the other fleet/enemy/Partner’s ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles/encounters/surprises. *< Unknowers copy their variants like non-transient/fixed entities. Pathetic/Funny. >*
 
-**Black Box also contains an add-on to DCR, tuned for our automated data collection, but you get the extra DCR stats in ordinary campaign battles too. *< Surprise/Elation/Despair :) >***
+**Black Box also contains an add-on to DCR, tuned for our automated data collection, but you get the extra DCR stats in ordinary campaign battles too.** *< Surprise/Elation/Despair >*
 
 Want to measure missile saturation? You can count every Diable micromissile launched and see the average and peak numbers in flight.<br>
 *< author/again/predictable… >*
@@ -40,7 +40,7 @@ Remember those five vents? Run 100 fights with them and 100 without. You get **2
 
 ### My job is to give you *extremely high-quality* data. What you do with it is strictly between you, your design philosophy and the Object/Trial/Container.
 
-Black Box lets you do *A LOT* of things.
+Black Box lets you do ***A LOT*** of things.
 
 *< You must keep reading/endure. Turning back is not permitted/possible. >*
 
