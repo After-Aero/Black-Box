@@ -9,7 +9,7 @@
 
 **The mother of all balance testing and fleet design tools.**
 
-If you stumbled onto this, you're one of the chosen ones. I'm not sharing this mod anywhere. It'll be our little secret. I always wanted to have a little secret. There's only one rule, you can't talk about this. Just tell me these are trying times 🐧. That's how i'll now you know.
+If you stumbled onto this, you're one of the chosen ones. I'm not sharing this mod anywhere. It'll be our little secret. I always wanted to have a little secret. There's only one rule, don't talk about The Trials. Just tell me these are trying times 🐧. That's how i'll now you know.
 
 Maybe you want to find out how your faction fares against the vanilla roster.<br>
 Maybe you're trying to balance a particularly nasty boss fleet.<br>
