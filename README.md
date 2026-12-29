@@ -105,7 +105,7 @@ Choose **Shift + F9 → Save or export fleet** and give it a name. All four butt
 - **Variants only** gives you a `.variant` file for each ship and each of its modules.
 - **Save fleet** adds your lineup to **Shift + F9 → Saved fleets** across campaigns.
 - **Fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
-- ** export** is A/A's own personal button :)
+- **Diable export** is A/A's own personal button :)
 
 ### Saved fleets
 
@@ -131,7 +131,7 @@ In **Damage**, filter **Target Ship** to **Fighters**. Each row totals the damag
 
 **EMP damage by target** shows how much EMP each weapon dealt to each target. For weapon and engine disables, **EMP only** means the hit dealt no physical damage. **Mixed** means it did. **Through shield** marks a piercing arc. An **Exposed** hit can still land on armor.
 
-In **Micromissile launches**, filter **Scope** to **Fleet** for Diable's direct launcher totals. **Mean airborne** and **Peak airborne** tell you how many missiles were in flight at once. The **Ship** and **Hull** rows count those launches again. Look there for **Thrush splits**, which the fleet totals exclude. The Cube maintains a working relationship with the Corporation.
+In **Micromissile launches**, filter **Scope** to **Fleet** for Diable's direct launcher totals. **Mean airborne** and **Peak airborne** tell you how many missiles were in flight at once. The **Ship** and **Hull** rows count those launches again. Look there for **Thrush splits**, which the fleet totals exclude. The Entity/Container/Trials maintains a working relationship with the Corporation.
 
 ## Comparing a whole batch
 
@@ -166,4 +166,6 @@ Black Box is a mod for modders. It isn't publicly advertised and is only distrib
 
 If you’d like to share the files themselves, edit its files or use its code in another project, please get my written permission first. See the [full license](LICENSE).
 
-#### **Only [pass the link along](https://github.com/After-Aero/Black-Box) to those you deem worthy of peering into the box. :)**
+#### **I would tell you to mind who you [share this](https://github.com/After-Aero/Black-Box) with, but you've demonstrated sufficiently good judgement by getting this far.**
+
+*< The preceding statement/lie is part of the selection/elimination process. >*
