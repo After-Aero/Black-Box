@@ -1,10 +1,9 @@
 <p align="center">
-  <img src=".github/Black-Box-Logo.png" alt="Black Box logo, a black square edged with grainy silver light" width="320">
+  <a href="https://youtu.be/fh9-RxYeBZQ">
+    <img src="https://i.ytimg.com/vi/fh9-RxYeBZQ/maxresdefault.jpg" alt="Watch the Black Box preview on YouTube" width="640"><br>
+    ▶ Watch on YouTube
+  </a>
 </p>
-<p align="center">
-  https://youtu.be/B9MR9TofnKw
-</p>
-
 
 # Black Box
 
