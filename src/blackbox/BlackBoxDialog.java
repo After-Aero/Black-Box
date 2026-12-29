@@ -40,7 +40,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         dialog=d;
         text=d.getTextPanel();
         options=d.getOptionPanel();
-        dialog.hideVisualPanel();
+        dialog.getVisualPanel().showImagePortion("aero_black_box","logo",480,300,0,0,480,300);
         categories();
     }
     private void categories() {
@@ -60,7 +60,9 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         boolean swapped=PlayerFleetSwap.current()!=null;
         if (swapped)
             text.addPara("You've replaced your campaign fleet. Restore it before disabling Black Box.",GOLD);
-        else text.addPara("Your last 20 simulation reports are in Intel (E) under Black Box.");
+        text.addPara("Every completed fight automatically exports an enhanced DCR report and updates the batch summary.",GOLD);
+        text.addPara("You can review your last 20 fights under Intel (E) > Black Box. Run 500 fights and you'll still have all 500 reports on disk.");
+        text.highlightFirstInLastPara("Intel (E) > Black Box",GOLD);
         for (var c:MAIN) options.addOption(c.label,c);
         var extra=extraCategories();
         if (extra.size()==1) options.addOption(extra.get(0).label,extra.get(0));

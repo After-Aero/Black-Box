@@ -318,13 +318,21 @@ public class Tests {
         var field=stub(TextFieldAPI.class,(k,a)->"getText".equals(k)?"":null);
         var tooltip=stub(TooltipMakerAPI.class,(k,a)->"addTextField".equals(k)?field:null);
         var panel=stub(TextPanelAPI.class,(k,a)->"beginTooltip".equals(k)?tooltip:null);
+        var pictures=new ArrayList<List<Object>>();
+        var visual=stub(VisualPanelAPI.class,(k,a)->{
+            if (k.equals("showImagePortion")) pictures.add(List.of(a));
+            return null;
+        });
         var dialog=stub(InteractionDialogAPI.class,(k,a)->switch(k) {
             case "getTextPanel" -> panel;
             case "getOptionPanel" -> options;
+            case "getVisualPanel" -> visual;
+            case "hideVisualPanel" -> throw new AssertionError("Picker hid the logo");
             default -> null;
         });
         var ui=new BlackBoxDialog();
         ui.init(dialog);
+        assert pictures.equals(List.of(List.of("aero_black_box","logo",480f,300f,0f,0f,480f,300f)));
         return ui;
     }
 

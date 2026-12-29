@@ -175,6 +175,7 @@ public final class ExportTests {
         dialog.init(stub(InteractionDialogAPI.class,(k,a)->switch(k) {
             case "getTextPanel" -> text;
             case "getOptionPanel" -> options;
+            case "getVisualPanel" -> stub(VisualPanelAPI.class,(s,x)->null);
             default -> null;
         }));
         for(String choice:List.of("open","crew","back","diable","seat/1","back","variants")) {
