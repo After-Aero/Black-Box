@@ -46,15 +46,17 @@ Black Box lets you do ***A LOT*** of things.
 
 ## What you need
 
-> **Batch reports and fleet exports no longer use `.data`.** Open `summary.tsv` in your spreadsheet. Fleet exports give you a folder of `.variant`, `.json` and `.csv` files. No renaming or unpacking.
+> **As of 0.7.0, batch reports and fleet exports no longer use `.data`.** Open `summary.tsv` in your spreadsheet. Fleet exports give you a folder of `.variant`, `.json` and `.csv` files. No renaming or unpacking.
 >
-> This change is on `main`. If you downloaded **0.6.0**, [use the export instructions for that version](https://github.com/After-Aero/Black-Box/blob/v0.6.0/README.md#exporting-files-for-a-mod).
+> **Save fleet** still gives you one `.data` file to share.
 
 Black Box runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib**, **Detailed Combat Results**, **PatchLib** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib.
 
 **Shift + F8** toggles the Admiral AI in ordinary campaign battles. You only need **LunaLib** if you want to enable **Deploy All** for those battles. You'll find it under **Black Box** in LunaLib's settings.
 
-**Updating?** Restore any borrowed campaign fleets first. Replace the old mod folder and enable Black Box in the launcher. Move your old `Fleets` folder, including `index.data`, into `saves/common/Black Box/`. [Changelog](Changelog.txt)
+**Updating?** Restore any borrowed campaign fleets first. If you still need to unpack old `.data` files in `Exports/`, use `Unpack Fleet.html` from [0.6.0](https://github.com/After-Aero/Black-Box/releases/tag/v0.6.0). Replace the old mod folder and enable Black Box in the launcher.
+
+Saved fleets from 0.6.0 stay where they are. Coming from 0.5.0? Move your old `Fleets` folder, including `index.data`, into `saves/common/Black Box/`. [Changelog](Changelog.txt)
 
 Depending on your mod list, you can also test your fleet against unique encounters from other mods.
 

@@ -1,5 +1,6 @@
 ===============================================================================
-UNRELEASED
+DATE: 29/12/2026
+VERSION: Version 0.7.0 - "Direct exports"
 ===============================================================================
 
 Batch reports and fleet exports no longer use .data
@@ -7,9 +8,11 @@ Batch reports and fleet exports no longer use .data
 * Fleet exports go straight to a new folder in saves/common/Black Box/Exports/. Your .variant, .json and .csv files are ready to use. No unpacker, no ZIP.
 * Save fleet still gives you one .data file to share.
 * For older batches, remove the final .data from each .tsv.data filename.
+* For old .data files in Exports, use Unpack Fleet.html from 0.6.0.
 
 Other changes
 * Fixed a combat readiness bug that made ships in Navarchy of Tania fleets too fast and nearly invincible. Rerun any Tania batches except Redemption before comparing results.
+* Rewrote the documentation and in-game UI text to make it easier to save fleets, export files and compare batches.
 * Close is now Close/Contain. Esc still works.
 
 ===============================================================================
