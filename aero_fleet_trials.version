@@ -1,0 +1,7 @@
+{
+  "modName": "The Trials",
+  "modVersion": { "major": 0, "minor": 4, "patch": 0 },
+  "masterVersionFile": "https://raw.githubusercontent.com/After-Aero/The-Trials/main/aero_fleet_trials.version",
+  "directDownloadURL": "https://github.com/After-Aero/The-Trials/releases/download/v0.4.0/The-Trials-0.4.0.zip",
+  "changelogURL": "https://raw.githubusercontent.com/After-Aero/The-Trials/v0.4.0/Changelog.txt"
+}
