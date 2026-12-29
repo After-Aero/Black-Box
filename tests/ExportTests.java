@@ -223,7 +223,8 @@ public final class ExportTests {
         });
         var field=stub(TextFieldAPI.class,(k,a)->k.equals("getText")?"Signal Lost":null);
         var tooltip=stub(TooltipMakerAPI.class,(k,a)->k.equals("addTextField")?field:null);
-        var text=stub(TextPanelAPI.class,(k,a)->k.equals("beginTooltip")?tooltip:null);
+        var italics=new ArrayList<String>();
+        var text=Tests.pickerText(tooltip,italics);
         var dialog=new BlackBoxDialog();
         dialog.init(stub(InteractionDialogAPI.class,(k,a)->switch(k) {
             case "getTextPanel" -> text;
@@ -241,7 +242,9 @@ public final class ExportTests {
         assert saved.keySet().stream().filter(s->s.endsWith("/Source/officers.json")).count()==2;
         assert saved.keySet().stream().anyMatch(s->s.endsWith("/Handcrafted/rule-row.csv"));
         assert choices.contains("categories") && BlackBox.batch==null;
-        dialog.optionSelected("","export/back");
+        dialog.optionSelected("","categories");
+        assert italics.size()==1 : "Repeated the greeting on return to the menu";
+        dialog.optionSelected("","export/open");
         assert choices.equals(List.of("export/variants","export/save","export/crew","export/diable","categories")):choices;
         dialog.optionSelected("","export/save");
         assert saved.containsKey("Black Box/Fleets/bb_signal_lost") : choices;

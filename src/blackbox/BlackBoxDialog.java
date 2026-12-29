@@ -41,12 +41,16 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         text=d.getTextPanel();
         options=d.getOptionPanel();
         dialog.getVisualPanel().showImagePortion("aero_black_box","logo",480,300,0,0,480,300);
-        categories();
+        categories(true);
     }
     private void categories() {
+        categories(false);
+    }
+    private void categories(boolean opening) {
         export=null;
         preview=null;
         screen("Pick a fight");
+        if (opening) text.addPara("< You have been cleared to conduct/undergo/partake. >",Color.LIGHT_GRAY).italicize();
         detail("Your side",playerLabel());
         if (player==null) {
             text.addPara("Pick an opponent. The AI flies fresh copies of both fleets. Losses stay in the simulation.");
@@ -70,7 +74,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         if (player!=null) options.addOption("Use campaign fleet again","fleet/clear");
         if (swapped) options.addOption("Restore original fleet and skills","fleet/restore");
         options.addOption("Save or export fleet","export/open",GOLD,"Save your campaign fleet for simulations or export files for a mod.");
-        escapeOption("Close","exit");
+        closeOption();
     }
 
     private List<Opponents.Category> extraCategories() {
@@ -102,9 +106,12 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
     private static String units(long n,String noun) {
         return n+" "+noun+(n==1?"":"s");
     }
+    private void closeOption() {
+        escapeOption("Close/Contain","exit");
+    }
     private void escapeOption(String title,String id) {
         options.addOption(title,id);
-        // After the ninth button there's no number key. A second shortcut would print "null. Close [Esc]".
+        // After the ninth button there's no number key. A second shortcut would print "null" before the label.
         if (options instanceof UIPanelAPI panel) {
             var rows=panel.getChildrenCopy2();
             if (rows.size()>9 && rows.get(rows.size()-1) instanceof ButtonAPI button) {
@@ -129,7 +136,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             detail("Variants only","One .variant file per ship and module.");
             detail("Save fleet","Fight or copy this fleet under Saved fleets in any campaign. Reusing a name keeps both versions.");
             detail("Fleet + officers","Variants and officers.json with captain assignments and skills for you and every officer.");
-            detail("Diable export","A/A's own personal button :)");
+            detail("Diable export","Writes a fleet definition for Diable Avionics.");
             options.addOption("Variants only","export/variants");
             options.addOption("Save fleet","export/save",GOLD,null);
             options.addOption("Fleet + officers","export/crew");
@@ -194,7 +201,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                 text.addPara("saves/common/"+SavedFleets.DIRECTORY+filename+".data",GOLD);
                 options.addOption("Saved fleets",Opponents.Category.SAVED,GOLD,null);
                 options.addOption("Main menu","categories");
-                escapeOption("Close","exit");
+                closeOption();
                 return;
             }
             String path=result.export();
@@ -210,7 +217,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             text.highlightFirstInLastPara("Save fleet",GOLD);
             options.addOption("Export again","export/back");
             options.addOption("Main menu","categories");
-            escapeOption("Close","exit");
+            closeOption();
         } catch (Exception | LinkageError error) {
             Global.getLogger(BlackBox.class).error("Fleet export failed",error);
             screen("save".equals(cmd)?"Could not save fleet":"Export failed");
@@ -394,7 +401,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         if (!stored) options.addOption("Enemy fleet     "+(reroll?"Regenerate each battle":"Fixed for batch"),"reroll");
         options.addOption("Copy this fleet...","fleet/preview",GOLD,"Use this fleet for simulations only, or replace your campaign fleet to refit it.");
         options.addOption("Change opponent","browse");
-        escapeOption("Close","exit");
+        closeOption();
     }
     private void objectiveMenu() {
         screen("Objectives");
@@ -602,7 +609,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         if (id!=null && !Opponents.available(id))
             options.addOption("Change opponent","browse");
         else options.addOption("Back to setup","back");
-        escapeOption("Close","exit");
+        closeOption();
     }
     public void optionMousedOver(String s,Object d) {}
     public Object getContext(){ return null; }

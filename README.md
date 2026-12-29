@@ -46,6 +46,10 @@ Black Box lets you do ***A LOT*** of things.
 
 ## What you need
 
+> **Batch reports and fleet exports no longer use `.data`.** Open `summary.tsv` in your spreadsheet. Fleet exports give you a folder of `.variant`, `.json` and `.csv` files. No renaming or unpacking.
+>
+> This change is on `main`. If you downloaded **0.6.0**, [use the export instructions for that version](https://github.com/After-Aero/Black-Box/blob/v0.6.0/README.md#exporting-files-for-a-mod).
+
 Black Box runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib**, **Detailed Combat Results**, **PatchLib** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib.
 
 **Shift + F8** toggles the Admiral AI in ordinary campaign battles. You only need **LunaLib** if you want to enable **Deploy All** for those battles. You'll find it under **Black Box** in LunaLib's settings.
@@ -105,7 +109,7 @@ Choose **Shift + F9 → Save or export fleet** and give it a name. All four butt
 - **Variants only** gives you a `.variant` file for each ship and each of its modules.
 - **Save fleet** adds your lineup to **Shift + F9 → Saved fleets** across campaigns.
 - **Fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
-- **Diable export** is A/A's own personal button :)
+- **Diable export** *< For the author. >*
 
 ### Saved fleets
 
@@ -118,8 +122,6 @@ To share a fleet, send its `.data` file from `saves/common/Black Box/Fleets/`. L
 ### Exporting files for a mod
 
 Each export gets its own folder in `saves/common/Black Box/Exports/`. The `.variant`, `.json` and `.csv` files are ready to use.
-
-**Diable export** is for me ! Won't do anything useful for you, it just rearranges the export to fit in a diable fleet definition, tbh i've never tried the feature myself yet. One day.
 
 ## What Black Box adds to DCR
 

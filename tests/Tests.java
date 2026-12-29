@@ -299,6 +299,17 @@ public class Tests {
     }
     private interface PickerPanel extends OptionPanelAPI,UIPanelAPI {}
 
+    static TextPanelAPI pickerText(TooltipMakerAPI tooltip,List<String> italics) {
+        return stub(TextPanelAPI.class,(k,a)->switch(k) {
+            case "beginTooltip" -> tooltip;
+            case "addPara" -> stub(LabelAPI.class,(method,args)->{
+                if (method.equals("italicize")) italics.add((String)a[0]);
+                return null;
+            });
+            default -> null;
+        });
+    }
+
     static BlackBoxDialog picker(Set<Object> buttons) {
         return picker(buttons,new HashSet<>());
     }
@@ -312,6 +323,7 @@ public class Tests {
             }
             if (k.equals("getChildrenCopy2")) return rows;
             if (k.equals("addOption")) {
+                if ("exit".equals(a[1])) assert "Close/Contain".equals(a[0]);
                 buttons.add(a[1]);
                 rows.add(stub(ButtonAPI.class,(s,x)->{
                     if (s.equals("setShortcut") && x[0].equals(Keyboard.KEY_ESCAPE)) directEscape.add(a[1]);
@@ -319,12 +331,13 @@ public class Tests {
                 }));
             }
             if (k.equals("setShortcut") && "exit".equals(a[0]))
-                assert rows.size()<=9 : "No number key for Close on row "+rows.size();
+                assert rows.size()<=9 : "No number key for exit on row "+rows.size();
             return null;
         });
         var field=stub(TextFieldAPI.class,(k,a)->"getText".equals(k)?"":null);
         var tooltip=stub(TooltipMakerAPI.class,(k,a)->"addTextField".equals(k)?field:null);
-        var panel=stub(TextPanelAPI.class,(k,a)->"beginTooltip".equals(k)?tooltip:null);
+        var italics=new ArrayList<String>();
+        var panel=pickerText(tooltip,italics);
         var pictures=new ArrayList<List<Object>>();
         var visual=stub(VisualPanelAPI.class,(k,a)->{
             if (k.equals("showImagePortion")) pictures.add(List.of(a));
@@ -339,6 +352,7 @@ public class Tests {
         });
         var ui=new BlackBoxDialog();
         ui.init(dialog);
+        assert italics.equals(List.of("< You have been cleared to conduct/undergo/partake. >"));
         assert pictures.equals(List.of(List.of("aero_black_box","logo",480f,300f,0f,0f,480f,300f)));
         return ui;
     }

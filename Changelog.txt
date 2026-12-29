@@ -2,9 +2,15 @@
 UNRELEASED
 ===============================================================================
 
-* Batch reports now open as .tsv files, just like DCR reports. For older batches, remove the final .data from the filename.
-* Variants only, Fleet + officers and Diable export now write files straight to a new folder in saves/common/Black Box/Exports/. Save fleet still gives you one .data file to share.
+Batch reports and fleet exports no longer use .data
+* Open summary.tsv straight from your batch folder. All batch reports now use .tsv, just like DCR.
+* Fleet exports go straight to a new folder in saves/common/Black Box/Exports/. Your .variant, .json and .csv files are ready to use. No unpacker, no ZIP.
+* Save fleet still gives you one .data file to share.
+* For older batches, remove the final .data from each .tsv.data filename.
+
+Other changes
 * Fixed a combat readiness bug that made ships in Navarchy of Tania fleets too fast and nearly invincible. Rerun any Tania batches except Redemption before comparing results.
+* Close is now Close/Contain. Esc still works.
 
 ===============================================================================
 DATE: 29/12/2026
