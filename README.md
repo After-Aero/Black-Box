@@ -108,7 +108,7 @@ The first swap backs up your original fleet and character build. Further swaps k
 
 **MagicBounties** lists the jobs loaded by MagicLib. Search by name, faction or ID. Some jobs need a target that already exists in your save.
 
-Some mods assign officers or refit ships when you accept a bounty. The Trials reproduces those changes for supported jobs in Diable Avionics Original Flavor and Adversary. It skips unfamiliar scripts, so the fleet you fight may differ from the one you'd meet in the campaign.
+Some mods assign officers or refit ships when you accept a bounty. The Trials reproduces those changes for supported jobs in Diable Avionics Original Flavor and Adversary, for instance. It skips unfamiliar scripts, so the fleet you fight may differ from the one you'd meet in the campaign.
 
 ## Export a fleet
 
@@ -119,7 +119,7 @@ Finish your refits, return to the campaign map and choose **Shift + F9 → Expor
 
 You'll find a single `.data` file in `saves/common/FleetTrials/Exports/`. That's all the fleet author needs. To get the individual files, open [Unpack Fleet.html](Unpack%20Fleet.html) from the mod folder, drop the file onto the page and click **Download ZIP**. It works offline.
 
-With a boss flagship selected, the ZIP also includes `Handcrafted/` with the Diable fleet definition, shared variants and MagicBounty files. The `ships` list pairs each escort with its captain. If you change the number of ships after export, update `fleet_preset_ships` in the bounty file too. Leave the flagship out of that count. Read `For the coder.txt` before using the files. You'll still need to write the contract and choose a location.
+With a boss flagship selected, the ZIP also includes `Handcrafted/` with the Diable fleet definition (This is my mod after all), shared variants and MagicBounty files. The `ships` list pairs each escort with its captain. If you change the number of ships after export, update `fleet_preset_ships` in the bounty file too. Leave the flagship out of that count. Read `For the coder.txt` before using the files. You'll still need to write the contract and choose a location.
 
 ## What The Trials adds to DCR
 
