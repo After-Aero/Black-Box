@@ -9,12 +9,15 @@ import com.fs.starfarer.api.loading.*;
 import com.fs.starfarer.api.ui.*;
 import java.util.*;
 import org.json.*;
+import fleettrials.FleetExport.Mode;
 import static fleettrials.Tests.stub;
 
 public final class ExportTests {
     static FleetMemberAPI member(String name, ShipVariantAPI v, PersonAPI captain, boolean mothballed) {
         return stub(FleetMemberAPI.class,(k,a)->switch(k) {
             case "getShipName" -> name;
+            case "getRepairTracker" -> stub(RepairTrackerAPI.class,(s,x)->s.equals("getBaseCR")?.62f:null);
+            case "getStatus" -> stub(FleetMemberStatusAPI.class,(s,x)->s.equals("getHullFraction")?.83f:null);
             case "getVariant" -> v;
             case "getCaptain" -> captain;
             case "isMothballed" -> mothballed;
@@ -36,6 +39,7 @@ public final class ExportTests {
         });
         return stub(PersonAPI.class,(k,a)->switch(k){
             case "getStats" -> stats;
+            case "getMemoryWithoutUpdate" -> Tests.memory;
             case "getName" -> new FullName("Conrad","Ford",FullName.Gender.MALE);
             case "getId" -> "admiral";
             default -> null;
@@ -71,6 +75,7 @@ public final class ExportTests {
             case "getModManager" -> stub(ModManagerAPI.class,(s,x)->null);
             case "writeTextFileToCommon" -> saved.put((String)a[0],(String)a[1]);
             case "fileExistsInCommon" -> saved.containsKey(a[0]);
+            case "readTextFileFromCommon" -> saved.get(a[0]);
             default -> null;
         }));
         var fleet=Tests.fleet(false);
@@ -85,7 +90,7 @@ public final class ExportTests {
         var extractor=new FleetExport(fleet,player);
         assert extractor.ships.size()==3 && extractor.mothballed==1;
         assert extractor.flagship==null && extractor.vacant.size()==2;
-        var classic=new JSONObject(extractor.build("Signal Lost",false,null).json()).getJSONObject("files");
+        var classic=new JSONObject(extractor.build("Signal Lost",Mode.VARIANTS,null).json()).getJSONObject("files");
         assert classic.length()==6;
         var fit=classic.getJSONObject("exported_01_parent.variant");
         assert fit.getBoolean("goalVariant") && fit.getInt("fluxCapacitors")==10;
@@ -94,11 +99,11 @@ public final class ExportTests {
         var group=fit.getJSONArray("weaponGroups").getJSONObject(0);
         assert group.getString("mode").equals("ALTERNATING") && group.getBoolean("autofire");
         assert group.getJSONObject("weapons").getString("WS001").equals("diableavionics_banishsmall");
-        var raw=new JSONObject(extractor.build("Signal Lost",true,null).json()).getJSONObject("files");
+        var raw=new JSONObject(extractor.build("Signal Lost",Mode.CREW,null).json()).getJSONObject("files");
         assert raw.length()==7 && raw.getJSONObject("Source/officers.json").isNull("flagship");
-        try { extractor.build("Signal Lost",true,extractor.ships.get(0)); throw new AssertionError(); }
+        try { extractor.build("Signal Lost",Mode.DIABLE,extractor.ships.get(0)); throw new AssertionError(); }
         catch(IllegalArgumentException expected) {}
-        var pack=extractor.build("Signal Lost",true,extractor.vacant.get(1));
+        var pack=extractor.build("Signal Lost",Mode.DIABLE,extractor.vacant.get(1));
         assert pack.boss() && pack.officers()==2 && pack.fits()==2;
         var files=new JSONObject(pack.json()).getJSONObject("files");
         assert !files.has("Handcrafted/For the coder.txt");
@@ -124,10 +129,31 @@ public final class ExportTests {
         data.addFleetMember(member("Flagship",v,player,false));
         var assigned=new FleetExport(fleet,player);
         assert assigned.flagship.index()==5;
-        var source=new JSONObject(assigned.build("Signal Lost",true,assigned.flagship).json())
+        var source=new JSONObject(assigned.build("Signal Lost",Mode.DIABLE,assigned.flagship).json())
                 .getJSONObject("files").getJSONObject("Source/officers.json");
         assert !source.getBoolean("command_shuttle") && source.getJSONObject("flagship").getInt("index")==5;
-        System.out.println("Fleet export passed: both modes, modules, roster, command shuttle, campaign menu.");
+        var plain=assigned.build("Signal Lost",Mode.CREW,assigned.flagship);
+        var crew=new JSONObject(plain.json()).getJSONObject("files");
+        assert !crew.has("Handcrafted/bounty-roster.json") && crew.length()==9;
+        assert crew.getJSONObject("Source/officers.json").getJSONObject("officers").getJSONObject("admiral")
+                .getJSONObject("skills").getInt("gunnery_implants")==2;
+        var reserve=Tests.person();
+        var pool=stub(FleetDataAPI.class,(k,a)->switch(k) {
+            case "getMembersListCopy" -> data.getMembersListCopy();
+            case "getOfficersCopy" -> List.of(stub(OfficerDataAPI.class,(s,x)->s.equals("getPerson")?reserve:null));
+            default -> null;
+        });
+        var extra=stub(CampaignFleetAPI.class,(k,a)->switch(k) {
+            case "getFleetData" -> pool;
+            case "getFaction" -> fleet.getFaction();
+            default -> null;
+        });
+        var all=new FleetExport(extra,player).build("With reserve",Mode.CREW,null);
+        assert all.officers()==3;
+        assert new JSONObject(all.json()).getJSONObject("files").getJSONObject("Source/officers.json")
+                .getJSONObject("officers").has("reserve_1");
+        SavedFleetTests.run();
+        System.out.println("Four fleet options passed, with modules, officers and a command shuttle.");
     }
 
     static void checkMenu(CampaignFleetAPI fleet,PersonAPI player,Map<String,String> saved) throws Exception {
@@ -151,11 +177,20 @@ public final class ExportTests {
             case "getOptionPanel" -> options;
             default -> null;
         }));
-        for(String choice:List.of("open","crew","seat/1","back","variants")) {
+        for(String choice:List.of("open","crew","back","diable","seat/1","back","variants")) {
             assert choices.contains("export/"+choice):choices;
             dialog.optionSelected("","export/"+choice);
         }
-        assert saved.size()==2 && saved.keySet().stream().allMatch(s->s.startsWith("FleetTrials/Exports/"));
+        assert saved.size()==3 && saved.keySet().stream().allMatch(s->s.startsWith("FleetTrials/Exports/"));
         assert choices.contains("categories") && Trials.batch==null;
+        dialog.optionSelected("","export/back");
+        assert choices.containsAll(List.of("export/variants","export/save","export/diable","export/crew"));
+        dialog.optionSelected("","export/save");
+        assert saved.containsKey("FleetTrials/Fleets/tt_signal_lost") : choices;
+        assert choices.contains(Opponents.Category.SAVED);
+        dialog.optionSelected("",Opponents.Category.SAVED);
+        assert choices.contains("job/saved/tt_signal_lost");
+        dialog.optionSelected("","job/saved/tt_signal_lost");
+        assert choices.contains("start") && !choices.contains("reroll");
     }
 }

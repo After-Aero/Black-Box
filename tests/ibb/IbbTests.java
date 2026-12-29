@@ -17,14 +17,14 @@ public class IbbTests {
         SWPModPlugin.Module_FamousBounties=false;
         var ui=picker(buttons,directEscape);
         assert !buttons.contains(category) && Opponents.find(category,"").isEmpty();
-        assert buttons.size()==9 && directEscape.isEmpty();
+        assert buttons.size()==10 && directEscape.equals(Set.of("exit"));
         SWPModPlugin.Module_FamousBounties=true;
         ui.optionSelected("","categories");
         assert buttons.contains(category):buttons;
         ui.optionSelected("",Opponents.Category.BOUNTIES);
         assert buttons.contains("categories");
         ui.optionSelected("","categories");
-        assert buttons.size()==10 && directEscape.equals(Set.of("exit"));
+        assert buttons.size()==11 && directEscape.equals(Set.of("exit"));
         ui.optionSelected("",category);
         assert buttons.contains("job/ibb/gulf") && !buttons.contains("job/ibb/yamato");
         assert Opponents.find(category,"CAPTAIN").size()==3;
@@ -34,7 +34,7 @@ public class IbbTests {
         ui.optionSelected("","fleet/preview");
         assert buttons.contains("fleet/trial") && SWP_IBBIntel.rolls==1;
         ui.optionSelected("","fleet/trial");
-        assert buttons.contains("fleet/clear") && buttons.size()==11 && directEscape.equals(Set.of("exit"));
+        assert buttons.contains("fleet/clear") && buttons.size()==12 && directEscape.equals(Set.of("exit"));
 
         var side=FleetChoice.prepare("ibb/gulf");
         var copy=side.fleets().get(0);

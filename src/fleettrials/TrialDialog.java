@@ -1,6 +1,7 @@
 package fleettrials;
 
 import com.fs.starfarer.api.Global;
+import fleettrials.FleetExport.Mode;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.EngagementResultAPI;
@@ -49,7 +50,7 @@ final class TrialDialog implements InteractionDialogPlugin {
         } else {
             text.addPara(player.summary());
             text.addPara("Pick an opponent. You keep this lineup until you switch back or close the menu.");
-            text.addPara("Exports still use your campaign fleet.");
+            text.addPara("Save and export both use your campaign fleet.");
         }
         boolean swapped=PlayerFleetSwap.current()!=null;
         if (swapped)
@@ -62,7 +63,7 @@ final class TrialDialog implements InteractionDialogPlugin {
         }
         if (player!=null) options.addOption("Use campaign fleet again","fleet/clear");
         if (swapped) options.addOption("Restore original fleet and skills","fleet/restore");
-        options.addOption(player==null?"Export current fleet":"Export campaign fleet","export/open",GOLD,"Export ships and officers from your campaign.");
+        options.addOption("Save or export fleet","export/open",GOLD,"Save your campaign fleet for trials or export files for a mod.");
         escapeOption("Close","exit");
     }
     private void screen(String title) {
@@ -91,29 +92,31 @@ final class TrialDialog implements InteractionDialogPlugin {
         options.setShortcut(id,Keyboard.KEY_ESCAPE,false,false,false,true);
     }
     private void exportMenu() {
-        screen("Export campaign fleet");
-        if (player!=null) text.addPara("Only your campaign fleet gets exported. The fleet you picked for trials stays here.",GOLD);
+        screen("Save or export your campaign fleet");
+        if (player!=null) text.addPara("This uses your campaign fleet. The fleet you picked for trials stays here.",GOLD);
         text.addPara(units(export.ships.size(),"active ship")+"     /     "+units(export.mothballed,"mothballed ship")+" excluded");
         if (export.ships.isEmpty()) {
-            text.addPara("You need an active ship to export. Command shuttles and standalone wings don't count.",GOLD);
+            text.addPara("You need an active ship. Command shuttles and standalone wings don't count.",GOLD);
         } else {
             text.addPara("Fleet name (1 to 60 characters)");
             field=text.beginTooltip().addTextField(320,5);
             field.setText(exportTitle);
             text.addTooltip();
-            detail("Variants only","Save the loadouts of your ships and their modules as .variant files.");
-            detail("Fleet + officers","Save who commands each ship and which skills you and your officers have.");
-            if (export.flagship==null)
-                text.addPara("You aren't piloting an active ship. Fleet + officers will ask where to put the admiral.");
-            else detail("Flagship",export.flagship.name());
+            detail("Variants only","One .variant file per ship and module.");
+            detail("Save fleet","Keep this lineup under Saved fleets. Fight it or fly it in any campaign.");
+            detail("Diable export","Prepare a boss fleet with shared variants, a bounty roster and a campaign rule.");
+            detail("Fleet + officers","Include the variants, captain assignments and skills for you and all your officers.");
+            if (export.flagship!=null) detail("Flagship",export.flagship.name());
             options.addOption("Variants only","export/variants");
+            options.addOption("Save fleet","export/save",GOLD,null);
+            options.addOption("Diable export","export/diable");
             options.addOption("Fleet + officers","export/crew");
         }
         escapeOption("Back","categories");
     }
 
     private void exportSeats() {
-        screen("Choose a flagship for the export");
+        screen("Choose a flagship for Diable export");
         var seats=export.vacant;
         text.addPara(exportTitle,GOLD);
         if (seats.isEmpty()) text.addPara("Every ship has a captain. To make a boss fleet, free up a ship in your fleet screen and try again.");
@@ -127,8 +130,6 @@ final class TrialDialog implements InteractionDialogPlugin {
             if (seatPage>0) options.addOption("Previous page","export/prev");
             if ((seatPage+1)*PAGE<seats.size()) options.addOption("Next page","export/next");
         }
-        detail("Original roster only","Keep the ships and officers as they are and skip the boss files.");
-        options.addOption("Original roster only","export/source", "Include officers without preparing a boss fleet.");
         escapeOption("Back","export/back");
     }
 
@@ -145,13 +146,13 @@ final class TrialDialog implements InteractionDialogPlugin {
                 case "back" -> { exportMenu(); return; }
                 case "next" -> { seatPage++; exportSeats(); return; }
                 case "prev" -> { seatPage--; exportSeats(); return; }
-                case "variants","crew" -> {
+                case "variants","save","diable","crew" -> {
                     exportTitle=field.getText().strip();
                     if (exportTitle.isEmpty() || exportTitle.length()>60) {
                         text.addPara("Give the fleet a name between 1 and 60 characters.",GOLD);
                         return;
                     }
-                    if ("crew".equals(cmd) && export.flagship==null) {
+                    if ("diable".equals(cmd) && export.flagship==null) {
                         seatPage=0;
                         exportSeats();
                         return;
@@ -159,7 +160,20 @@ final class TrialDialog implements InteractionDialogPlugin {
                 }
             }
             var lead=cmd.startsWith("seat/") ? export.vacant.get(Integer.parseInt(cmd.substring(5))) : export.flagship;
-            var result=export.build(exportTitle,!"variants".equals(cmd),lead);
+            Mode mode=cmd.startsWith("seat/")?Mode.DIABLE:Mode.valueOf(cmd.toUpperCase(Locale.ROOT));
+            var result=export.build(exportTitle,mode,lead);
+            if (mode==Mode.SAVE) {
+                String filename=SavedFleets.save(exportTitle,result,export.ships.size());
+                screen("Fleet saved");
+                text.addPara(exportTitle,GOLD);
+                text.addPara("Pick it under Saved fleets in any campaign. Each fight starts with the hull damage and combat readiness you just saved.");
+                text.addPara("To share it, send this file.");
+                text.addPara("saves/common/"+SavedFleets.DIRECTORY+filename+".data",GOLD);
+                options.addOption("Saved fleets",Opponents.Category.SAVED,GOLD,null);
+                options.addOption("Main menu","categories");
+                escapeOption("Close","exit");
+                return;
+            }
             String path=result.save();
             screen("Fleet exported");
             text.addPara(exportTitle,GOLD);
@@ -167,7 +181,6 @@ final class TrialDialog implements InteractionDialogPlugin {
             if (result.officers()>0) {
                 text.addPara(units(result.officers(),"officer")+" including the admiral.");
                 if (result.boss()) detail("Boss flagship",lead.name()+"     /     "+units(result.fits(),"distinct fit")+" including modules");
-                else text.addPara("Saved the original roster without the boss files.");
             }
             text.addPara("Sharing the fleet? Send this one file.",GOLD);
             text.addPara(path);
@@ -178,7 +191,7 @@ final class TrialDialog implements InteractionDialogPlugin {
             escapeOption("Close","exit");
         } catch (Exception | LinkageError error) {
             Global.getLogger(Trials.class).error("Fleet export failed",error);
-            screen("Export failed");
+            screen("save".equals(cmd)?"Could not save fleet":"Export failed");
             problem(error);
             escapeOption("Main menu","categories");
         }
@@ -190,6 +203,7 @@ final class TrialDialog implements InteractionDialogPlugin {
         screen(category.label);
         detail("Your side",playerLabel());
         text.addPara(switch (category) {
+            case SAVED -> "Pick a fleet to fight it, or use Copy this fleet to put it on your side. Saved fleets work across campaigns.";
             case BOUNTIES -> "You can test a bounty without taking the job. Some targets need to exist in your save.";
             case THREAT -> "Start with a lone Fabricator or give it some company. Overwhelming is a custom stress test.";
             case DWELLER -> "Feeble starts with a handful of Tendrils. Extreme brings two Maws.";
@@ -200,6 +214,7 @@ final class TrialDialog implements InteractionDialogPlugin {
             case IBB -> "Even bounties you've already collected are fair game. This list depends on your enabled mods.";
         });
         text.addPara(switch (category) {
+            case SAVED -> "Search by fleet name or filename";
             case BOUNTIES -> "Search by bounty, faction or ID";
             case IBB -> "Search by captain or flagship";
             case DEFENSE, PATROLS -> "Search by fleet, faction or ID";
@@ -212,12 +227,15 @@ final class TrialDialog implements InteractionDialogPlugin {
             text.addPara(units(ids.size(),"fleet")+(ids.size()>PAGE?"     /     Page "+(page+1)+" of "+((ids.size()+PAGE-1)/PAGE):""));
         } else if (!query.isBlank()) {
             text.addPara("No matches. Clear the field and press Search to see the whole list.",GOLD);
+        } else if (category==Opponents.Category.SAVED) {
+            text.addPara("No saved fleets yet. Choose Save or export fleet on the main menu, then Save fleet.",GOLD);
         } else if (category==Opponents.Category.BOUNTIES) {
             text.addPara("No bounties loaded. Check that MagicBounties is enabled.",GOLD);
         } else {
             text.addPara("No compatible fleets found. Check starsector.log for details.",GOLD);
         }
         options.addOption("Search","search");
+        if (category==Opponents.Category.SAVED) options.addOption("Import by filename...","import");
         for (int i=page*PAGE;i<Math.min(ids.size(),(page+1)*PAGE);i++) {
             var key=ids.get(i);
             String suffix=key.startsWith("diable_damned_") ? " ("+key.substring(key.lastIndexOf('_')+1)+")":"";
@@ -280,7 +298,7 @@ final class TrialDialog implements InteractionDialogPlugin {
                 case "restore" -> {
                     screen("Restore original fleet");
                     text.addPara("You'll get back the ships, officers, level, XP and skills you had before the first swap.");
-                    text.addPara("You'll lose the test fleet, including new ships and refits. Export anything you want to keep first.",GOLD);
+                    text.addPara("You'll lose the test fleet, including new ships and refits. Save or export anything you want to keep first.",GOLD);
                     text.addPara("This won't undo purchases, story points spent or quest progress.");
                     options.addOption("Restore original fleet and skills","fleet/undo");
                     escapeOption("Cancel","categories");
@@ -309,12 +327,12 @@ final class TrialDialog implements InteractionDialogPlugin {
         detail("Your side",playerLabel());
         text.addPara("AI vs AI     /     Battle size "+Global.getSettings().getBattleSize()+"     /     "+units(count,"fight")+" at "+speed+"x");
         var method=preset==null?Bounties.reader(id,s):null;
-        boolean stored=method==Bounties.Reader.EXISTING;
+        boolean stored=method==Bounties.Reader.EXISTING || (preset!=null && preset.category()==Opponents.Category.SAVED);
+        if (stored) reroll=false;
         if (preset!=null) {
             text.addPara(preset.description());
         } else {
             detail("Bounty ID",id);
-            if (stored) reroll=false;
             if (method==Bounties.Reader.SCRIPT_SKIPPED)
                 text.addPara("Skipping "+s.job_pick_script+". Check the roster for missing officers or refits.",GOLD);
             else if (stored || method==Bounties.Reader.ADVERSARY_OFFICERS) text.addPara(method.description,GOLD);
@@ -374,6 +392,7 @@ final class TrialDialog implements InteractionDialogPlugin {
                 id=null;
                 query="";
                 page=0;
+                if (category==Opponents.Category.SAVED) SavedFleets.refresh();
                 browse();
                 return;
             }
@@ -385,6 +404,26 @@ final class TrialDialog implements InteractionDialogPlugin {
             switch(cmd) {
                 case "categories" -> categories();
                 case "exit" -> { TrialSettings.restore(); Trials.batch=null; dialog.dismiss(); }
+                case "import" -> {
+                    screen("Import a saved fleet");
+                    text.addPara("Put the .data file from Save fleet in this folder, then enter its filename.");
+                    text.addPara("saves/common/"+SavedFleets.DIRECTORY,GOLD);
+                    field=text.beginTooltip().addTextField(340,5);
+                    text.addTooltip();
+                    options.addOption("Add to saved fleets","import/add");
+                    escapeOption("Back","browse");
+                }
+                case "import/add" -> {
+                    try {
+                        SavedFleets.addFile(field.getText());
+                        SavedFleets.refresh();
+                        query=field.getText().strip().replaceFirst("[.]data$","");
+                        page=0;
+                        browse();
+                    } catch (Exception e) {
+                        text.addPara("Could not import that file. "+e.getMessage(),GOLD);
+                    }
+                }
                 case "search" -> { query=field.getText().strip(); page=0; browse(); }
                 case "prev" -> { page--; browse(); }
                 case "next" -> { page++; browse(); }
@@ -426,7 +465,14 @@ final class TrialDialog implements InteractionDialogPlugin {
                     configure();
                 }
             }
-        } catch (Exception | LinkageError e) { failed(e); }
+        } catch (Exception | LinkageError e) {
+            if (category==Opponents.Category.SAVED && batch==null) {
+                Global.getLogger(Trials.class).error("Could not load saved fleet",e);
+                screen("Could not load saved fleet");
+                problem(e);
+                escapeOption("Main menu","categories");
+            } else failed(e);
+        }
     }
 
     private void next() throws Exception {

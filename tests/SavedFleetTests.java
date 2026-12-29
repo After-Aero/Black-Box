@@ -1,0 +1,181 @@
+package fleettrials;
+
+import com.fs.starfarer.api.*;
+import com.fs.starfarer.api.campaign.*;
+import com.fs.starfarer.api.campaign.econ.CommoditySpecAPI;
+import com.fs.starfarer.api.characters.*;
+import com.fs.starfarer.api.combat.*;
+import com.fs.starfarer.api.fleet.*;
+import com.fs.starfarer.api.loading.*;
+import java.io.IOException;
+import java.util.*;
+
+import static fleettrials.Tests.stub;
+
+final class SavedFleetTests {
+    private static ShipVariantAPI empty(String id,ShipHullSpecAPI hull) {
+        var modules=new HashMap<String,ShipVariantAPI>();
+        var guns=new HashMap<String,String>();
+        var groups=new ArrayList<WeaponGroupSpec>();
+        var builtIns=new LinkedHashSet<String>();
+        var sMods=new LinkedHashSet<String>();
+        var wings=new ArrayList<String>();
+        int[] caps={0};
+        return stub(ShipVariantAPI.class,(k,a)->switch(k) {
+            case "getHullVariantId" -> id;
+            case "getHullSpec" -> hull;
+            case "getSlot" -> stub(WeaponSlotAPI.class,(s,x)->null);
+            case "setModuleVariant" -> modules.put((String)a[0],(ShipVariantAPI)a[1]);
+            case "getModuleVariant" -> modules.get(a[0]);
+            case "addWeapon" -> guns.put((String)a[0],(String)a[1]);
+            case "getWeaponId" -> guns.get(a[0]);
+            case "getFittedWeaponSlots" -> guns.keySet();
+            case "addWeaponGroup" -> groups.add((WeaponGroupSpec)a[0]);
+            case "getWeaponGroups" -> groups;
+            case "getSModdedBuiltIns" -> builtIns;
+            case "getSMods" -> sMods;
+            case "addPermaMod" -> a.length==2 && (boolean)a[1] && sMods.add((String)a[0]);
+            case "setWingId" -> { wings.add((String)a[1]); yield null; }
+            case "getWings" -> wings;
+            case "getNumFluxCapacitors" -> caps[0];
+            case "setNumFluxCapacitors" -> caps[0]=(int)a[0];
+            case "clone" -> Tests.variant(id);
+            default -> null;
+        });
+    }
+
+    private static FleetMemberAPI member(ShipVariantAPI fit) {
+        String[] name={""};
+        float[] cr={0},hp={0};
+        var tracker=stub(RepairTrackerAPI.class,(s,x)->switch(s) {
+            case "getBaseCR" -> cr[0];
+            case "setCR" -> cr[0]=(float)x[0];
+            default -> null;
+        });
+        var status=stub(FleetMemberStatusAPI.class,(s,x)->switch(s) {
+            case "getHullFraction" -> hp[0];
+            case "setHullFraction" -> hp[0]=(float)x[0];
+            default -> null;
+        });
+        boolean[] flag={false};
+        PersonAPI[] captain={null};
+        String id="saved"+(++Tests.ids);
+        return stub(FleetMemberAPI.class,(k,a)->switch(k) {
+            case "getShipName" -> name[0];
+            case "setShipName" -> name[0]=(String)a[0];
+            case "getVariant" -> fit;
+            case "getId" -> id;
+            case "getType" -> FleetMemberType.SHIP;
+            case "getCaptain" -> captain[0];
+            case "setCaptain" -> captain[0]=(PersonAPI)a[0];
+            case "getRepairTracker" -> tracker;
+            case "getStatus" -> status;
+            case "isFlagship" -> flag[0];
+            case "setFlagship" -> flag[0]=(boolean)a[0];
+            case "canBeDeployedForCombat" -> true;
+            default -> null;
+        });
+    }
+
+    static void run() throws Exception {
+        var fleet=Tests.fleet(false);
+        var admiral=ExportTests.player();
+        var core=AdversaryTests.pilot();
+        core.setAICoreId("alpha_core");
+        core.setPersonality("reckless");
+        core.getStats().setSkillLevel("helmsmanship",2);
+        var fit=ExportTests.variant(ExportTests.variant(null));
+        var data=fleet.getFleetData();
+        data.addFleetMember(ExportTests.member("Boss",fit,admiral,false));
+        data.addFleetMember(ExportTests.member("Echo",fit,core,false));
+        data.addFleetMember(ExportTests.member("Echo",fit,null,false));
+        data.addFleetMember(ExportTests.member("Reserve",fit,null,true));
+        Tests.setup(fleet);
+        var export=new FleetExport(fleet,admiral);
+        var pack=export.build("Test fleet",FleetExport.Mode.SAVE,export.flagship);
+        assert SavedFleets.save("Test fleet",pack,3).equals("tt_test_fleet");
+        assert SavedFleets.save("Test fleet",pack,3).equals("tt_test_fleet_2");
+        assert Tests.files.get(SavedFleets.DIRECTORY+"tt_test_fleet").equals(pack.json());
+
+        // Only a single .data file follows the fleet to another installation.
+        Tests.files.clear();
+        Tests.files.put(SavedFleets.DIRECTORY+"shared",pack.json());
+        Tests.setup(Tests.fleet(true));
+        SavedFleets.refresh();
+        assert Opponents.find(Opponents.Category.SAVED,"").isEmpty();
+        try { SavedFleets.addFile("../elsewhere"); throw new AssertionError(); }
+        catch (IOException expected) {}
+        SavedFleets.addFile("shared.data");
+        SavedFleets.refresh();
+        String id="saved/shared";
+        assert Opponents.find(Opponents.Category.SAVED,"test FLEET").equals(List.of(id));
+        boolean[] missing={true};
+        Global.setFactory(stub(FactoryAPI.class,(k,a)->switch(k) {
+            case "createEmptyFleet" -> Tests.fleet(false);
+            case "createPerson" -> AdversaryTests.pilot();
+            case "createFleetMember" -> member((ShipVariantAPI)a[1]);
+            default -> null;
+        }));
+        Global.setSettings(stub(SettingsAPI.class,(k,a)->switch(k) {
+            case "fileExistsInCommon" -> Tests.files.containsKey(a[0]);
+            case "readTextFileFromCommon" -> Tests.files.get(a[0]);
+            case "getHullSpec" -> stub(ShipHullSpecAPI.class,(s,x)->s.equals("getHullId")?a[0]:null);
+            case "createEmptyVariant" -> empty((String)a[0],(ShipHullSpecAPI)a[1]);
+            case "getHullModSpec" -> stub(HullModSpecAPI.class,(s,x)->null);
+            case "getWeaponSpec" -> missing[0]?null:stub(WeaponSpecAPI.class,(s,x)->null);
+            case "getFighterWingSpec" -> stub(FighterWingSpecAPI.class,(s,x)->null);
+            case "getSkillSpec" -> stub(SkillSpecAPI.class,(s,x)->null);
+            case "getPersonaltySpec" -> stub(PersonalityAPI.class,(s,x)->null);
+            case "getCommoditySpec" -> stub(CommoditySpecAPI.class,(s,x)->null);
+            case "getModManager" -> stub(ModManagerAPI.class,(s,x)->null);
+            default -> null;
+        }));
+        try { Opponents.snapshot(id); throw new AssertionError(); }
+        catch (IllegalArgumentException expected) { assert expected.getMessage().contains("banishsmall"):expected; }
+        missing[0]=false;
+        var copy=FleetChoice.prepare(id);
+        var loaded=copy.fleets().get(0);
+        var ships=loaded.getFleetData().getMembersListCopy();
+        assert ships.size()==3 && loaded.getCommander()!=admiral;
+        assert ships.get(0).getCaptain()==loaded.getCommander() && ships.get(0).isFlagship();
+        assert loaded.getCommanderStats().getSkillLevel("gunnery_implants")==2;
+        assert loaded.getCommanderStats().getLevel()==15;
+        assert ships.get(1).getCaptain().getAICoreId().equals("alpha_core");
+        assert ships.get(1).getCaptain().getStats().getSkillLevel("helmsmanship")==2;
+        assert ships.get(1).getCaptain().getPersonalityAPI().getId().equals("reckless");
+        assert ships.get(1).getShipName().equals("Echo") && ships.get(2).getShipName().equals("Echo");
+        assert ships.get(2).getCaptain()==null && !ships.get(2).isFlagship();
+        assert ships.get(2).getRepairTracker().getBaseCR()==.62f && ships.get(2).getStatus().getHullFraction()==.83f;
+        var v=ships.get(0).getVariant();
+        assert v.getNumFluxCapacitors()==10 && v.getWings().equals(List.of("","wing"));
+        assert v.getModuleVariant("arm").getWeaponId("WS001").equals("diableavionics_banishsmall");
+        assert v.getSMods().contains("enhanced") && v.getSModdedBuiltIns().contains("enhanced");
+        assert v.getWeaponGroups().get(0).getType()==WeaponGroupType.ALTERNATING;
+        assert v.getWeaponGroups().get(0).isAutofireOnByDefault();
+
+        new SwapTests().compare(id,loaded);
+        var buttons=new HashSet<Object>();
+        var menu=Tests.picker(buttons);
+        menu.optionSelected("",Opponents.Category.SAVED);
+        menu.optionSelected("","job/"+id);
+        assert !buttons.contains("reroll") && buttons.contains("fleet/preview");
+        menu.optionSelected("","fleet/preview");
+        assert buttons.containsAll(List.of("fleet/trial","fleet/confirm"));
+        menu.optionSelected("","fleet/trial");
+        assert buttons.contains("fleet/clear");
+        var batch=new Batch(id,20,2,false,false,true,copy);
+        for (int i=0;i<20;i++) {
+            batch.completed=i;
+            batch.launch(stub(InteractionDialogAPI.class,(k,a)->null));
+            var left=batch.context.getPlayerFleet();
+            var right=batch.context.getOtherFleet();
+            assert left!=right && left.getCommander()!=right.getCommander();
+            assert left.getFleetData().getMembersListCopy().size()==3;
+            assert right.getFleetData().getMembersListCopy().size()==3;
+            right.getFleetData().removeFleetMember(right.getFlagship());
+        }
+        assert loaded.getFleetData().getMembersListCopy().size()==3;
+        assert Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy().size()==1;
+        System.out.println("Saved fleet round trip passed: import, missing mods, modules, CR, officers and 20 mirror matches.");
+    }
+}

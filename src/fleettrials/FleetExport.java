@@ -12,6 +12,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 final class FleetExport {
+    enum Mode { VARIANTS, SAVE, DIABLE, CREW }
+
     record Ship(int index, FleetMemberAPI member, PersonAPI captain) {
         String name() {
             String name=member.getShipName();
@@ -54,8 +56,6 @@ final class FleetExport {
 
     record Bundle(String key, String json, int files, int officers, int fits, boolean boss) {
         String save() throws IOException {
-            if (json.getBytes(StandardCharsets.UTF_8).length>990000)
-                throw new IOException("Export exceeds Starsector's 1 MB limit. Export smaller groups of ships.");
             var settings=Global.getSettings();
             String base="FleetTrials/Exports/"+System.currentTimeMillis()+"_"+key;
             String name=base;
@@ -66,13 +66,13 @@ final class FleetExport {
         }
     }
 
-    Bundle build(String title,boolean withCrew,Ship lead) throws Exception {
+    Bundle build(String title,Mode mode,Ship lead) throws Exception {
         if (ships.isEmpty()) throw new IllegalArgumentException("No active ships to export.");
-        if (withCrew && (flagship!=null ? lead!=flagship : lead!=null && !vacant.contains(lead)))
+        if (mode==Mode.DIABLE && (flagship!=null ? lead!=flagship : !vacant.contains(lead)))
             throw new IllegalArgumentException("Choose a ship with a vacant seat.");
         title=title.strip();
         if (title.isEmpty() || title.length()>60) throw new IllegalArgumentException("Enter a fleet name of 1 to 60 characters.");
-        return new Writer(title,withCrew,withCrew?lead:null).build();
+        return new Writer(title,mode,mode==Mode.DIABLE?lead:null).build();
     }
 
     private static void put(Map<String,Object> map,String key,String value) {
@@ -87,7 +87,7 @@ final class FleetExport {
 
     private final class Writer {
         final String title,key;
-        final boolean crew;
+        final boolean crew,saved;
         final Ship lead;
         final Map<String,Object> files=new LinkedHashMap<>();
         final Map<String,Object> officers=new LinkedHashMap<>();
@@ -98,10 +98,11 @@ final class FleetExport {
         final Map<Integer,String> shipNames=new HashMap<>();
         Map<String,Object> originalFlagship, bossFlagship;
 
-        Writer(String title,boolean crew,Ship lead) {
+        Writer(String title,Mode mode,Ship lead) {
             this.title=title;
-            key="da_"+slug(title,"fleet");
-            this.crew=crew;
+            saved=mode==Mode.SAVE;
+            crew=mode!=Mode.VARIANTS;
+            key=(lead==null?"tt_":"da_")+slug(title,"fleet");
             this.lead=lead;
         }
 
@@ -132,20 +133,38 @@ final class FleetExport {
                 source.put("faction",fleet.getFaction().getId());
                 source.put("commander","admiral");
                 source.put("command_shuttle",!aboard);
+                if (!saved && lead==null) {
+                    var assigned=Collections.newSetFromMap(new IdentityHashMap<PersonAPI,Boolean>());
+                    assigned.add(player);
+                    for (Ship ship:ships) assigned.add(ship.captain());
+                    int reserve=0;
+                    for (var officer:fleet.getFleetData().getOfficersCopy()) {
+                        var person=officer.getPerson();
+                        if (assigned.add(person)) officers.put("reserve_"+(++reserve),profile(person));
+                    }
+                }
                 source.put("officers",officers);
                 source.put("flagship",originalFlagship==null?JSONObject.NULL:originalFlagship);
                 source.put("ships",roster);
                 source.put("notes",notes);
+                if (saved) {
+                    source.put("crew",fleet.getCargo().getCrew());
+                    source.put("adversary",PlayerFleetSwap.usedAdversarySetup());
+                }
                 files.put("Source/officers.json",source);
                 if (lead!=null) writeBossFleet();
             }
             var bundle=new JSONObject();
-            bundle.put("format","fleet-trials-1");
+            bundle.put("format",saved?SavedFleets.FORMAT:"fleet-trials-1");
             bundle.put("name",title);
             bundle.put("id",key);
             bundle.put("ships",ships.size());
             bundle.put("files",files);
-            return new Bundle(key,bundle.toString(0),files.size(),officers.size(),shared.size(),lead!=null);
+            String json=bundle.toString(saved?2:0);
+            if (saved && json.getBytes(StandardCharsets.UTF_8).length>990000) json=bundle.toString(0);
+            if (json.getBytes(StandardCharsets.UTF_8).length>990000)
+                throw new IOException("Fleet exceeds Starsector's 1 MB limit. Try a smaller fleet.");
+            return new Bundle(key,json,files.size(),officers.size(),shared.size(),lead!=null);
         }
 
         void export(Ship ship) {
@@ -160,6 +179,13 @@ final class FleetExport {
             row.put("index",ship.index());
             row.put("variant",id);
             put(row,"member_id",member.getId());
+            if (saved) {
+                row.put("cr",member.getRepairTracker().getBaseCR());
+                row.put("hull",member.getStatus().getHullFraction());
+                row.put("lead",ship==flagship || (flagship==null && PlayerFleetSwap.wasLead(member)));
+                put(row,"override",member.getPersonalityOverride());
+                put(row,"sprite",member.getSpriteOverride());
+            }
             var staged=new LinkedHashMap<String,Object>();
             staged.put("variant",fit);
             String name=shipNames.get(ship.index());
@@ -201,6 +227,13 @@ final class FleetExport {
             put(fields,"post",p.getPostId());
             put(fields,"ai_core",p.getAICoreId());
             fields.put("level",p.getStats().getLevel());
+            if (saved) {
+                if (p.getFaction()!=null) fields.put("faction",p.getFaction().getId());
+                put(fields,"voice",p.getVoice());
+                fields.put("tags",new TreeSet<>(p.getTags()));
+                for (String flag:List.of("$virtuous",Adversary.EXCEPTIONAL))
+                    if (p.getMemoryWithoutUpdate().getBoolean(flag)) fields.put(flag,true);
+            }
             var skills=new TreeMap<String,Number>();
             for (var skill:p.getStats().getSkillsCopy()) {
                 float level=skill.getLevel();
@@ -208,10 +241,16 @@ final class FleetExport {
                 String id=skill.getSkill().getId();
                 if (level==(int)level) skills.put(id,(int)level);
                 else skills.put(id,level);
-                if (level!=(int)level || level>2) notes.add("Check skill "+id+" at level "+level+" before using the Diable builder.");
+                if (lead!=null && (level!=(int)level || level>2)) notes.add("Check skill "+id+" at level "+level+" before using the Diable builder.");
             }
             fields.put("skills",skills);
             return fields;
+        }
+
+        Map<String,Object> weapons(Map<String,String> guns,String mode,boolean autofire) {
+            // Alternating groups need their firing order back when the JSON is read.
+            if (saved) return Map.of("weapons",guns,"mode",mode,"autofire",autofire,"slots",guns.keySet());
+            return Map.of("weapons",guns,"mode",mode,"autofire",autofire);
         }
 
         String variant(ShipVariantAPI v,String id,int depth) {
@@ -230,7 +269,10 @@ final class FleetExport {
             if (!v.getSuppressedMods().isEmpty()) data.put("suppressedMods",new TreeSet<>(v.getSuppressedMods()));
             if (!v.getTags().isEmpty()) data.put("tags",new TreeSet<>(v.getTags()));
             var wings=new ArrayList<String>();
-            for (String wing:v.getWings()) wings.add(Objects.toString(wing,""));
+            // The game adds the hull's built-in wings when loading a .variant.
+            var installed=v.getWings();
+            for (int i=spec.getBuiltInWings().size();i<installed.size();i++)
+                wings.add(Objects.toString(installed.get(i),""));
             data.put("wings",wings);
             var guns=new TreeMap<String,String>();
             for (String slot:v.getFittedWeaponSlots()) {
@@ -241,10 +283,9 @@ final class FleetExport {
             for (var group:v.getWeaponGroups()) {
                 var assigned=new LinkedHashMap<String,String>();
                 for (String slot:group.getSlots()) if (guns.containsKey(slot)) assigned.put(slot,guns.remove(slot));
-                if (!assigned.isEmpty()) groups.add(Map.of("weapons",assigned,"mode",group.getType().name(),
-                        "autofire",group.isAutofireOnByDefault()));
+                if (!assigned.isEmpty()) groups.add(weapons(assigned,group.getType().name(),group.isAutofireOnByDefault()));
             }
-            if (!guns.isEmpty()) groups.add(Map.of("weapons",guns,"mode","LINKED","autofire",false));
+            if (!guns.isEmpty()) groups.add(weapons(guns,"LINKED",false));
             data.put("weaponGroups",groups);
             var children=new ArrayList<Map<String,String>>();
             var stagedChildren=new ArrayList<Map<String,String>>();

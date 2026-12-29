@@ -87,9 +87,9 @@ async function read(file){
     if(file.size>1100000) throw Error();
     const data=JSON.parse(await file.text());
     if(request!==serial)return;
-    if(data.format!=='fleet-trials-1'||!/^da_[a-z0-9_]+$/.test(data.id)||!data.files||!Number.isInteger(data.ships))throw Error();
+    if(data.format!=='fleet-trials-1'||!/^(?:da|tt)_[a-z0-9_]+$/.test(data.id)||!data.files||!Number.isInteger(data.ships))throw Error();
     const archive=zip(data.files);
-    const mode=data.files['Handcrafted/bounty-roster.json']?'Fleet + officers':data.files['Source/officers.json']?'Original roster':'Variants only';
+    const mode=data.files['Handcrafted/bounty-roster.json']?'Diable export':data.files['Source/officers.json']?'Fleet + officers':'Variants only';
     byId('fleet').textContent=data.name;
     byId('info').textContent=mode+' · '+data.ships+(data.ships===1?' ship':' ships')+' · '+Object.keys(data.files).length+' files';
     address=URL.createObjectURL(archive);
@@ -97,7 +97,7 @@ async function read(file){
     byId('link').download=data.id+'.zip';
     byId('result').hidden=false;
   }catch(e){
-    if(request===serial)byId('problem').textContent='Choose a fleet export made with Shift + F9 → Export current fleet.';
+    if(request===serial)byId('problem').textContent='Choose an export from FleetTrials/Exports. Saved fleets open in game under Shift + F9 → Saved fleets.';
   }
 }
 byId('file').onchange=e=>read(e.target.files[0]);

@@ -42,9 +42,11 @@ The Trials lets you do *A LOT* of things. Keep reading bozoids.
 
 ## What you need
 
-The Trials [0.4.0](Changelog.txt) runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib**, **Detailed Combat Results**, **PatchLib** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib.
+The Trials [0.5.0](Changelog.txt) runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib**, **Detailed Combat Results**, **PatchLib** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib.
 
 **Shift + F8** toggles the Admiral AI in ordinary campaign battles. You only need **LunaLib** if you want to enable **Deploy All** for those battles. You'll find it under **The Trials** in LunaLib's settings.
+
+Coming from 0.4.0 or earlier? Install 0.5.0 manually. TriOS and LunaLib can then check for future updates.
 
 If you want to fight a bounty from another mod, you'll need that mod too.
 
@@ -102,7 +104,7 @@ Pick a fleet and select **Copy this fleet...**. Check the ship count, DP, captai
 
 **Replace my campaign fleet...** lets you refit and export the ships. **Use a test save.** Confirming **Replace my fleet and skills** changes your ships, officers, level, XP and skills. You take the lead admiral's build. If the fleet has no admiral, your skills are cleared. An AI core keeps its ship, so you may find yourself in a command shuttle.
 
-The first swap backs up your original fleet and character build. Further swaps keep that first backup. **Shift + F9 → Restore original fleet and skills** discards the test fleet, including any new ships and refits. Export anything you want to keep first. Restoring leaves purchases, story points and campaign progress alone. Restore before disabling The Trials.
+The first swap backs up your original fleet and character build. Further swaps keep that first backup. **Shift + F9 → Restore original fleet and skills** discards the test fleet, including any new ships and refits. Save or export anything you want to keep first. Restoring leaves purchases, story points and campaign progress alone. Restore before disabling The Trials.
 
 ### A word about bounties
 
@@ -110,16 +112,28 @@ The first swap backs up your original fleet and character build. Further swaps k
 
 Some mods assign officers or refit ships when you accept a bounty. The Trials reproduces those changes for supported jobs in Diable Avionics Original Flavor and Adversary, for instance. It skips unfamiliar scripts, so the fleet you fight may differ from the one you'd meet in the campaign.
 
-## Export a fleet
+## Save or export a fleet
 
-Finish your refits, return to the campaign map and choose **Shift + F9 → Export current fleet**. Give the fleet a name. The exporter reads your campaign fleet, even when you've picked a different one for trials. It skips mothballed ships.
+Choose **Shift + F9 → Save or export fleet** and give it a name. All four buttons use your campaign fleet, even when you've picked a different one for trials. Mothballed ships and command shuttles stay behind.
 
-- **Variants only** gives you a separate `.variant` file for each active ship and each of its modules.
-- **Fleet + officers** adds `Source/officers.json` with each captain's assignment and skills. You're the admiral even if you're sitting in a shuttle. Pick a ship without a captain as the flagship for the boss fleet, or choose **Original roster only** to keep the assignments as they are.
+- **Variants only** gives you a `.variant` file for each ship and each of its modules.
+- **Save fleet** adds your lineup to **Shift + F9 → Saved fleets** across campaigns. No unpacking required.
+- **Diable export** prepares a boss encounter. If you're in a shuttle, pick a ship with a vacant seat for the admiral. Your campaign fleet stays as it is.
+- **Fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
 
-You'll find a single `.data` file in `saves/common/FleetTrials/Exports/`. That's all the fleet author needs. To get the individual files, open [Unpack Fleet.html](Unpack%20Fleet.html) from the mod folder, drop the file onto the page and click **Download ZIP**. It works offline.
+### Saved fleets
 
-With a boss flagship selected, the ZIP also includes `Handcrafted/` with the Diable fleet definition (This is my mod after all), shared variants and MagicBounty files. The `ships` list pairs each escort with its captain. If you change the number of ships after export, update `fleet_preset_ships` in the bounty file too. Leave the flagship out of that count. You'll still need to write the contract and choose a location.
+Save your fleet, refit it and save it again. If you reuse the name, you keep both versions. Pick the first version under **Saved fleets → Copy this fleet... → Use for trials only**. Pick the second as your opponent. Now you can settle the five vents argument without leaving the game.
+
+Each battle starts with the loadouts, captains, AI cores, hull damage and combat readiness you saved. To refit an old lineup, use **Copy this fleet... → Replace my campaign fleet...** on a test save. You'll need the mods that supply the ships, equipment and skills.
+
+To share a fleet, send its `.data` file from `saves/common/FleetTrials/Fleets/`. Leave `index.data` alone. Put a fleet someone sent you in the same folder and enter its filename under **Saved fleets → Import by filename...**.
+
+### Exporting files for a mod
+
+The three export options each write a single `.data` file to `saves/common/FleetTrials/Exports/`. Open [Unpack Fleet.html](Unpack%20Fleet.html) from the mod folder, drop the file onto the page and click **Download ZIP**. It works offline.
+
+**Diable export** also includes `Handcrafted/` with the Diable fleet definition (This is my mod after all), shared variants and MagicBounty files. The `ships` list pairs each escort with its captain. If you change the number of ships after export, update `fleet_preset_ships` in the bounty file too. Leave the flagship out of that count. You'll still need to write the contract and choose a location.
 
 ## What The Trials adds to DCR
 

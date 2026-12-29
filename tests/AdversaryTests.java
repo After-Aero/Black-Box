@@ -19,6 +19,7 @@ final class AdversaryTests {
         int[] level={1};
         String[] personality={"steady"},core={null};
         var stats=stub(MutableCharacterStatsAPI.class,(k,a)->switch(k) {
+            case "getCommandPoints" -> new MutableStat(5);
             case "getLevel" -> level[0];
             case "setLevel" -> level[0]=(int)a[0];
             case "getSkillLevel" -> skills.getOrDefault(a[0],0f);

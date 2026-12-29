@@ -1,5 +1,27 @@
 ===============================================================================
 DATE: 29/12/2026
+VERSION: Version 0.5.0 - "Those five vents"
+===============================================================================
+
+Saved fleets (Shift + F9)
+* Save your fleet, add those five vents and save it again. Now you can pit the two versions against each other.
+* Choose "Save or export fleet" then "Save fleet". Your lineup appears under "Saved fleets" in every campaign. Fight it, fly it or copy it into a test save for refitting.
+    * Each fight starts with the loadouts, officers, AI cores, skills, hull damage and combat readiness you saved. Mothballed ships stay behind.
+    * Reusing a name keeps both fleets. If a ship or weapon is missing, the picker gives you its ID.
+* To share a fleet, send its .data file from saves/common/FleetTrials/Fleets/. Drop it in the same folder and use "Import by filename" under "Saved fleets". No unpacking required.
+
+Fleet exports
+* "Variants only" still gives you one .variant per ship and module.
+* "Fleet + officers" adds captain assignments and skills for you and all your officers, including the ones warming the bench.
+* "Diable export" gets the boss fleet files and the flagship picker. Removed "For the coder.txt".
+* Fixed built-in fighter wings getting exported twice. Unpack Fleet.html now shows which export you opened.
+
+QOL
+* Added update checks and the penguin icon for TriOS and LunaLib. Install this version manually if you're coming from 0.4.0 or earlier.
+* Updated the README to explain the enhanced DCR report you get after each fight, how to compare whole batches and which figures go into each file.
+
+===============================================================================
+DATE: 29/12/2026
 VERSION: Version 0.4.0
 ===============================================================================
 

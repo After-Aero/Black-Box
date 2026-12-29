@@ -10,7 +10,7 @@ final class Opponents {
     enum Category {
         BOUNTIES("MagicBounties"), THREAT("Threat"), DWELLER("Shrouded Dwellers"),
         REMNANT("Remnants"), DEFENSE("Faction defense fleets"), PATROLS("Faction armadas and patrols"),
-        TANIA("Navarchy of Tania"), IBB("IBB");
+        TANIA("Navarchy of Tania"), IBB("IBB"), SAVED("Saved fleets");
         final String label;
         Category(String label) { this.label=label; }
     }
@@ -103,6 +103,7 @@ final class Opponents {
     static List<CampaignFleetAPI> snapshot(String key) throws Exception {
         Preset p=presets.get(key);
         if (p==null) return List.of(Bounties.snapshot(key));
+        if (p.category==Category.SAVED) return List.of(SavedFleets.load(key));
         if (p.category==Category.TANIA) return List.of(Tania.encounter(key).snapshot());
         if (p.category==Category.IBB) return List.of(Ibb.snapshot(key));
         return VanillaFleets.generate(p,new Random());

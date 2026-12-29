@@ -2,10 +2,10 @@
   "id":"aero_fleet_trials",
   "name":"The Trials",
   "author":"After/Aero",
-  "version":"0.4.0",
+  "version":"0.5.0",
   "gameVersion":"0.98.5a-RC10",
   "utility":true,
-  "description":"THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS. Run up to 500 AI battles, copy fleets and export ships and officers. See damage to fighters by weapon in DCR, even with zero kills. Exports also track EMP disables and Diable micromissile launches. Shift + F9 opens The Trials. Shift + F8 hands campaign battles to the AI. Requires MagicLib, Detailed Combat Results, PatchLib and LazyLib.",
+  "description":"THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS. Save, share and pit fleets against each other in up to 500 AI battles. Export ships and officers. Get an enhanced DCR report after every fight and a running summary for the whole batch. Shift + F9 opens The Trials. Shift + F8 hands campaign battles to the AI. Requires MagicLib, Detailed Combat Results, PatchLib and LazyLib.",
   "jars":["jars/fleet-trials.jar"],
   "modPlugin":"fleettrials.Trials",
   "dependencies":[

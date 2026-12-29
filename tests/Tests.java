@@ -381,7 +381,7 @@ public class Tests {
         TrialSettings.begin(10);
         TrialSettings.restore();
         assert settings.equals(before);
-        int[] counts={0,8,5,9,6,10,0,0};
+        int[] counts={0,8,5,9,6,10,0,0,0};
         for(var c:Opponents.Category.values()) if (c!=Opponents.Category.BOUNTIES) {
             var keys=Opponents.find(c,"");
             assert keys.size()==counts[c.ordinal()];
