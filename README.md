@@ -27,7 +27,7 @@ Once. Fifty times. **A MORBILLION TIMES.**
 
 Want the other fellow's ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles. Let the unwashed masses copy their variants like medieval scribes at candle light. Pathethic :)
 
-**You get the extra DCR stats in ordinary campaign battles too.**
+**Black Box also contains an add-on to DCR, tuned for our automated data collection, you get the extra DCR stats in ordinary campaign battles too.**
 
 Want to measure missile saturation? You can count every Diable micromissile launched and see the average and peak numbers in flight. (I did build this for Diable OF, after all.)
 
