@@ -29,7 +29,8 @@ Want the other fleet/enemy/Partner’s ships? Copy his fleet, refit it in the ca
 
 **Black Box also contains an add-on to DCR, tuned for our automated data collection, but you get the extra DCR stats in ordinary campaign battles too. < Surprise/Elation/Despair :) >**
 
-Want to measure missile saturation? You can count every Diable micromissile launched and see the average and peak numbers in flight. < author/again/predictable… >
+Want to measure missile saturation? You can count every Diable micromissile launched and see the average and peak numbers in flight.<br>
+< author/again/predictable… >
 
 EMP weapons also get some much-needed attention. You can see how much EMP each one put through shields and how often it knocked out enemy weapons and engines.
 
