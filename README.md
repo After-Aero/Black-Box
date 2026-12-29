@@ -113,7 +113,7 @@ To share a fleet, send its `.data` file from `saves/common/FleetTrials/Fleets/`.
 
 The three export options each write a single `.data` file to `saves/common/FleetTrials/Exports/`. Open [Unpack Fleet.html](Unpack%20Fleet.html) from the mod folder, drop the file onto the page and click **Download ZIP**. It works offline.
 
-**Diable export** also includes `Handcrafted/` with the Diable fleet definition (This is my mod after all), shared variants and MagicBounty files. The `ships` list pairs each escort with its captain. If you change the number of ships after export, update `fleet_preset_ships` in the bounty file too. Leave the flagship out of that count. You'll still need to write the contract and choose a location.
+**Diable export** is for me ! Won't do anything useful for you, it just rearranges the export to fit in a diable fleet definition, tbh i've never tried the feature myself yet. Can't work on my mod smh cause of this secret penguin larp.
 
 ## What The Trials adds to DCR
 
