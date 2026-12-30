@@ -46,7 +46,8 @@ Black Box lets you do ***A LOT*** of things.
 
 ## What you need
 
-> **As of 0.7.0, batch reports and fleet exports no longer use `.data`.** Open `summary.tsv` in your spreadsheet. Fleet exports give you a folder of `.variant`, `.json` and `.csv` files. No renaming or unpacking.
+> **As of 0.7.0, batch reports and fleet exports no longer use `.data`.** Open `summary.tsv` in your spreadsheet. Fleet exports give you a folder of `.variant`, `.json` and `.csv` files. No renaming or unpacking.<br>
+*< The Friend/Handler/Overseer provides >*
 >
 > **Save fleet** still gives you one `.data` file to share.
 
