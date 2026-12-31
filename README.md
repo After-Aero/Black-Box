@@ -44,8 +44,6 @@ Remember those five vents? Run 100 fights with them and 100 without. You get **2
 
 ![Black Box batch report showing five wins against Maximum Ordo. The first cost 139 DP and the fourth cost 38 DP.](.github/Black-Box-Report.png)
 
-*< Familiar... Have we met/made you before? >*
-
 ### My job is to give you *extremely high-quality* data. What you do with it is strictly between you, your design philosophy and the Object/Trial/Container.
 
 Black Box lets you do ***A LOT*** of things.
