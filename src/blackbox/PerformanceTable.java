@@ -97,11 +97,11 @@ final class PerformanceTable {
         var rows=new ArrayList<Row>();
         if (weapons) {
             report.weapons.forEach((key,stats)->{
-                if (key.side()==side) rows.add(new Row(key.hull(),key.name(),stats,null));
+                if (key.side()==side) rows.add(new Row(report.label(key.hull()),key.name(),stats,null));
             });
         } else {
             report.ships.forEach((key,group)->{
-                if (key.side()==side) rows.add(new Row(key.name(),"",group.total,group));
+                if (key.side()==side) rows.add(new Row(report.label(key),"",group.total,group));
             });
         }
         Comparator<Row> order=switch(sort) {

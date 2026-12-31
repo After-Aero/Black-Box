@@ -11,6 +11,7 @@ public final class Micromissiles {
     private Micromissiles() {}
 
     private static final String PROJECTILE = "diableavionics_micromissile";
+    private static final String THRUSH = "Thrush splits";
     private static Battle active;
 
     public static void launch(MissileAPI missile, ShipAPI ship) {
@@ -19,7 +20,8 @@ public final class Micromissiles {
     }
 
     static void begin(CombatEngineAPI engine) {
-        active = engine == null || engine.isMission() ? null : new Battle(engine);
+        active = engine == null || engine.isMission() || Global.getSettings().getMissileSpec(PROJECTILE) == null
+                ? null : new Battle(engine);
     }
 
     static void advance() {
@@ -64,6 +66,8 @@ public final class Micromissiles {
         private final IdentityHashMap<MissileAPI,Stat[]> known = new IdentityHashMap<>();
         private final IdentityHashMap<ShipAPI,Map<String,Stat[]>> sources = new IdentityHashMap<>();
         private final Map<Key,Stat> rows = new LinkedHashMap<>();
+        private final List<Stat> airborne = new ArrayList<>();
+        private final Set<String> withThrush = new HashSet<>();
         private final Map<String,Double> deployed = new HashMap<>();
         private final Set<ShipAPI> listed = Collections.newSetFromMap(new IdentityHashMap<>());
         private double elapsed, nextCleanup = 10;
@@ -71,23 +75,22 @@ public final class Micromissiles {
         Battle(CombatEngineAPI engine) { this.engine = engine; }
 
         static String classify(String w) {
-            if (w == null) return "Unattributed";
+            if (w == null) return null;
             return switch (w) {
-                case "diableavionics_micromissile" -> "Small launchers";
-                case "diableavionics_microcluster_left2" -> "Built-in Cluster";
-                case "diableavionics_microarray" -> "Built-in Array";
-                case "diableavionics_thrush" -> "Thrush splits";
-                default -> "Other";
+                case PROJECTILE, "diableavionics_microbuiltin" -> "Small launchers";
+                case "diableavionics_microcluster", "diableavionics_microcluster2",
+                     "diableavionics_microcluster_left", "diableavionics_microcluster_left2" -> "Built-in Cluster";
+                case "diableavionics_microarray", "diableavionics_microarrayM" -> "Built-in Array";
+                case "diableavionics_itanolauncher" -> "Micro Swarmer";
+                case "diableavionics_thrush" -> THRUSH;
+                default -> null;
             };
-        }
-
-        static boolean direct(String group) {
-            return group.equals("Small launchers") || group.equals("Built-in Cluster") || group.equals("Built-in Array");
         }
 
         private Stat row(Key key) { return rows.computeIfAbsent(key, k -> new Stat()); }
 
         private static String id(ShipAPI ship) {
+            if (ship.isFighter()) return ship.getId();
             var member = ship.getFleetMember();
             return member == null ? ship.getId() : member.getId();
         }
@@ -98,12 +101,24 @@ public final class Micromissiles {
             if (cached != null) return cached;
             String hull = ship.getHullSpec() == null ? "unknown" : ship.getHullSpec().getHullId();
             String side = ship.getOriginalOwner() == 0 ? "Player" : ship.getOriginalOwner() == 1 ? "Enemy" : "Other";
-            String name = ship.getFleetMember() == null ? "" : ship.getFleetMember().getShipName();
+            var member = ship.isFighter() ? null : ship.getFleetMember();
+            String name = member == null ? "" : member.getShipName();
             Stat detail = row(new Key(side, "Ship", hull, id(ship), name, group));
             Stat summary = row(new Key(side, "Hull", hull, "", "", group));
-            Stat[] result = direct(group)
-                    ? new Stat[] {detail, summary, row(new Key(side, "Fleet", "All", "", "", "Direct launchers"))}
-                    : new Stat[] {detail, summary};
+            Stat[] result;
+            if (group.equals("Other") || group.equals("Unattributed")) {
+                result = new Stat[] {detail, summary};
+            } else {
+                // A Thrush can join halfway through the fight. Keep the joint peak from the first frame.
+                Stat all = row(new Key(side, "Saturation", "All", "", "", "Direct + Thrush"));
+                if (group.equals(THRUSH)) {
+                    withThrush.add(side);
+                    result = new Stat[] {detail, summary, all};
+                } else {
+                    Stat direct = row(new Key(side, "Fleet", "All", "", "", "Direct launchers"));
+                    result = new Stat[] {detail, summary, direct, all};
+                }
+            }
             byWeapon.put(group, result);
             return result;
         }
@@ -114,8 +129,9 @@ public final class Micromissiles {
             if (ship == null) ship = missile.getSource();
             WeaponAPI weapon = missile.getWeapon();
             if (ship == null && weapon != null) ship = weapon.getShip();
+            String group = weapon == null ? "Unattributed" : Objects.requireNonNullElse(classify(weapon.getId()), "Other");
             stats = ship == null ? new Stat[]{row(new Key("Other","Ship","unknown","","","Unattributed"))}
-                    : series(ship, classify(weapon == null ? null : weapon.getId()));
+                    : series(ship, group);
             known.put(missile, stats);
             for (Stat s : stats) { s.launches++; if (scan) s.scanOnly++; }
             return stats;
@@ -134,23 +150,30 @@ public final class Micromissiles {
             double dt = now - elapsed;
             if (dt <= 0) return;
             elapsed = now;
-            for (ShipAPI ship : engine.getShips()) {
-                if (ship.isFighter() || !ship.isAlive()) continue;
+            var ships = engine.getShips();
+            for (ShipAPI ship : ships) {
+                if (!ship.isAlive()) continue;
                 // Include launchers that never get a shot off.
                 if (listed.add(ship)) {
                     for (WeaponAPI w : ship.getAllWeapons()) {
                         String group = classify(w.getId());
-                        if (direct(group)) series(ship, group);
+                        if (group != null) series(ship, group);
                     }
                 }
                 if (sources.containsKey(ship)) deployed.merge(id(ship), dt, Double::sum);
             }
             var missiles = engine.getMissiles();
-            // A long fight can leave thousands of spent missiles in known.
-            if (now >= nextCleanup && !known.isEmpty()) {
-                Set<MissileAPI> live = Collections.newSetFromMap(new IdentityHashMap<>());
-                live.addAll(missiles);
-                known.keySet().retainAll(live);
+            // Release spent missiles and replaced fighters. The counters keep no combat objects.
+            if (now >= nextCleanup) {
+                Set<ShipAPI> present = Collections.newSetFromMap(new IdentityHashMap<>());
+                present.addAll(ships);
+                listed.retainAll(present);
+                sources.keySet().retainAll(present);
+                if (!known.isEmpty()) {
+                    Set<MissileAPI> live = Collections.newSetFromMap(new IdentityHashMap<>());
+                    live.addAll(missiles);
+                    known.keySet().retainAll(live);
+                }
                 nextCleanup = now + 10;
             }
             flush();
@@ -158,10 +181,12 @@ public final class Micromissiles {
                 if (!PROJECTILE.equals(m.getProjectileSpecId())) continue;
                 Stat[] stats = observe(m, null, true);
                 if (!m.isFizzling() && !m.didDamage() && m.getHitpoints() > 0) {
-                    for (Stat s : stats) s.now++;
+                    for (Stat s : stats) if (s.now++ == 0) airborne.add(s);
                 }
             }
-            for (Stat s : rows.values()) s.sample(dt);
+            // Retired fighters keep their rows for export, without a per-frame cost.
+            for (Stat s : airborne) s.sample(dt);
+            airborne.clear();
         }
 
         static double fmt(double v) { return Math.round(v * 1000) / 1000.0; }
@@ -171,6 +196,7 @@ public final class Micromissiles {
             for (Map.Entry<Key,Stat> line : rows.entrySet()) {
                 Stat s = line.getValue();
                 Key k = line.getKey();
+                if (k.scope.equals("Saturation") && !withThrush.contains(k.side)) continue;
                 double time = k.scope.equals("Ship") ? deployed.getOrDefault(k.id, 0.0) : 0;
                 sb.append(combatId).append('\t').append(k.side).append('\t').append(k.scope).append('\t')
                   .append(clean(k.hull)).append('\t').append(clean(k.id)).append('\t').append(clean(k.name))

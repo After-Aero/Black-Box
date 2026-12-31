@@ -44,9 +44,9 @@ final class SessionIntel {
     static String finish(Batch batch) {
         var report=batch.report.result();
         if (batch.count<=1) return "Open Intel (E) > Black Box to review the last 20 fights from this session.";
-        if (report==null || report.played()==0 || report.played()!=batch.completed) return "Batch report unavailable in Intel. Your files are on disk.";
+        if (report==null || report.played()==0 || report.played()!=batch.completed) return "Batch report unavailable in Intel.";
         boolean saved=history.remember(report);
-        if (!addBatch(report)) return "Could not display this batch in Intel. Your files are on disk.";
+        if (!addBatch(report)) return "Could not display this batch in Intel.";
         if (!saved) return "Open Intel (E) > Black Box to review this batch. The history file could not be updated.";
         return "Open Intel (E) > Black Box to review this batch or compare it with another.";
     }

@@ -66,7 +66,7 @@ final class FleetReader {
                     ship.setCaptain(captain);
                 }
                 ship.setFlagship(row.getBoolean("lead"),false);
-                ship.getStatus().setHullFraction((float)row.getDouble("hull"));
+                ShipCondition.restore(ship,row);
                 readiness.put(ship,(float)row.getDouble("cr"));
             }
             fleet.getCargo().addCrew(roster.getInt("crew"));

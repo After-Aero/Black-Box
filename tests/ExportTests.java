@@ -30,7 +30,7 @@ public final class ExportTests {
         return stub(FleetMemberAPI.class,(k,a)->switch(k) {
             case "getShipName" -> name;
             case "getRepairTracker" -> stub(RepairTrackerAPI.class,(s,x)->s.equals("getBaseCR")?.62f:null);
-            case "getStatus" -> stub(FleetMemberStatusAPI.class,(s,x)->s.equals("getHullFraction")?.83f:null);
+            case "getStatus" -> stub(FleetMemberStatusAPI.class,(s,x)->switch(s){ case "getNumStatuses" -> 1; case "getHullFraction" -> .83f; default -> null; });
             case "getVariant" -> v;
             case "getCaptain" -> captain;
             case "isMothballed" -> mothballed;
@@ -84,8 +84,8 @@ public final class ExportTests {
 
     static JSONObject export(FleetExport.Bundle bundle,Map<String,String> saved) throws Exception {
         String path=bundle.export();
-        assert path.startsWith("saves/common/Black Box/Exports/") && path.contains(" - "+bundle.title()+" - ");
-        String prefix=path.substring("saves/common/".length());
+        assert path.startsWith("mods/Black Box Exports/Fleets/") && path.contains(" - "+bundle.title()+" - ");
+        String prefix=path.substring("mods/".length());
         var files=new JSONObject();
         for (String file:bundle.files().keySet()) {
             String text=saved.get(prefix+file);
@@ -102,7 +102,10 @@ public final class ExportTests {
         Global.setSettings(stub(SettingsAPI.class,(k,a)->switch(k) {
             case "getModManager" -> stub(ModManagerAPI.class,(s,x)->s.equals("isModEnabled") && mods.contains(x[0]));
             case "writeJSONToCommon" -> preferences.add(a[1].toString());
-            case "writeTextFileToCommon" -> saved.put((String)a[0],(String)a[1]);
+            case "writeTextFileToCommon" -> {
+                if (Tests.readOnlyMods && ((String)a[0]).startsWith(ExportFiles.FLEETS)) throw new SecurityException("Read-only mods");
+                yield saved.put((String)a[0],(String)a[1]);
+            }
             case "fileExistsInCommon" -> saved.containsKey(a[0]) || saved.keySet().stream().anyMatch(f->f.startsWith(a[0]+"/"));
             case "readTextFileFromCommon" -> saved.get(a[0]);
             default -> null;
@@ -190,6 +193,13 @@ public final class ExportTests {
     public static void checkFilesOnDisk(CombatResult combat) throws Exception {
         var saves=Path.of(System.getProperty("com.fs.starfarer.settings.paths.saves"));
         var root=saves.resolve("common");
+        var mods=saves.getParent().resolve("mods");
+        var installed=Files.createDirectories(mods.resolve("Black Box - 0.7.0"));
+        Files.copy(Path.of("mod_info.json"),installed.resolve("mod_info.json"));
+        Files.writeString(mods.resolve("enabled_mods.json"),"{\"enabledMods\":[\"aero_black_box\"]}");
+        System.setProperty("com.fs.starfarer.settings.paths.mods",mods.toString());
+        // RC10's mod manager reads the enabled list through the launcher's absolute path loader.
+        com.fs.util.C.Ó00000().Õ00000();
         var factory=Arrays.stream(StarfarerSettings.class.getMethods())
                 .filter(m->m.getReturnType()==SettingsAPI.class && m.getParameterCount()==0).findFirst().orElseThrow();
         var settings=(SettingsAPI)factory.invoke(null);
@@ -197,9 +207,33 @@ public final class ExportTests {
         var fleet=Tests.fleet(false);
         fleet.getFleetData().addFleetMember(member("Echo",variant(variant(null)),null,false));
         var export=new FleetExport(fleet,player());
+        var exports=mods.resolve("Black Box Exports");
+        assert ExportFiles.modsDirectory("D:\\Games\\mods\\Black Box-0.7.0").equals("D:\\Games\\mods\\");
+        // A file in the way prevents RC10 from creating either subfolder.
+        Files.writeString(exports,"blocked");
+        var blocked=export.build("Blocked",Mode.CREW,null);
+        String backup=blocked.export();
+        assert backup.startsWith("saves/common/Black Box/Exports/"):backup;
+        for (String file:blocked.files().keySet()) assert Files.isRegularFile(saves.getParent().resolve(backup+file));
+        var fallback=ExportFiles.reports(1234,"Unavailable");
+        fallback.write("DCR/001.tsv","fight");
+        assert fallback.location().startsWith("saves/common/Black Box/Reports/"):fallback.location();
+        var duplicate=ExportFiles.reports(1234,"Unavailable");
+        duplicate.write("DCR/001.tsv","other fight");
+        assert duplicate.path().equals(fallback.path().substring(0,fallback.path().length()-1)+" (2)/");
+        assert Files.readString(exports).equals("blocked");
+        Files.delete(exports);
+        fallback.write("Data/batch.tsv","summary");
+        fallback.write("Report.html","report");
+        assert !Files.exists(exports);
+        var common=root.resolve(fallback.path());
+        assert Files.readString(common.resolve("DCR/001.tsv")).equals("fight");
+        assert Files.readString(common.resolve("Data/batch.tsv")).equals("summary");
+        assert Files.readString(common.resolve("Report.html")).equals("report");
         for (var mode:List.of(Mode.VARIANTS,Mode.CREW,Mode.DIABLE)) {
             var bundle=export.build("Test",mode,export.vacant.get(0));
             var folder=saves.getParent().resolve(bundle.export());
+            assert folder.getParent().equals(exports.resolve("Fleets")):folder;
             assert folder.toString().contains(" - Test - "+switch(mode) {
                 case VARIANTS -> "Variants";
                 case CREW -> "Fleet + officers";
@@ -214,15 +248,43 @@ public final class ExportTests {
                 assert !Files.exists(folder.resolve(name+".data"));
             }
         }
-        String folder=ExportFiles.folder("Reports",1234,"Campaign fleet vs The Answer");
+        assert !Files.exists(root.resolve("Black Box Exports"));
+        assert !Files.exists(installed.resolve("Exports"));
+        var output=ExportFiles.fleet(1234,"Test - Variants");
+        String firstExport=output.path();
+        output.write("part.variant","{}");
+        assert ExportFiles.fleet(1234,"Test - Variants").path()
+                .equals(firstExport.substring(0,firstExport.length()-1)+" (2)/");
+        try (var files=Files.walk(exports)) {
+            assert files.filter(Files::isRegularFile).allMatch(p->p.toString().matches(".*\\.(variant|json|csv)"));
+        }
+        // An ordinary game write with the same name must still go to saves/common.
+        settings.writeTextFileToCommon(firstExport+"part.variant","normal");
+        assert Files.readString(root.resolve(firstExport+"part.variant.data")).equals("normal");
+        assert Files.readString(mods.resolve(firstExport+"part.variant")).equals("{}");
+        var batch=ExportFiles.reports(1234,"Campaign fleet vs The Answer");
+        String folder=batch.path();
+        assert folder.startsWith("Black Box Exports/Reports/") && !Files.exists(mods.resolve(folder));
         assert !Files.exists(root.resolve(folder));
         String report=folder+"Data/batch.tsv";
-        ExportFiles.write(report,"first");
-        ExportFiles.write(report,"second");
-        assert Files.readString(root.resolve(report)).equals("second");
+        batch.write("Data/batch.tsv","first");
+        batch.write("Data/batch.tsv","second");
+        assert Files.readString(mods.resolve(report)).equals("second") && !Files.exists(root.resolve(report));
         assert !settings.fileExistsInCommon(report);
         assert ExportFiles.exists(report);
-        assert ExportFiles.folder("Reports",1234,"Campaign fleet vs The Answer").equals(folder.substring(0,folder.length()-1)+" (2)/");
+        assert ExportFiles.reports(1234,"Campaign fleet vs The Answer").path().equals(folder.substring(0,folder.length()-1)+" (2)/");
+        // RC10 logs a failed rename and returns normally. Force it to leave the temporary file.
+        var target=Files.createDirectories(mods.resolve(folder+"Data/stuck.tsv"));
+        Files.writeString(target.resolve("keep"),"existing");
+        try {
+            batch.write("Data/stuck.tsv","new");
+            throw new AssertionError("A failed rename was reported as a successful write");
+        } catch (java.io.IOException expected) {
+            assert expected.getMessage().contains("stuck.tsv");
+            assert Files.readString(target.resolveSibling("stuck.tsv.data.inprogress")).equals("new");
+            assert Files.readString(target.resolve("keep")).equals("existing");
+            assert batch.path().equals(folder);
+        }
         // Let RC10 resolve this mod's assets just as it would under the launcher.
         com.fs.util.C.Ó00000().Õ00000(Path.of("").toAbsolutePath().toString());
         var sample=new BatchReport(new BatchReport.Setup(1234,"Campaign fleet","The Answer",1,400,2,"Off",false,false));
@@ -230,20 +292,38 @@ public final class ExportTests {
         sample.add(BatchReport.Fight.of(true,60,new FleetStats[]{new FleetStats(),new FleetStats()}));
         sample.recordSettings(combat,new String[2],30,false);
         String page=html.render();
-        ExportFiles.write(folder+"Report.html",page);
-        assert Files.readString(root.resolve(folder+"Report.html")).equals(page);
+        batch.write("Report.html",page);
+        assert Files.readString(mods.resolve(folder+"Report.html")).equals(page);
         for (String name:List.of("Black Box/Fleets/test","Other/report.tsv",report)) {
             settings.writeTextFileToCommon(name,"normal");
             assert Files.readString(root.resolve(name+".data")).equals("normal");
         }
         var archive=export.build("Echo",Mode.SAVE,null);
-        String first=SavedFleets.save("Echo",archive,1);
-        String second=SavedFleets.save("Echo",archive,1);
-        new SavedFleets.Deletion("saved/"+second).confirm();
+        String first=SavedFleets.save("Echo",archive,1).name();
+        String second=SavedFleets.save("Echo",archive,1).name();
+        try {
+            SavedFleets.addFile("BB_ECHO_2.data");
+            throw new AssertionError("Imported the same file twice");
+        } catch (java.io.IOException expected) { assert expected.getMessage().contains("Already listed"); }
+        var dir=root.resolve(SavedFleets.DIRECTORY);
+        Files.move(dir.resolve("index.data"),dir.resolve("index.data.inprogress"));
+        SavedFleets.refresh();
+        assert Opponents.find(Opponents.Category.SAVED,"Echo").size()==2;
+        String third=SavedFleets.save("Echo",archive,1).name();
+        assert third.equals("bb_echo_3");
+        var selection=new SavedFleets.Selection("saved/"+second);
+        var secondFile=dir.resolve(second+".data");
+        String secondText=Files.readString(secondFile);
+        Files.writeString(secondFile,Files.readString(dir.resolve(third+".data")));
+        try { selection.confirm(); throw new AssertionError("Deleted a changed file"); }
+        catch (java.io.IOException expected) { assert expected.getMessage().contains("changed"); }
+        assert Files.exists(secondFile);
+        Files.writeString(secondFile,secondText);
+        new SavedFleets.Selection("saved/"+second).confirm();
         assert Files.exists(root.resolve(SavedFleets.DIRECTORY+first+".data"));
         assert !Files.exists(root.resolve(SavedFleets.DIRECTORY+second+".data"));
         var index=new JSONObject(Files.readString(root.resolve(SavedFleets.DIRECTORY+"index.data")));
-        assert index.has(first) && !index.has(second);
+        assert index.has(first) && !index.has(second) && index.has(third);
         String dcr=CombatDataExporter.export(List.of(combat)).location;
         assert dcr.endsWith(".tsv") && Files.size(saves.getParent().resolve(dcr))>0:dcr;
         checkDcrLimit(saves);
@@ -256,27 +336,28 @@ public final class ExportTests {
         raw.combatId="bbsize";
         raw.combatDurationSeconds=60;
         raw.damages=new Damage[0];
-        String stem="Black Box/Reports/limit/DCR/001";
+        var output=ExportFiles.reports(1234,"Limit");
+        String stem="mods/"+output.path()+"DCR/001";
         String row="bbsize\tPlayer\tFleet\tAll\t\t\tDirect launchers\t7\t0\t0\t0\t12.5\t3\t\t\t0\r\n";
         String micros=row.repeat((ExportFileWrite.GAME_LIMIT-8192)/row.length());
         blackbox.dcr.CampaignReportTests.capture("bbsize",micros,"");
-        var fight=new BlackBoxResult(raw,"Test","Fleet",List.of(),stem);
+        var fight=new BlackBoxResult(raw,"Test","Fleet",List.of(),output,"DCR/001");
         fight.engagementEndTime=1234567000L;
         List<CombatResult> results=List.of(fight);
         fight.fleetName+="X".repeat(ExportFileWrite.GAME_LIMIT-ExportCheck.tsv(results).length());
         String exact=ExportCheck.tsv(results);
         assert exact.length()==ExportFileWrite.GAME_LIMIT && exact.endsWith(micros);
         String single=CombatDataExporter.export(results).location;
-        assert single.equals("saves/common/"+stem+".tsv");
+        assert single.equals(stem+".tsv");
         assert Files.readString(saves.getParent().resolve(single)).equals(exact);
 
         fight.fleetName+="X";
         String over=ExportCheck.tsv(results);
         assert over.length()==ExportFileWrite.GAME_LIMIT+1 && over.endsWith(micros);
         var split=CombatDataExporter.export(results);
-        assert split.location.equals("saves/common/"+stem+"_part001.tsv through part002");
-        String first=Files.readString(saves.resolve("common/"+stem+"_part001.tsv"));
-        String last=Files.readString(saves.resolve("common/"+stem+"_part002.tsv"));
+        assert split.location.equals(stem+"_part001.tsv through part002");
+        String first=Files.readString(saves.getParent().resolve(stem+"_part001.tsv"));
+        String last=Files.readString(saves.getParent().resolve(stem+"_part002.tsv"));
         assert first.endsWith("\r\n") && (first+last).equals(over);
         assert Files.readString(saves.getParent().resolve(single)).equals(exact);
     }
@@ -353,6 +434,7 @@ public final class ExportTests {
         var standard=List.of("export/save","export/variants","import","export/crew","categories");
         dialog.optionSelected("","export/open");
         assert choices.equals(standard) && !screen.text().contains("Diable");
+        assert screen.text().contains("mods/Black Box Exports/Fleets/");
         var luna=new JSONUtils.CommonDataJSONObject("test");
         luna.put("afo_deployAll",true).put("bb_showDiableExport",false);
         LunaSettingsLoader.INSTANCE.setHasLoaded(true);
@@ -367,13 +449,21 @@ public final class ExportTests {
         for(String choice:List.of("crew","back","diable","seat/1","back","variants")) {
             assert choices.contains("export/"+choice):choices;
             dialog.optionSelected("","export/"+choice);
+            if (choices.contains("export/back") && choices.contains("categories"))
+                assert screen.text().contains("mods/Black Box Exports/Fleets/") && !screen.text().contains("saves/common/");
         }
-        assert saved.keySet().stream().allMatch(s->s.startsWith("Black Box/Exports/") &&
+        assert saved.keySet().stream().allMatch(s->s.startsWith("Black Box Exports/Fleets/") &&
                 (s.endsWith(".variant") || s.endsWith(".json") || s.endsWith(".csv"))):saved.keySet();
         assert saved.keySet().stream().map(s->s.split("/")[2]).distinct().count()==3;
         assert saved.keySet().stream().filter(s->s.endsWith("/Source/officers.json")).count()==2;
         assert saved.keySet().stream().anyMatch(s->s.endsWith("/Handcrafted/rule-row.csv"));
         assert choices.contains("categories") && BlackBox.batch==null;
+        dialog.optionSelected("","export/back");
+        Tests.readOnlyMods=true;
+        try { dialog.optionSelected("","export/variants"); }
+        finally { Tests.readOnlyMods=false; }
+        assert screen.text().contains("saves/common/Black Box/Exports/") && screen.text().contains("couldn't write");
+        assert saved.keySet().stream().anyMatch(s->s.startsWith("Black Box/Exports/") && s.endsWith(".variant"));
         italics.clear();
         dialog.optionSelected("","categories");
         assert italics.size()==1 && !italics.contains(intro);
@@ -392,6 +482,7 @@ public final class ExportTests {
         assert !blackbox.observer.FleetObserver.deployAllFor(null);
         dialog.optionSelected("","export/save");
         assert saved.containsKey("Black Box/Fleets/bb_signal_lost") : choices;
+        assert screen.text().contains("saves/common/Black Box/Fleets/") && !screen.text().contains("mods/Black Box Exports/Fleets/");
         assert italics.equals(List.of("< You are now available for selection/elimination. >"));
         assert choices.equals(List.of("export/back","categories")):choices;
         assert labels.equals(List.of("Back to exports","Main menu")):labels;

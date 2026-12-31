@@ -72,8 +72,6 @@ final class BatchIntel extends BaseIntelPlugin {
             if (next!=tab) {
                 tab=next;
                 page=0;
-                side=0;
-                comparison=-1;
                 table.reset(tab==Tab.WEAPONS);
             }
         } else if (id instanceof FleetFigures figures) {
@@ -171,7 +169,8 @@ final class BatchIntel extends BaseIntelPlugin {
             case COMPARE -> {
                 var other=SessionIntel.batches().stream().filter(r->r!=report && r.setup.started()==comparison)
                         .findFirst().orElse(null);
-                if (other!=null) {
+                if (other==null) comparison=-1;
+                else {
                     sides(panel,w*.57f);
                     button(panel,"Choose another batch",Action.CHOOSE,w*.6f,31,w*.4f-3,false);
                 }
@@ -184,12 +183,18 @@ final class BatchIntel extends BaseIntelPlugin {
         }
     }
 
+    static void deployment(TooltipMakerAPI info,BatchReport r) {
+        info.addPara("Deploy All     /     Your side %s     /     Opponent %s",4f,Misc.getHighlightColor(),
+                r.setup.deploy()?"On":"Off",Objects.toString(r.enemyDeploy,"Unknown"));
+    }
+
     private static void matchup(TooltipMakerAPI info,BatchReport r,String title) {
         var s=r.setup;
         info.addSectionHeading(title+"     /     "+date(r)+"     /     "+progress(r),Alignment.MID,3);
         info.addPara("%s vs %s",6f,Misc.getHighlightColor(),s.player(),s.opponent());
-        info.addPara("Battle size "+s.size()+"    /    Objectives "+s.objectives()+"    /    Player Deploy All "+(s.deploy()?"on":"off")+
-                "    /    "+(s.reroll()?"New opponent each fight":"Fixed opponent")+"    /    "+s.speed()+"x",3f);
+        info.addPara("Battle size "+s.size()+"    /    Objectives "+s.objectives()+"    /    "+
+                (s.reroll()?"New opponent each fight":"Fixed opponent")+"    /    "+s.speed()+"x",3f);
+        deployment(info,r);
     }
 
     private void choose(TooltipMakerAPI info,float w) {
@@ -217,8 +222,14 @@ final class BatchIntel extends BaseIntelPlugin {
         matchup(info,other,"Other batch");
         var a=report.setup;
         var b=other.setup;
-        if (a.deploy()!=b.deploy() || a.size()!=b.size() || !a.objectives().equals(b.objectives()) || a.reroll()!=b.reroll())
-            info.addPara("Battle settings differ. Check the two setups above.",Misc.getHighlightColor(),8);
+        var differences=new StringJoiner(", ");
+        if (a.size()!=b.size()) differences.add("battle size");
+        if (!a.objectives().equals(b.objectives())) differences.add("objectives");
+        if (a.deploy()!=b.deploy()) differences.add("Player Deploy All");
+        if (!Objects.equals(report.enemyDeploy,other.enemyDeploy)) differences.add("Enemy Deploy All");
+        if (a.reroll()!=b.reroll()) differences.add("enemy rerolls");
+        if (differences.length()>0)
+            info.addPara("Battle settings differ ("+differences+").",Misc.getHighlightColor(),8);
         else if (a.reroll() || a.objectives().equals(ObjectiveLayout.RANDOM.label))
             info.addPara("Random opponents or objective layouts can affect the comparison.",8);
         info.beginTable(getFactionForUIColors(),22f,side==0?"Your side":"Opponent",w*.46f,"This batch",w*.27f,"Other batch",w*.27f);
@@ -237,23 +248,23 @@ final class BatchIntel extends BaseIntelPlugin {
     }
 
     private static String peaks(BatchReport report,int side) {
-        var s=report.totals[side];
-        if (s.launcherFights==0) return "-";
+        var s=report.totals[side].missiles;
+        if (s.coveredFights==0) return "-";
         return decimal(BatchSummary.medianPeak(report.fights,side))+" / "+number(s.peak);
     }
 
-    private static String coverage(FleetStats s,int played) {
-        return s.launcherFights>0?s.launcherFights+" / "+played:"-";
+    private static String coverage(int fights,int played) {
+        return fights>0?fights+" / "+played:"-";
     }
 
     static void launcherNote(TooltipMakerAPI info,FleetStats x,FleetStats y) {
-        if (x.launcherFights+y.launcherFights>0)
-            info.addPara("Each side's micromissile averages use only fights where it deployed launchers, even if they never fired.",4f);
+        if (x.missiles.coveredFights+y.missiles.coveredFights>0)
+            info.addPara("Launch rates use fights with direct launchers. Airborne counts include Thrush splits too.",4f);
     }
 
-    private static String launches(FleetStats s,boolean totals) {
-        if (s.launcherFights==0) return "-";
-        return totals?number(s.micros):decimal((double)s.micros/s.launcherFights);
+    private static String launches(int count,int fights,boolean totals) {
+        if (fights==0) return "-";
+        return totals?number(count):decimal((double)count/fights);
     }
 
     enum Section {
@@ -306,15 +317,22 @@ final class BatchIntel extends BaseIntelPlugin {
                 if (x.mixedEngines+y.mixedEngines>0) info.addRow("Mixed-hit engine disables",decimal(x.mixedEngines/n),decimal(y.mixedEngines/m));
             }
             case MICROS -> {
-                if (x.launcherFights+y.launcherFights>0) {
-                    info.addRow("Fights with launchers",coverage(x,a.played()),coverage(y,b.played()));
-                    info.addRow("Micromissiles launched",launches(x,totals),launches(y,totals));
-                    info.addRow("Average airborne",decimal(x.meanAirborne()),decimal(y.meanAirborne()));
-                    info.addRow("Launches / battle min",decimal(x.launchesPerMinute()),decimal(y.launchesPerMinute()));
-                    info.addRow("Peak airborne (median / max)",peaks(a,left),peaks(b,right));
+                var p=x.missiles;
+                var q=y.missiles;
+                if (p.coveredFights+q.coveredFights==0) return;
+                if (p.directFights+q.directFights>0) {
+                    info.addRow("Fights with launchers",coverage(p.directFights,a.played()),coverage(q.directFights,b.played()));
+                    info.addRow("Direct launches",launches(p.direct,p.directFights,totals),launches(q.direct,q.directFights,totals));
+                    info.addRow("Direct / battle min",decimal(p.launchesPerMinute()),decimal(q.launchesPerMinute()));
                 }
-                if (x.splits+y.splits>0) info.addRow("Thrush splits",x.splits+x.launcherFights>0?decimal(x.splits/n):"-",
-                        y.splits+y.launcherFights>0?decimal(y.splits/m):"-");
+                if (p.thrushFights+q.thrushFights>0) {
+                    info.addRow("Fights with Thrush",coverage(p.thrushFights,a.played()),coverage(q.thrushFights,b.played()));
+                    info.addRow("Thrush splits",launches(p.splits,p.thrushFights,totals),launches(q.splits,q.thrushFights,totals));
+                    if (p.directFights+q.directFights>0)
+                        info.addRow("Fights for saturation",coverage(p.coveredFights,a.played()),coverage(q.coveredFights,b.played()));
+                }
+                info.addRow("Average airborne",decimal(p.meanAirborne()),decimal(q.meanAirborne()));
+                info.addRow("Peak airborne (median / max)",peaks(a,left),peaks(b,right));
             }
         }
     }

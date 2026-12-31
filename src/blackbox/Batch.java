@@ -1,6 +1,7 @@
 package blackbox;
 
 import blackbox.observer.ObservedBattle;
+import blackbox.dcr.CombatDetails;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.combat.*;
@@ -8,7 +9,9 @@ import com.fs.starfarer.api.fleet.*;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import data.scripts.combatanalytics.BlackBoxResult;
 import data.scripts.combatanalytics.damagedetection.DamageDetector;
+import data.scripts.combatanalytics.damagedetection.DamageCollector;
 import data.scripts.combatanalytics.data.*;
+import java.io.IOException;
 import java.util.*;
 
 final class Batch {
@@ -72,7 +75,7 @@ final class Batch {
         Opponents.configure(id,context);
         if (context.fightToTheLast) context.aiRetreatAllowed=false;
         report.manifest(this);
-        Global.getLogger(BlackBox.class).info("Launching "+report.prefix+" "+id+" "+(completed+1)+"/"+count);
+        Global.getLogger(BlackBox.class).info("Launching "+report.output.location()+" "+id+" "+(completed+1)+"/"+count);
         started=System.nanoTime();
         dialog.startBattle(context);
     }
@@ -80,11 +83,16 @@ final class Batch {
     void returned(EngagementResultAPI result) throws Exception {
         wallSeconds=(System.nanoTime()-started)*1e-9;
         // Stop at DCR's damage records. The campaign listener would apply the outcome to the save.
-        exportResult(result, DamageDetector.complete());
+        // DCR can stop collecting after repeated errors and still return a partial damage array.
+        boolean collecting=DamageCollector.isRunning() && DamageCollector.isActive();
+        var raw=DamageDetector.complete();
+        if (!collecting && stopped==null) stopped="DCR stopped collecting combat data";
+        exportResult(result,raw);
     }
 
     void exportResult(EngagementResultAPI result, data.scripts.combatanalytics.damagedetection.DamageDetectorResult raw) throws Exception {
         if (stopped!=null) {
+            if (raw!=null) CombatDetails.simulation(raw.combatId);
             report.incomplete(this,stopped);
             return;
         }
@@ -100,16 +108,31 @@ final class Batch {
         recordSide(ships,context.getPlayerFleet(),won?result.getWinnerResult():result.getLoserResult(),0);
         recordSide(ships,enemy,won?result.getLoserResult():result.getWinnerResult(),1);
         var combat=new BlackBoxResult(raw,enemy.getFaction().getDisplayNameLong(),enemy.getName(),
-                new ArrayList<>(ships.values()),report.prefix+"DCR/"+Reports.number(completed+1));
-        String path=combat.export().firstFile();
-        var fight=report.complete(this,combat,won,path.substring(report.prefix.length()));
-        completed++;
+                new ArrayList<>(ships.values()),report.output,"DCR/"+Reports.number(completed+1));
+        BatchReport.Fight fight;
+        try {
+            fight=report.complete(this,combat,won,combat.export().firstFile());
+        } catch (IOException error) {
+            stopped="Batch stopped during export";
+            report.result().interrupted=true;
+            report.result().exportIssue="Export incomplete. "+error.getMessage()+" Fight "+(completed+1)+" excluded.";
+            Global.getLogger(BlackBox.class).error(stopped,error);
+            return;
+        }
+        completed=report.result().played();
         context=null;
         try {
             SessionIntel.publish(enemy.getFaction(),combat,playerLabel,manual?"Manual / "+label:label,completed,count,won,fight);
         } catch (RuntimeException | LinkageError error) {
             // The files are already on disk. Keep the batch running if the Intel entry fails.
             Global.getLogger(BlackBox.class).warn("Could not display fight "+combat.combatId+" in Intel",error);
+        }
+        try {
+            report.checkpoint(completed==count);
+        } catch (IOException error) {
+            // The score and DCR already include this fight. finish() retries outstanding writes.
+            stopped="Batch stopped during export";
+            Global.getLogger(BlackBox.class).error(stopped,error);
         }
     }
 

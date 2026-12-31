@@ -12,11 +12,13 @@ import java.util.List;
 
 /** Automatic export and the Intel button write the same DCR data to the same place. */
 public final class BlackBoxResult extends CombatResult {
+    private final ExportFiles.Folder output;
     private final String stem;
     public final transient CombatDetails details;
 
-    public BlackBoxResult(DamageDetectorResult raw,String faction,String fleet,List<Ship> ships,String stem) {
+    public BlackBoxResult(DamageDetectorResult raw,String faction,String fleet,List<Ship> ships,ExportFiles.Folder output,String stem) {
         super(raw.combatId,faction,fleet,System.currentTimeMillis(),raw.damages,raw.combatDurationSeconds,CombatGoal.BATTLE,ships);
+        this.output=output;
         this.stem=stem;
         details=CombatDetails.simulation(raw.combatId);
     }
@@ -29,15 +31,15 @@ public final class BlackBoxResult extends CombatResult {
         String path;
         boolean split=tsv.length()>ExportFileWrite.GAME_LIMIT && enforce;
         if (split) {
-            path=ExportFiles.writeParts(stem,tsv);
+            path=output.writeParts(stem,tsv);
         } else {
             ExportFileWrite.begin(tsv,!enforce);
             try {
-                ExportFiles.write(stem+".tsv",tsv);
+                output.write(stem+".tsv",tsv);
             } finally {
                 ExportFileWrite.end();
             }
-            path="saves/common/"+stem+".tsv";
+            path=output.location()+stem+".tsv";
         }
         var receipt=new CombatDataExporter.Result(path,1,weaponShipDamages==null?0:weaponShipDamages.length,false);
         return new Export(stem+(split?"_part001.tsv":".tsv"),receipt);

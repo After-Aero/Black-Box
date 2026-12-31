@@ -4,6 +4,9 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.characters.*;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.fleet.FleetMemberType;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
+import com.fs.starfarer.api.loading.VariantSource;
 import java.util.*;
 
 final class PlayerFleetSwap {
@@ -201,11 +204,14 @@ final class PlayerFleetSwap {
         if (!r.captains.contains(player)) {
             // Give the player a shuttle so the core or the boss keeps the flagship.
             r.combatLead=r.flagship==null?null:r.flagship.getId();
-            var shuttle=Global.getSettings().createFleetMember(com.fs.starfarer.api.fleet.FleetMemberType.SHIP,"shuttlepod_Hull");
-            shuttle.setVariant(shuttle.getVariant().clone(),false,false);
-            shuttle.getVariant().addTag(SHUTTLE);
-            shuttle.getVariant().addTag(com.fs.starfarer.api.impl.campaign.ids.Tags.NO_SIM);
-            shuttle.getVariant().addTag(com.fs.starfarer.api.impl.campaign.ids.Tags.NO_SELL);
+            var shuttle=Global.getSettings().createFleetMember(FleetMemberType.SHIP,"shuttlepod_Hull");
+            var pod=shuttle.getVariant().clone();
+            // A bare hull loses its tags when the campaign reloads.
+            pod.setSource(VariantSource.REFIT);
+            pod.addTag(SHUTTLE);
+            pod.addTag(Tags.NO_SIM);
+            pod.addTag(Tags.NO_SELL);
+            shuttle.setVariant(pod,false,false);
             shuttle.setShipName("Command Shuttle");
             r.add(shuttle,player,shuttle.getRepairTracker().getMaxCR());
             r.flagship=shuttle;

@@ -79,10 +79,17 @@ public final class BlackBoxIntelTests {
         String micros="test0\tPlayer\tFleet\tAll\t\t\tDirect launchers\t7\t0\t0\t0\t12.5\t3\t\t\t0\r\n".repeat(9000);
         String emp="test0\ts\tShip\tPlayer\tGun\tt\tTarget\tEnemy\tCRUISER\tEMP_ARC\tThrough shield\t1\t42\t2\t1\t0\t0\r\n".repeat(7500);
         CampaignReportTests.capture("test0",micros,emp);
+        // Deny the first split report, then restore write access before fight two and the Intel re-export.
+        String denied=batch.report.output.path();
+        assert denied.startsWith("Black Box Exports/Reports/");
         for (int i=0;i<3;i++) {
             batch.launch(dialog);
             batch.attached=true;
-            if (i<2) checkReport(batch,i==0);
+            if (i<2) {
+                readOnlyMods=i==0;
+                try { checkReport(batch,i==0); }
+                finally { readOnlyMods=false; }
+            }
             else {
                 batch.stopped="Cancelled";
                 batch.exportResult(null,null);
@@ -114,18 +121,24 @@ public final class BlackBoxIntelTests {
         manual.launch(dialog);
         manual.attached=true;
         checkReport(manual,true);
-        String file=manual.report.prefix+"DCR/001.tsv";
+        String file=manual.report.output.path()+"DCR/001.tsv";
         String automatic=files.remove(file);
         assert automatic!=null;
         entries.get(2).buttonPressConfirmed("dcr_export_tsv",null);
         assert automatic.equals(files.get(file));
         assert manual.report.finish(1).startsWith("Open Report.html");
-        String single=files.get(manual.report.prefix+"Report.html");
+        String single=files.get(manual.report.output.path()+"Report.html");
         assert single.contains("Manual") && single.contains("Combat report") && !single.contains("Stopped");
         assert batch.report.finish(2).startsWith("Open Report.html");
-        String multi=files.get(batch.report.prefix+"Report.html");
+        assert batch.report.output.location().startsWith("saves/common/Black Box/Reports/");
+        assert files.keySet().stream().noneMatch(f->f.startsWith(denied));
+        for (String part:List.of("DCR/001_part001.tsv","DCR/001_part002.tsv","DCR/002.tsv","Data/batch.tsv",
+                "Data/fleets.tsv","Data/ships.tsv","Data/weapons.tsv","Data/runs.tsv","Report.html"))
+            assert files.containsKey(batch.report.output.path()+part):part;
+        assert manual.report.output.location().startsWith("mods/Black Box Exports/Reports/");
+        String multi=files.get(batch.report.output.path()+"Report.html");
         assert multi.contains("Micromissile saturation") && multi.contains("63,000") && multi.contains("Stopped during fight 3 of 3");
-        assert files.get(batch.report.prefix+"Data/runs.tsv").contains("\tDCR/001_part001.tsv\tPlayer");
+        assert files.get(batch.report.output.path()+"Data/runs.tsv").contains("\tDCR/001_part001.tsv\tPlayer");
         assert label(entries.get(2)).matches("Manual / Third Strike Your side +The Answer Run 01/01.*");
         assert SerializationManager.getAllSavedCombatResultsForAggregation().equals(List.of(campaign));
         ui.setSelectedIntel(first);
@@ -161,12 +174,14 @@ public final class BlackBoxIntelTests {
         var pd=new Batch(enemy,2,2,true,false,ObjectiveLayout.OFF,null,false);
         pd.launch(dialog);
         AggregateTests.fighterBreakdown(pd);
+        HullTests.run(dialog);
+        WriteFailureTests.split(dialog,micros,emp);
         System.out.println("Black Box Intel passed. DCR detail, both sides, history isolation, custody, notifications, save, save failure and reload.");
     }
 
     private static void checkSplitReport(Batch batch,BlackBoxIntel entry,CombatResult result,String micros,String emp) {
-        String prefix=batch.report.prefix+"DCR/001_part00";
-        assert files.get(batch.report.prefix+"Data/runs.tsv").contains("DCR/001_part001.tsv") : "Missing split report";
+        String prefix=batch.report.output.path()+"DCR/001_part00";
+        assert files.get(batch.report.output.path()+"Data/runs.tsv").contains("DCR/001_part001.tsv") : "Missing split report";
         String first=files.remove(prefix+"1.tsv"),second=files.remove(prefix+"2.tsv");
         assert first.endsWith("\r\n") && first.length()<=900000 && second.length()<=900000;
         String full=first+second;

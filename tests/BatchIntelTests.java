@@ -21,16 +21,19 @@ final class BatchIntelTests {
         assert r.setup.requested()==3 && r.played()==2 && r.wins==1 && r.partial();
         assert r.seconds==120 && r.winSeconds==60 && r.lossesInWins==0;
         assert r.totals[0].hull==160 && r.totals[1].destroyed==1;
-        assert files.get(stopped.report.prefix+"Data/batch.tsv").contains(r.totals[0].columns());
-        var ship=r.ships.get(new Hull(0,"Vapor"));
+        assert files.get(stopped.report.output.path()+"Data/batch.tsv").contains(r.totals[0].columns());
+        var ship=r.ships.get(new Hull(0,"Vapor","vapor"));
         assert ship.fielded==2 && ship.survival()==50 && ship.total.deployed==60;
-        assert ship.perMinute()==ship.damage() && r.weapons.get(new Weapon(0,"Vapor","Test")).hull==160;
+        assert ship.perMinute()==ship.damage() && r.weapons.get(new Weapon(new Hull(0,"Vapor","vapor"),"Test")).hull==160;
         var copy=new BatchHistory().recent().get(0);
-        assert copy.setup.equals(r.setup) && copy.fights.equals(r.fights) && copy.folder.equals(stopped.report.prefix);
+        assert copy.setup.equals(r.setup) && copy.fights.equals(r.fights) && copy.folder.equals(stopped.report.output.path());
+        var savedScreen=new Screen(700);
+        savedScreen.open(new BatchIntel(copy),Tab.REPORT);
+        assert savedScreen.text.toString().contains("saves/common/"+copy.folder):savedScreen.text;
         assert r.voice.equals(copy.voice) && copy.interrupted && copy.enemyDeploy.equals(r.enemyDeploy);
         assert Arrays.equals(copy.flagships,r.flagships) && copy.flagships[0].contains("Vapor");
         assert copy.totals[0].empByWeapon.equals(r.totals[0].empByWeapon);
-        assert copy.ships.get(new Hull(0,"Vapor")).hullId.equals(ship.hullId);
+        assert copy.ships.keySet().equals(r.ships.keySet());
         assert copy.totals[0].columns().equals(r.totals[0].columns());
         assert copy.totals[0].extraColumns().equals(r.totals[0].extraColumns());
         assert partial.getIntelTags(null).equals(Set.of("Black Box")) && partial.hasLargeDescription();
@@ -41,6 +44,7 @@ final class BatchIntelTests {
         assert single.text.toString().contains("Run a second batch") && single.links.isEmpty();
         var ui=Global.getSector().getIntel();
         var dialog=stub(InteractionDialogAPI.class,(s,x)->null);
+        BatchIntel first=null;
         for (int i=0;i<5;i++) {
             var enemy=new FleetChoice("test","Ordo",List.of(fleet(true)),"");
             var next=new Batch(enemy,2,2,false,false,ObjectiveLayout.OFF,null,false);
@@ -53,6 +57,7 @@ final class BatchIntelTests {
             var entry=(BatchIntel)entries.get(entries.size()-1);
             assert SessionIntel.batches().get(0)==entry.report;
             if (i==0) {
+                first=entry;
                 assert SessionIntel.fight(r.fights.get(0))==null;
                 assert SessionIntel.fight(entry.report.fights.get(0))==entries.get(1);
                 assert SessionIntel.fight(entry.report.fights.get(1))==entries.get(2);
@@ -68,8 +73,9 @@ final class BatchIntelTests {
                     assert screen.text.toString().contains("Fight results");
                     assert screen.text.toString().contains("Stopped at 2 of 3");
                     assert screen.text.toString().contains("[Fights with launchers, 1 / 2, -]"):screen.text;
-                    assert screen.text.toString().contains("[Micromissiles launched, 63,000.0, -]");
+                    assert screen.text.toString().contains("[Direct launches, 63,000.0, -]");
                     screen.open(entry,Tab.REPORT);
+                    assert screen.text.toString().contains("mods/"+entry.report.folder);
                     assert screen.links.equals(entry.report.fights);
                     entry.tableRowClicked(screen.ui,new TableRowClickData(screen.links.get(0),null));
                     assert screen.selected==entries.get(1);
@@ -91,6 +97,8 @@ final class BatchIntelTests {
                     assert screen.rows==2 && screen.text.toString().contains("Station");
                     screen.open(entry,PerformanceTable.Column.SURVIVE);
                     screen.open(entry,Tab.WEAPONS);
+                    assert screen.rows==0 && screen.text.toString().contains("Ordo     /     Class, A to Z");
+                    screen.open(entry,Action.PLAYER);
                     assert screen.rows==1 && screen.text.toString().contains("Test");
                     screen.open(entry,PerformanceTable.Column.HULL);
                     screen.open(entry,Action.ENEMY);
@@ -102,12 +110,20 @@ final class BatchIntelTests {
                     screen.open(entry,Tab.COMPARE);
                     assert screen.links.equals(List.of(r.setup.started()));
                     entry.tableRowClicked(screen.ui,new TableRowClickData(screen.links.get(0),null));
-                    screen.open(entry,Action.ENEMY);
+                    screen.open(entry,null);
                     assert screen.text.toString().contains("Battle settings differ");
-                    assert screen.text.toString().contains("50.0%");
+                    assert screen.text.toString().contains("[Win rate, 0.0%, 50.0%]");
+                    screen.open(entry,Tab.SHIPS);
+                    assert screen.rows==2 && screen.text.toString().contains("Station");
+                    screen.open(entry,Action.PLAYER);
+                    screen.open(entry,Tab.REPORT);
+                    screen.open(entry,Tab.COMPARE);
+                    assert screen.text.toString().contains("[Win rate, 100.0%, 50.0%]");
+                    assert screen.buttons.containsKey("Choose another batch");
                     screen.open(entry,Action.CHOOSE);
                     assert screen.links.size()==1;
                 }
+                entry.tableRowClicked(single.ui,new TableRowClickData(r.setup.started(),null));
                 ui.setSelectedIntel(entry);
                 for (boolean failed:new boolean[]{false,true}) {
                     plugin.beforeGameSave();
@@ -121,6 +137,8 @@ final class BatchIntelTests {
         }
         assert entries.size()==15 && !entries.contains(partial) && ui.getSelectedIntel()==null;
         assert SessionIntel.batches().size()==5 && new BatchHistory().recent().size()==5;
+        single.open(first,Tab.COMPARE);
+        assert single.links.size()==4 && !single.links.contains(r.setup.started());
         var latest=SessionIntel.batches().get(0);
         entries.clear();
         plugin.onGameLoad(false);
@@ -129,6 +147,7 @@ final class BatchIntelTests {
         var old=new Screen(700);
         old.open((BatchIntel)entries.get(4),Tab.FIGHTS);
         assert old.links.isEmpty() && old.rows==2;
+        compareSettings(latest);
         var longRun=new BatchReport(new Setup(123,"Test","Test",500,400,2,"Off",false,false));
         for (int i=0;i<500;i++) longRun.add(r.fights.get(1));
         var paged=new BatchIntel(longRun);
@@ -143,6 +162,29 @@ final class BatchIntelTests {
         assert old.text.toString().contains("481") && old.text.toString().contains("Open Fights for the full list.");
         assert old.links.isEmpty() && old.rows<60 && old.scrollers==1;
         reportLayout();
+    }
+
+    private static void compareSettings(BatchReport reference) {
+        var s=reference.setup;
+        var refit=new BatchReport(new Setup(123,"Refit",s.opponent(),s.requested(),s.size(),10,s.objectives(),s.deploy(),s.reroll()));
+        reference.fights.forEach(refit::add);
+        assert s.speed()==2 && !s.deploy() && reference.enemyDeploy.equals("Off");
+        refit.enemyDeploy="Off";
+        var entry=new BatchIntel(refit);
+        var screen=new Screen(620);
+        screen.open(entry,Tab.COMPARE);
+        assert screen.links.contains(s.started());
+        entry.tableRowClicked(screen.ui,new TableRowClickData(s.started(),null));
+        screen.open(entry,null);
+        String text=screen.text.toString();
+        assert text.contains("10x") && text.contains("2x") && !text.contains("Battle settings differ");
+        for (String enemy:List.of("On","Varies by fight")) {
+            refit.enemyDeploy=enemy;
+            screen.open(entry,null);
+            text=screen.text.toString();
+            assert text.contains("Battle settings differ (Enemy Deploy All).");
+            assert text.contains("[Off, "+enemy+"]") && text.contains("[Off, Off]");
+        }
     }
 
     private static void reportLayout() throws Exception {
@@ -162,15 +204,14 @@ final class BatchIntelTests {
         fleet.empByWeapon.put("Test",new FleetStats.Disables(3,4));
         for (String hull:List.of("Vapor","Haze")) {
             var c=new ClassStats();
-            c.hullId=hull;
             c.fielded=2;
             c.total.hull=300;
-            r.ships.put(new Hull(0,hull),c);
+            r.ships.put(new Hull(0,hull,hull),c);
             var shot=new Reports.Stats();
             shot.emp=50;
             shot.fighterShields=11;
             shot.interceptions=21;
-            r.weapons.put(new Weapon(0,hull,"Test"),shot);
+            r.weapons.put(new Weapon(new Hull(0,hull,hull),"Test"),shot);
         }
         var original=Global.getSettings();
         Global.setSettings(stub(com.fs.starfarer.api.SettingsAPI.class,(k,a)->switch(k) {
@@ -192,19 +233,35 @@ final class BatchIntelTests {
             assert text.contains("[Test, 100, 100.0%, 3, 4]") && text.contains("2.0x") : text;
             assert screen.bars.size()==1 && Math.abs(screen.bars.get(0)-(605*.17-10)/2)<.01;
             assert !text.contains("Micromissile saturation");
+            var splitOnly=new BatchReport(r.setup);
+            var fight=new FleetStats[]{new FleetStats(),new FleetStats()};
+            Reports.includeRows(fight,"t","t\tEnemy\tShip\tH\ts\tShip\tThrush splits\t5\t5\t0.5\t4\t30\t60\t\t\t0\n"
+                    +"t\tEnemy\tSaturation\tAll\t\t\tDirect + Thrush\t5\t5\t0.5\t4\t30\t60\t\t\t0\n");
+            splitOnly.totals[1].addFight(fight[1]);
+            splitOnly.add(Fight.of(false,60,fight));
+            screen.open(new BatchIntel(splitOnly),Tab.REPORT);
+            String splits=screen.text.toString();
+            assert splits.contains("[Thrush splits, -, 5.0]") && !splits.contains("Direct launches"):splits;
+            assert splits.contains("[Average airborne, -, 0.5]") && splits.contains("[Peak airborne (median / max), -, 4.0 / 4]");
             for (int i=1;i<=30;i++) {
                 var c=new ClassStats();
-                c.hullId="ship"+i;
                 c.fielded=1;
                 c.total.hull=i;
-                r.ships.put(new Hull(1,"Class "+i),c);
-                r.weapons.put(new Weapon(1,"Class "+i,"Gun "+i),c.total);
+                r.ships.put(new Hull(1,"Class "+i,"ship"+i),c);
+                r.weapons.put(new Weapon(new Hull(1,"Class "+i,"ship"+i),"Gun "+i),c.total);
             }
             screen.open(new BatchIntel(r),null);
             assert screen.images.size()==12; // Logo, Vapor and ten opposing classes.
             assert screen.text.toString().contains("Class 21") && !screen.text.toString().contains("Class 20");
             assert screen.text.toString().contains("Gun 26") && !screen.text.toString().contains("Gun 25");
             assert r.ships.size()==32 && r.weapons.size()==32;
+            var entry=new BatchIntel(r);
+            screen.open(entry,Tab.SHIPS);
+            screen.open(entry,Action.ENEMY);
+            screen.open(entry,Action.NEXT);
+            assert screen.rows==10;
+            screen.open(entry,Tab.WEAPONS);
+            assert screen.rows==20 && screen.text.toString().contains("1 to 20 of 30");
         } finally {
             Global.setSettings(original);
         }

@@ -73,7 +73,7 @@ public class ObjectiveTests {
                 checkController(b,false,points,false);
                 if (i==0) {
                     checkReport(b,true);
-                    assert files.get(b.report.prefix+"Data/batch.tsv").strip().endsWith("\t"+layout.label+"\tAdmiral AI");
+                    assert files.get(b.report.output.path()+"Data/batch.tsv").strip().endsWith("\t"+layout.label+"\tAdmiral AI");
                 }
                 enemy.getFleetData().addFleetMember(member(variant(),null));
             }
@@ -83,7 +83,7 @@ public class ObjectiveTests {
                 changed.remove(0);
                 checkController(b,false,changed,true);
                 b.exportResult(null,null);
-                assert b.completed==1 && files.get(b.report.prefix+"Data/runs.tsv").contains("objective layout");
+                assert b.completed==1 && files.get(b.report.output.path()+"Data/runs.tsv").contains("objective layout");
             }
         }
         assert unique.size()==7;

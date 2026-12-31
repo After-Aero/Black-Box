@@ -13,15 +13,25 @@ public final class CampaignReportTests {
         CombatDetails.capture(id,micros,emp);
     }
 
-    public static void checkSimulation(BlackBoxIntel entry) {
+    public static void checkSimulation(BlackBoxIntel entry) throws Exception {
         for (int i=0;i<70;i++) CampaignReports.load("other"+i);
-        assert MissileReports.summary(entry).player().count()==7*9000;
+        var micros=MissileReports.summary(entry);
+        assert micros.player().direct==7*9000 && micros.player().directSeconds==3;
+        assert micros.player().airtime==12.5*9000 && micros.player().coveredFights==1;
+        String text=summary(entry);
+        assert text.contains("Player micros") && !text.contains("Enemy micros") : text;
         assert CampaignReports.load("test0").equals(CombatDetails.EMPTY);
     }
 
     private static void reload() {
         CampaignReports.onLoad();
         SerializationManager.onGameLoad();
+    }
+
+    private static int height(IntelCombatReport entry) throws Exception {
+        var method=IntelCombatReport.class.getDeclaredMethod("computeSummaryHeight",List.class);
+        method.setAccessible(true);
+        return (int)method.invoke(entry,List.of());
     }
 
     private static String summary(IntelCombatReport entry) throws Exception {
@@ -64,7 +74,7 @@ public final class CampaignReportTests {
         var ordinary=new IntelCombatReport(faction,restored);
         assert ordinary.isValid();
         String ui=summary(ordinary);
-        assert ui.contains("Player micros") && ui.contains("[11,") && ui.contains("Enemy micros") : ui;
+        assert ui.contains("Player micros") && ui.contains("[11, 330, 3.0, 5]") && !ui.contains("Enemy micros") : ui;
         assert ui.contains("Fighters") && ui.contains("[60, 6]") : ui;
 
         // DCR can allocate a new ID at save time. Leave the first fight intact.
@@ -75,7 +85,9 @@ public final class CampaignReportTests {
         reload();
         assert CombatDetails.of(duplicate).emp().equals(emp.replace(id,duplicate.combatId));
         assert CombatDetails.of(duplicate).missiles().isEmpty();
-        assert !summary(new IntelCombatReport(faction,duplicate)).contains(" micros");
+        var noLaunchers=new IntelCombatReport(faction,duplicate);
+        assert !summary(noLaunchers).contains(" micros");
+        assert height(ordinary)==height(noLaunchers)+21;
         assert CampaignReports.load(id).missiles().equals(micros);
 
         capture("idle","idle\tEnemy\tFleet\tAll\t\t\tDirect launchers\t0\t0\t0\t0\t0\t60\t\t\t0\r\n","");
@@ -83,8 +95,29 @@ public final class CampaignReportTests {
         SerializationManager.saveCombatResult(idle);
         reload();
         String zeros=summary(new IntelCombatReport(faction,idle));
-        assert zeros.contains("Enemy micros") && zeros.contains("[0, 0,") : zeros;
+        assert zeros.contains("Enemy micros") && zeros.contains("[0, 0, 0.0, 0]") && !zeros.contains("Player micros") : zeros;
         assert !ExportCheck.tsv(List.of(idle)).contains("EMP damage by target");
+
+        var combined=new IntelCombatReport(restored,duplicate,idle);
+        var totals=MissileReports.summary(combined);
+        assert totals.player().directSeconds==2 && totals.enemy().directSeconds==60;
+        String mixed=summary(combined);
+        assert mixed.contains("[11, 330, 3.0, 5]") && mixed.contains("[0, 0, 0.0, 0]") : mixed;
+        assert height(combined)==height(noLaunchers)+42;
+
+        capture("thrush","thrush\tPlayer\tShip\tH\ts\tShip\tThrush splits\t5\t30\t0.6\t4\t6\t10\t\t\t0\r\n"
+                +"thrush\tPlayer\tSaturation\tAll\t\t\tDirect + Thrush\t5\t30\t0.6\t4\t6\t10\t\t\t0\r\n","");
+        var thrush=EmpRegression.result("thrush");
+        SerializationManager.saveCombatResult(thrush);
+        reload();
+        var alone=new IntelCombatReport(faction,thrush);
+        String children=summary(alone);
+        assert children.contains("Thrush splits") && children.contains("[5, 0.6, 4]") && !children.contains("/min") : children;
+        assert height(alone)==height(ordinary);
+        var both=new IntelCombatReport(restored,thrush,idle);
+        String all=summary(both);
+        assert all.contains("[11, 330, 5, 1.0, 5]") && all.contains("[0, 0, 0.0, 0]") : all;
+        assert height(both)==height(combined);
 
         // DCR clears its saved list before rewriting the survivors on campaign load.
         SerializationManager.clearSavedData();
@@ -98,7 +131,7 @@ public final class CampaignReportTests {
         assert CampaignReports.load(id).equals(CombatDetails.EMPTY);
         save.putAll(copy);
         reload();
-        assert MissileReports.summary(new IntelCombatReport(faction,restored)).player().count()==11;
+        assert MissileReports.summary(new IntelCombatReport(faction,restored)).player().direct==11;
         SerializationManager.clearSavedData();
         CampaignReports.prune();
         assert !save.containsKey(CampaignReports.KEY);

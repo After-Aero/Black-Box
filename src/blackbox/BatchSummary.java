@@ -7,7 +7,7 @@ import java.util.stream.DoubleStream;
 final class BatchSummary {
     private BatchSummary() {}
 
-    static final String HEADER="Fights with launchers\tMedian peak airborne"
+    static final String HEADER="Fights for saturation\tMedian peak airborne"
             +"\tMean DP lost\tMedian DP lost\tMin DP lost\tMax DP lost\tMean DP lost per victory"
             +"\tMean fight seconds\tMedian fight seconds\tShortest fight seconds\tLongest fight seconds"
             +"\tMean victory seconds\tMedian victory seconds\tMean defeat seconds\tMedian defeat seconds"
@@ -37,7 +37,7 @@ final class BatchSummary {
     }
 
     private static Spread peaks(List<Fight> fights,int side) {
-        // An unfired launcher contributes zero. No launcher contributes no observation.
+        // Direct launchers and Thrush can both contribute a genuine zero.
         return Spread.of(fights.stream().mapToDouble(f->f.side(side).peak()).filter(peak->peak>=0));
     }
 
@@ -65,15 +65,15 @@ final class BatchSummary {
 
     static String classNote(BatchReport batch) {
         var own=batch.ships.entrySet().stream().filter(e->e.getKey().side()==0)
-                .sorted(Map.Entry.comparingByKey(Comparator.comparing(Hull::name))).toList();
+                .sorted(Map.Entry.comparingByKey(Comparator.comparing(batch::label))).toList();
         String casualty="",survivor="";
         int max=0,fielded=0;
         for (var entry:own) {
             var c=entry.getValue();
             int losses=c.total.disabled+c.total.destroyed;
-            if (losses>max) { max=losses; casualty=entry.getKey().name(); }
+            if (losses>max) { max=losses; casualty=batch.label(entry.getKey()); }
             else if (losses==max) casualty="";
-            if (losses==0 && c.fielded>fielded) { fielded=c.fielded; survivor=entry.getKey().name(); }
+            if (losses==0 && c.fielded>fielded) { fielded=c.fielded; survivor=batch.label(entry.getKey()); }
         }
         int total=batch.totals[0].disabled+batch.totals[0].destroyed;
         if (casualty.isEmpty() || total<2) return "";

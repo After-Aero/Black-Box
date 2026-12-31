@@ -48,7 +48,7 @@ final class IntelReport {
             info.addPara("Penetration uses tracked EMP damage. Mixed hits also damaged shields, armor or hull.",5f);
             empWeapons();
         }
-        if (a.launcherFights+b.launcherFights+a.splits+b.splits>0) {
+        if (a.missiles.coveredFights+b.missiles.coveredFights>0) {
             fleetTable(Section.MICROS);
             launcherNote(info,a,b);
         }
@@ -77,7 +77,8 @@ final class IntelReport {
         }
         int losses=batch.played()-batch.wins;
         if (losses>0) info.addPara("Average defeat     %s",4f,gold,time((batch.seconds-batch.winSeconds)/losses));
-        info.addPara("Batch summary. Full details in the TSV exports.",Misc.getGrayColor(),6f);
+        if (batch.exportIssue!=null) info.addPara("%s",8f,gold,batch.exportIssue);
+        else info.addPara("Batch summary. Full details in the TSV exports.",Misc.getGrayColor(),6f);
     }
 
     private void fights() {
@@ -128,9 +129,9 @@ final class IntelReport {
             info.addPara("Top "+CLASS_LIMIT+" classes by ship damage. See all "+classes.size()+" under Ships.",6f);
         for (var entry:classes.subList(0,Math.min(CLASS_LIMIT,classes.size()))) {
             var c=entry.getValue();
-            var line=shipLine(c.hullId);
+            var line=shipLine(entry.getKey().id());
             line.addPara("%s     /     %s fielded     /     %s lost     /     %s average time",line==info?9f:0f,gold,
-                    entry.getKey().name(),number(c.fielded),number(c.total.disabled+c.total.destroyed),time(c.total.deployed/c.fielded));
+                    batch.label(entry.getKey()),number(c.fielded),number(c.total.disabled+c.total.destroyed),time(c.total.deployed/c.fielded));
             line.addPara("Per ship     %s to ships     /     %s to fighters     /     %s ship dmg/min",3f,gold,
                     number(c.perShip()),number(c.total.fighterDamage()/c.fielded),number(c.perMinute()));
             if (line!=info) info.addImageWithText(8f);
@@ -179,14 +180,14 @@ final class IntelReport {
                     "Shields",w*.12f,"Armor",w*.12f,"Hull",w*.12f,"Kills",w*.08f);
             for (var key:weapons) {
                 var s=batch.weapons.get(key);
-                if (ranking==Ranking.MISSILES) info.addRow(key.name(),key.hull(),number(s.interceptions),
+                if (ranking==Ranking.MISSILES) info.addRow(key.name(),batch.label(key.hull()),number(s.interceptions),
                         percent(100d*s.interceptions/batch.totals[side].interceptions));
-                else info.addRow(key.name(),key.hull(),compact(info,ranking.amount.applyAsDouble(s),w*.13f),
+                else info.addRow(key.name(),batch.label(key.hull()),compact(info,ranking.amount.applyAsDouble(s),w*.13f),
                         compact(info,fighters?s.fighterShields:s.shield,w*.12f),
                         compact(info,fighters?s.fighterArmor:s.armor,w*.12f),
                         compact(info,fighters?s.fighter:s.hull,w*.12f),
                         compact(info,fighters?s.fighterKills:s.kills,w*.08f));
-                info.addTooltipToAddedRow(new PerformanceTable.Row(key.hull(),key.name(),s,null),
+                info.addTooltipToAddedRow(new PerformanceTable.Row(batch.label(key.hull()),key.name(),s,null),
                         TooltipMakerAPI.TooltipLocation.LEFT,false);
             }
             info.addTable("",0,4f);
@@ -215,11 +216,11 @@ final class IntelReport {
         var s=batch.setup;
         heading("Battle settings");
         info.addPara("%s     /     Battle size %s     /     Objectives %s",6f,gold,batch.control(),""+s.size(),s.objectives());
-        info.addPara("Deploy All     /     Your side %s     /     Opponent %s",4f,gold,s.deploy()?"On":"Off",batch.enemyDeploy);
+        deployment(info,batch);
         info.addPara("%s     /     Requested %s     /     Effective %s",4f,gold,
                 s.reroll()?"New opponent each fight":"Fixed opponent",s.speed()+"x",
                 batch.wallSeconds>0?decimal(batch.effectiveSpeed())+"x":"-");
-        if (batch.folder!=null) info.addPara("saves/common/%s",10f,gold,batch.folder);
+        if (batch.folder!=null) info.addPara("%s",10f,gold,ExportFiles.location(batch.folder));
         info.addSpacer(8f);
     }
 }

@@ -60,13 +60,19 @@ final class HtmlReport {
         values.put("date",started.format(DateTimeFormatter.ofPattern("dd MMM yyyy / HH:mm",Locale.ENGLISH)));
         values.put("label",setup.requested()==1?"Combat report":"Batch report");
         values.put("voice",text(batch.voice));
-        values.put("headline",side(1));
-        values.put("player",text(batch.flagships[0]));
-        values.put("opponent",text(batch.flagships[1]));
+        values.put("player_fleet",text(setup.player()));
+        values.put("enemy_fleet",text(setup.opponent()));
+        values.put("player_flagship",text(batch.flagships[0]));
+        values.put("enemy_flagship",text(batch.flagships[1]));
         values.put("context",String.join(" &nbsp; / &nbsp; ",batch.control(),"Battle size "+setup.size(),
-                setup.objectives().equals("Random layout")?"Random objectives":text(setup.objectives()),
+                setup.objectives().equals(ObjectiveLayout.RANDOM.label)?"Random objectives":"Objectives "+text(setup.objectives()),
                 setup.reroll()?"Rerolled opponent":"Fixed opponent"));
         int n=batch.played();
+        // Keep long lists below the comparisons, with every fight still visible in print.
+        if (n>20) {
+            int fights=page.indexOf("<!-- fights -->"),fleets=page.indexOf("<!-- fleets -->"),end=page.indexOf("</main>");
+            page=page.substring(0,fights)+page.substring(fleets,end)+page.substring(fights,fleets)+page.substring(end);
+        }
         var a=batch.totals[0];
         var b=batch.totals[1];
         values.put("kpi",item("Wins",batch.wins+" / "+n)+item("Average fight",time(batch.seconds/n))
@@ -96,7 +102,7 @@ final class HtmlReport {
         values.put("lastanti",ranking(1,true));
         if (a.interceptions+b.interceptions>0) values.put("missiles",missiles(0)+missiles(1));
         else page=omit(page,"interceptions");
-        if (a.launcherFights+b.launcherFights+a.splits+b.splits>0) values.put("micros",micros(n));
+        if (a.missiles.coveredFights+b.missiles.coveredFights>0) values.put("micros",micros(n));
         else page=omit(page,"saturation");
         values.put("setup",settings());
         // Don't interpret tokens, dollar signs or backslashes from ship and fleet names.
@@ -140,7 +146,7 @@ final class HtmlReport {
         var rows=new StringBuilder();
         batch.classes(side).forEach(entry->{
             var c=entry.getValue();
-            rows.append("<tr><th scope=\"row\">").append(text(entry.getKey().name())).append("</th><td>")
+            rows.append("<tr><th scope=\"row\">").append(text(batch.label(entry.getKey()))).append("</th><td>")
                     .append(c.fielded).append("</td><td>").append(c.total.disabled+c.total.destroyed).append("</td><td>")
                     .append(time(c.total.deployed/c.fielded)).append("</td><td>").append(number(c.perShip()))
                     .append("</td><td>").append(number(c.total.fighterDamage()/c.fielded)).append("</td><td>")
@@ -190,20 +196,25 @@ final class HtmlReport {
 
     private String micros(int n) {
         var rows=new StringBuilder();
-        int max=Math.max(batch.totals[0].launcherFights,batch.totals[1].launcherFights);
-        if (max>0) {
-            rows.append(pair("Fights with launchers",s->s.launcherFights+" / "+n))
-                    .append(pair("Direct launches",s->s.launcherFights>0?number(s.micros):DASH))
-                    .append(pair("Launches per battle minute",s->decimal(s.launchesPerMinute())))
-                    .append(pair("Mean airborne",s->decimal(s.meanAirborne())));
-            if (max>1) rows.append(pair("Median peak airborne",s->{
-                double v=BatchSummary.medianPeak(batch.fights,s==batch.totals[0]?0:1);
-                return v==Math.rint(v)?number(v):decimal(v);
-            }));
-            rows.append(pair("Peak airborne",s->s.launcherFights>0?number(s.peak):DASH));
+        var a=batch.totals[0].missiles;
+        var b=batch.totals[1].missiles;
+        if (a.directFights+b.directFights>0) {
+            rows.append(pair("Fights with launchers",s->s.missiles.directFights+" / "+n))
+                    .append(pair("Direct launches",s->s.missiles.directFights>0?number(s.missiles.direct):DASH))
+                    .append(pair("Direct launches per battle minute",s->decimal(s.missiles.launchesPerMinute())));
         }
-        if (batch.totals[0].splits+batch.totals[1].splits>0)
-            rows.append(pair("Thrush splits",s->s.splits>0 || s.launcherFights>0?number(s.splits):DASH));
+        if (a.thrushFights+b.thrushFights>0) {
+            rows.append(pair("Fights with Thrush",s->s.missiles.thrushFights+" / "+n))
+                    .append(pair("Thrush splits",s->s.missiles.thrushFights>0?number(s.missiles.splits):DASH));
+            if (a.directFights+b.directFights>0)
+                rows.append(pair("Fights for saturation",s->s.missiles.coveredFights+" / "+n));
+        }
+        rows.append(pair("Mean airborne",s->decimal(s.missiles.meanAirborne())));
+        if (Math.max(a.coveredFights,b.coveredFights)>1) rows.append(pair("Median peak airborne",s->{
+            double v=BatchSummary.medianPeak(batch.fights,s==batch.totals[0]?0:1);
+            return v==Math.rint(v)?number(v):decimal(v);
+        }));
+        rows.append(pair("Peak airborne",s->s.missiles.coveredFights>0?number(s.missiles.peak):DASH));
         return rows.toString();
     }
 
@@ -221,7 +232,7 @@ final class HtmlReport {
         out.append("</tr></thead><tbody>");
         for (var w:weapons) {
             var s=batch.weapons.get(w);
-            out.append("<tr><th scope=\"row\">").append(text(w.name())).append("</th><td>").append(text(w.hull())).append("</td>")
+            out.append("<tr><th scope=\"row\">").append(text(w.name())).append("</th><td>").append(text(batch.label(w.hull()))).append("</td>")
                     .append(cell("Total",fighters?s.fighterDamage():s.shipDamage()))
                     .append(cell("Shields",fighters?s.fighterShields:s.shield))
                     .append(cell("Armor",fighters?s.fighterArmor:s.armor))
@@ -240,8 +251,8 @@ final class HtmlReport {
                 .append("\"><thead><tr><th>Weapon</th><th>Class</th><th>Missile kills</th><th>Fleet share</th></tr></thead><tbody>");
         for (var w:batch.top(side,Ranking.MISSILES)) {
             int k=batch.weapons.get(w).interceptions;
-            out.append("<tr><th scope=\"row\" data-class=\"").append(text(w.hull())).append("\">").append(text(w.name()))
-                    .append("</th><td>").append(text(w.hull())).append("</td><td>").append(number(k)).append("</td><td>")
+            out.append("<tr><th scope=\"row\" data-class=\"").append(text(batch.label(w.hull()))).append("\">").append(text(w.name()))
+                    .append("</th><td>").append(text(batch.label(w.hull()))).append("</td><td>").append(number(k)).append("</td><td>")
                     .append(percent(100d*k/total)).append("</td></tr>");
         }
         return out.append("</tbody></table>").toString();

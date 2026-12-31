@@ -56,17 +56,18 @@ final class FleetExport {
     record Bundle(String key, String title, Map<String,Object> files, int officers, int fits, boolean boss) {
         String export() throws IOException {
             String type=boss?"Diable":files.containsKey("Source/officers.json")?"Fleet + officers":"Variants";
-            String folder=ExportFiles.folder("Exports",System.currentTimeMillis(),ExportFiles.label(title,60)+" - "+type);
+            var folder=ExportFiles.fleet(System.currentTimeMillis(),ExportFiles.label(title,60)+" - "+type);
             for (var entry:files.entrySet()) {
+                String file=entry.getKey();
                 try {
                     var value=entry.getValue();
                     String text=value instanceof String csv ? csv : new JSONObject((Map<?,?>)value).toString(4)+"\n";
-                    ExportFiles.write(folder+entry.getKey(),text);
+                    folder.write(file,text);
                 } catch (Exception error) {
-                    throw new IOException("Could not write "+entry.getKey()+". Incomplete export in saves/common/"+folder,error);
+                    throw new IOException("Export incomplete. Could not write "+folder.location()+file,error);
                 }
             }
-            return "saves/common/"+folder;
+            return folder.location();
         }
     }
 
@@ -175,7 +176,7 @@ final class FleetExport {
             put(row,"member_id",member.getId());
             if (saved) {
                 row.put("cr",member.getRepairTracker().getBaseCR());
-                row.put("hull",member.getStatus().getHullFraction());
+                ShipCondition.save(member,row);
                 row.put("lead",ship==flagship || (flagship==null && PlayerFleetSwap.wasLead(member)));
                 put(row,"override",member.getPersonalityOverride());
                 put(row,"sprite",member.getSpriteOverride());

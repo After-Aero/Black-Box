@@ -17,25 +17,92 @@ import java.util.Locale;
 @Patch(target=@ClassMatch(subtype=SettingsAPI.class))
 public final class ExportFiles {
     private ExportFiles() {}
+    private static final String MOD_EXPORTS=BlackBox.FOLDER+" Exports/";
+    static final String REPORTS=MOD_EXPORTS+"Reports/";
+    static final String FLEETS=MOD_EXPORTS+"Fleets/";
     private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss",Locale.ROOT);
     static final int PART_SIZE=900_000;
     private static final ThreadLocal<String> active=new ThreadLocal<>();
 
-    public static void write(String file,String text) throws IOException {
+    static String location(String path) {
+        return (path.startsWith(MOD_EXPORTS)?"mods/":"saves/common/")+path;
+    }
+
+    public static Folder reports(long started,String title) {
+        return new Folder(REPORTS,BlackBox.FOLDER+"/Reports/",started,title);
+    }
+
+    static Folder fleet(long started,String title) {
+        return new Folder(FLEETS,BlackBox.FOLDER+"/Exports/",started,title);
+    }
+
+    // One destination for the whole export, including later clicks on DCR's export button.
+    public static final class Folder {
+        private String path, fallback;
+
+        private Folder(String root,String backup,long started,String title) {
+            String name=DATE.format(Instant.ofEpochMilli(started).atZone(ZoneId.systemDefault()))+" - "+title;
+            fallback=backup+name;
+            try {
+                path=unique(root+name);
+            } catch (RuntimeException error) {
+                useCommon(error);
+            }
+        }
+
+        private static String unique(String base) {
+            String path=base;
+            for (int n=2;exists(path);n++) path=base+" ("+n+")";
+            return path+"/";
+        }
+
+        String path() { return path; }
+        public String location() { return ExportFiles.location(path); }
+
+        private void useCommon(Exception error) {
+            path=unique(fallback);
+            fallback=null;
+            Global.getLogger(BlackBox.class).warn("Export folder unavailable. Saving in "+location(),error);
+        }
+
+        public void write(String name,String text) throws IOException {
+            try {
+                try {
+                    writeFile(path+name,text);
+                } catch (IOException | RuntimeException error) {
+                    if (fallback==null) throw error;
+                    useCommon(error);
+                    writeFile(path+name,text);
+                }
+                fallback=null;
+                // RC10 only logs a failed rename. The temporary file keeps its full suffix.
+                if (!exists(path+name) || exists(path+name+".data.inprogress")) throw new IOException("File replacement failed");
+            } catch (IOException | RuntimeException error) {
+                throw new IOException("Could not write "+name.substring(name.lastIndexOf('/')+1)+".",error);
+            }
+        }
+
+        public String writeParts(String stem,String tsv) throws IOException {
+            int start=0,part=0;
+            while (start<tsv.length()) {
+                // Leave room under the game's size limit and keep each row in one file.
+                int end=Math.min(start+PART_SIZE,tsv.length());
+                if (end<tsv.length()) end=tsv.lastIndexOf('\n',end-1)+1;
+                if (end<=start) throw new IOException("Single report row exceeds file limit");
+                write(stem+String.format(Locale.ROOT,"_part%03d.tsv",++part),tsv.substring(start,end));
+                start=end;
+            }
+            return location()+stem+"_part001.tsv through part"+String.format(Locale.ROOT,"%03d",part);
+        }
+    }
+
+    private static void writeFile(String file,String text) throws IOException {
         active.set(file);
         try {
             Global.getSettings().writeTextFileToCommon(file,text);
         } finally {
             active.remove();
         }
-    }
-
-    static String folder(String category,long started,String name) {
-        String time=DATE.format(Instant.ofEpochMilli(started).atZone(ZoneId.systemDefault()));
-        String base=BlackBox.FOLDER+"/"+category+"/"+time+" - "+name;
-        String path=base;
-        for (int n=2;exists(path);n++) path=base+" ("+n+")";
-        return path+"/";
     }
 
     static String label(String name,int max) {
@@ -56,27 +123,32 @@ public final class ExportFiles {
         }
     }
 
-    public static String writeParts(String stem,String tsv) throws IOException {
-        int start=0,part=0;
-        while (start<tsv.length()) {
-            // Leave room under the game's size limit and keep each row in one file.
-            int end=Math.min(start+PART_SIZE,tsv.length());
-            if (end<tsv.length()) end=tsv.lastIndexOf('\n',end-1)+1;
-            if (end<=start) throw new IOException("Single report row exceeds file limit");
-            write(stem+String.format(Locale.ROOT,"_part%03d.tsv",++part),tsv.substring(start,end));
-            start=end;
-        }
-        return "saves/common/"+stem+"_part001.tsv through part"+String.format(Locale.ROOT,"%03d",part);
+    // The launcher gives us the installed folder, which can include a version number.
+    static String modsDirectory(String install) {
+        int separator=Math.max(install.lastIndexOf('/'),install.lastIndexOf('\\'));
+        if (separator<0 || separator==install.length()-1)
+            throw new IllegalStateException("Could not locate the mods folder.");
+        return install.substring(0,separator+1);
     }
 
-    // Drop only the final suffix on our own exports. Keep the game's temporary file and size checks.
+    // RC10 builds the final path and its temporary sibling separately. Route both, and the name check.
     @RedirectMethodCall(
             target=@MethodMatch(methodName="writeTextFileToCommon",parameterTypes={String.class,String.class}),
             owner=@ClassMatch(type=StringBuilder.class),
             call=@MethodMatch(methodName="append",parameterTypes=String.class))
     public static void append(MethodCallContext context) {
-        if (".data".equals(context.getCallArg(0)) && context.getArg(0)==active.get())
-            context.setCallArg(0,"");
+        String file=active.get();
+        if (file!=null && file==context.getArg(0)) {
+            Object part=context.getCallArg(0);
+            if (".data".equals(part)) context.setCallArg(0,"");
+            else if (part==file && file.startsWith(MOD_EXPORTS)) {
+                var mod=Global.getSettings().getModManager().getModSpec("aero_black_box");
+                StringBuilder path=context.getInferredCallReceiver();
+                if (mod==null || !path.toString().endsWith("/common/"))
+                    throw new IllegalStateException("Could not locate the mods folder.");
+                path.replace(0,path.length(),modsDirectory(mod.getPath()));
+            }
+        }
         context.setResult(context.call());
     }
 

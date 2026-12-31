@@ -5,6 +5,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipAPI;
 import data.scripts.combatanalytics.data.CombatResult;
 import data.scripts.combatanalytics.data.ShipStatus;
+import data.scripts.combatanalytics.data.Ship;
 import java.util.*;
 import java.util.function.ToDoubleFunction;
 
@@ -16,7 +17,7 @@ final class BatchReport {
         double lossPercent() { return fieldedDP>0?100d*dpLost/fieldedDP:Double.NaN; }
         int lost() { return disabled+destroyed; }
         static Side of(FleetStats s) {
-            return new Side(s.disabled,s.destroyed,s.retreated,s.lostDP,s.launcherFights>0?s.peak:-1,s.fieldedDP);
+            return new Side(s.disabled,s.destroyed,s.retreated,s.lostDP,s.missiles.coveredFights>0?s.missiles.peak:-1,s.fieldedDP);
         }
     }
     record Fight(boolean won,double seconds,Side player,Side enemy) {
@@ -26,13 +27,42 @@ final class BatchReport {
         Side side(int index) { return index==0?player:enemy; }
         boolean wonBy(int index) { return index==0?won:!won; }
     }
-    record Hull(int side,String name) {}
-    record Weapon(int side,String hull,String name) {}
+    record Hull(int side,String name,String id) {
+        Hull {
+            if (id==null || id.isBlank()) id="";
+            if (name==null || name.isBlank()) name=id.isBlank()?"Unknown":id;
+        }
+
+        static Hull of(Ship ship) { return new Hull(ship.owner,ship.hullClass,ship.hullId); }
+
+        // DCR can omit an ID. Only those records fall back to the class name.
+        @Override public boolean equals(Object other) {
+            return other instanceof Hull h && side==h.side && id.equals(h.id) && (!id.isEmpty() || name.equals(h.name));
+        }
+        @Override public int hashCode() { return 31*side+(id.isEmpty()?name:id).hashCode(); }
+
+        static Set<String> collisions(Collection<Hull> hulls) {
+            var first=new HashMap<String,String>();
+            var names=new HashSet<String>();
+            for (var h:hulls) {
+                String id=first.putIfAbsent(h.name,h.id);
+                if (id!=null && !id.equals(h.id)) names.add(h.name);
+            }
+            return names;
+        }
+
+        String label(Set<String> collisions) {
+            if (!collisions.contains(name)) return name;
+            return name+" ["+(id.isEmpty()?"unknown ID":id)+"]";
+        }
+    }
+    record Weapon(Hull hull,String name) {
+        int side() { return hull.side(); }
+    }
 
     static final class ClassStats {
         final Stats total=new Stats();
         int fielded;
-        String hullId;
         double survival() { return 100d*(fielded-total.disabled-total.destroyed)/fielded; }
         double damage() { return total.shipDamage(); }
         double perShip() { return damage()/fielded; }
@@ -41,13 +71,14 @@ final class BatchReport {
 
     final Setup setup;
     final String[] flagships=new String[2];
-    String folder,voice,enemyDeploy;
+    String folder,voice,enemyDeploy,exportIssue;
     boolean manual,interrupted;
     double wallSeconds;
     final List<Fight> fights=new ArrayList<>();
     final FleetStats[] totals={new FleetStats(),new FleetStats()};
     final Map<Hull,ClassStats> ships=new HashMap<>();
     final Map<Weapon,Stats> weapons=new HashMap<>();
+    private Set<String> collisions;
     int wins;
     double seconds,winSeconds;
     int lossesInWins;
@@ -98,14 +129,12 @@ final class BatchReport {
     Fight record(CombatResult combat,Fight fight,FleetStats[] battle,Map<String,Stats> damage,
                  Map<String,Double> deployed,Map<Weapon,Stats> fire) {
         for (int i=0;i<2;i++) totals[i].addFight(battle[i]);
+        collisions=null;
         fire.forEach((key,value)->weapons.computeIfAbsent(key,k->new Stats()).add(value));
         for (var ship:combat.allShips) {
             if (ship.owner<0 || ship.owner>1 || ship.hullSize==ShipAPI.HullSize.FIGHTER
                     || ship.status==ShipStatus.NOT_FIELDED) continue;
-            String name=ship.hullClass;
-            if (name==null || name.isBlank()) name=Objects.toString(ship.hullId,"Unknown");
-            var group=ships.computeIfAbsent(new Hull(ship.owner,name),k->new ClassStats());
-            if (group.hullId==null) group.hullId=ship.hullId;
+            var group=ships.computeIfAbsent(Hull.of(ship),k->new ClassStats());
             group.fielded++;
             var hits=damage.get(ship.id);
             if (hits!=null) group.total.add(hits);
@@ -115,10 +144,19 @@ final class BatchReport {
         return fight;
     }
 
+    String label(Hull hull) {
+        if (collisions==null) {
+            var keys=new HashSet<>(ships.keySet());
+            for (var w:weapons.keySet()) keys.add(w.hull());
+            collisions=Hull.collisions(keys);
+        }
+        return hull.label(collisions);
+    }
+
     List<Map.Entry<Hull,ClassStats>> classes(int side) {
         return ships.entrySet().stream().filter(e->e.getKey().side()==side)
                 .sorted(Map.Entry.<Hull,ClassStats>comparingByValue(Comparator.comparingDouble(ClassStats::damage)).reversed()
-                        .thenComparing(e->e.getKey().name())).toList();
+                        .thenComparing(e->label(e.getKey()))).toList();
     }
 
     enum Ranking {
@@ -131,7 +169,7 @@ final class BatchReport {
         var amount=ranking.amount;
         return weapons.keySet().stream().filter(w->w.side()==side && amount.applyAsDouble(weapons.get(w))>0)
                 .sorted(Comparator.<Weapon>comparingDouble(w->amount.applyAsDouble(weapons.get(w))).reversed()
-                        .thenComparing(Weapon::name).thenComparing(Weapon::hull)).limit(5).toList();
+                        .thenComparing(Weapon::name).thenComparing(w->label(w.hull()))).limit(5).toList();
     }
 
     record EmpWeapon(String name,double damage,double share,FleetStats.Disables disables) {}

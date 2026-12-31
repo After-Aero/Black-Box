@@ -9,8 +9,8 @@ import static blackbox.Tests.*;
 
 final class ReportTests {
     static void run(Batch stopped,InteractionDialogAPI dialog) throws Exception {
-        String dir=stopped.report.prefix;
-        assert dir.matches("Black Box/Reports/\\d{4}-\\d{2}-\\d{2} \\d{2}-\\d{2}-\\d{2} - Campaign fleet vs Test( \\(\\d+\\))?/");
+        String dir=stopped.report.output.path();
+        assert dir.matches("Black Box Exports/Reports/\\d{4}-\\d{2}-\\d{2} \\d{2}-\\d{2}-\\d{2} - Campaign fleet vs Test( \\(\\d+\\))?/");
         assert !files.containsKey(dir+"Report.html");
         assert stopped.report.finish(2).startsWith("Open Report.html");
         var paths=new HashSet<String>();
@@ -42,16 +42,18 @@ final class ReportTests {
             rolling.attached=true;
             checkReport(rolling,false);
         }
-        assert !rolling.report.prefix.contains("..") && !rolling.report.prefix.contains(":");
+        assert !rolling.report.output.path().contains("..") && !rolling.report.output.path().contains(":");
         assert rolling.report.finish(21).startsWith("Open Report.html");
-        String page=files.get(rolling.report.prefix+"Report.html");
+        String page=files.get(rolling.report.output.path()+"Report.html");
         assert page.contains("Stopped after 21 of 50 fights.") && page.contains("&lt;script&gt; &amp; @@icon@@");
         assert !page.contains("<script>") && !page.contains(">NaN") && !page.contains(">Infinity");
+        assert page.indexOf("<h2>Fleet comparison")>0 && page.indexOf(">001</th>")>page.indexOf("<h2>Fleet comparison");
         for (var table:List.of("fleets","ships","runs"))
-            assert files.get(rolling.report.prefix+"Data/"+table+".tsv").contains("21\tLOSS\ttest20\t");
+            assert files.get(rolling.report.output.path()+"Data/"+table+".tsv").contains("21\tLOSS\ttest20\t");
         splitTables();
         largeWeapons(dialog);
         observations();
+        refits();
         longBatch();
         System.out.println("Report folders, relative DCR paths, all five tables, checkpoints, HTML and 500 fights passed.");
     }
@@ -59,13 +61,13 @@ final class ReportTests {
     private static void largeWeapons(InteractionDialogAPI dialog) throws Exception {
         var enemy=new FleetChoice("test","Large arsenal",List.of(fleet(true)),"");
         var batch=new Batch(enemy,3,2,true,false,ObjectiveLayout.OFF,null,false);
-        String base=batch.report.prefix+"Data/weapons";
+        String base=batch.report.output.path()+"Data/weapons";
         for (int i=0;i<2;i++) {
             batch.launch(dialog);
             batch.attached=true;
             if (i==1) {
                 for (int j=0;j<3;j++)
-                    batch.report.result().weapons.put(new Weapon(0,"Vapor","X".repeat(305000)+j),new Reports.Stats());
+                    batch.report.result().weapons.put(new Weapon(new Hull(0,"Vapor","vapor"),"X".repeat(305000)+j),new Reports.Stats());
             }
             checkReport(batch,true);
         }
@@ -75,7 +77,8 @@ final class ReportTests {
     }
 
     private static void splitTables() throws Exception {
-        var table=new ReportTable("parts/ships","Run\tName");
+        var output=ExportFiles.reports(1234,"Table");
+        var table=new ReportTable(output,"parts/ships","Run\tName");
         String row="船".repeat(9000)+"\r\n";
         for (int n=1;n<=220;n++) {
             table.add(n+"\t",new StringBuilder(row));
@@ -84,7 +87,7 @@ final class ReportTests {
         table.flush();
         int n=0;
         for (String name:List.of("ships","ships_part002","ships_part003")) {
-            String part=files.get("parts/"+name+".tsv");
+            String part=files.get(output.path()+"parts/"+name+".tsv");
             assert part.length()<=ExportFiles.PART_SIZE && part.endsWith("\r\n") && part.startsWith("Run\tName\r\n");
             for (String line:part.lines().skip(1).toList()) assert (line+"\r\n").equals(++n+"\t"+row);
         }
@@ -107,6 +110,23 @@ final class ReportTests {
         assert BatchSummary.costNote(List.of(quick,cheap,win(345,19))).endsWith("fight 1 (5:17).");
     }
 
+    private static void refits() throws Exception {
+        for (String name:List.of("Hot","Cold","<Hot> & @@icon@@ $1")) {
+            var report=new BatchReport(new Setup(123,name,"Glacier",20,400,2,"Off",false,false));
+            report.voice="Test";
+            report.enemyDeploy="On";
+            report.flagships[0]="One (Vapor)";
+            report.flagships[1]="Two (Haze)";
+            for (int i=0;i<20;i++) report.add(win(60,40));
+            String html=new HtmlReport(report).render();
+            String label=name.startsWith("<")?"&lt;Hot&gt; &amp; @@icon@@ $1":name;
+            assert html.contains("<title>Black Box / "+label+" vs Glacier / ");
+            assert html.contains("<h1>"+label+" <small>vs</small> <span>Glacier</span></h1>");
+            assert html.contains("Objectives Off");
+            assert html.indexOf(">020</th>")>0 && html.indexOf("<h2>Fleet comparison")>html.indexOf(">020</th>");
+        }
+    }
+
     private static void longBatch() throws Exception {
         var report=new BatchReport(new Setup(123,"Your fleet","Enemy",500,400,2,"Off",false,false));
         var page=new HtmlReport(report);
@@ -121,16 +141,27 @@ final class ReportTests {
         fleet.emp=100;
         fleet.empRow("id\ts\tShip\tPlayer\tTest\tt\tTarget\tEnemy\tCRUISER\tEMP_ARC\tThrough shield\t3\t100\t1\t2\t3\t1".split("\t"));
         fleet.interceptions=42;
-        fleet.splits=3;
+        fleet.missiles.splits=3;
+        fleet.missiles.thrushFights=fleet.missiles.coveredFights=1;
+        fleet.missiles.coveredSeconds=60;
+        fleet.missiles.airtime=15;
+        fleet.missiles.peak=3;
         for (String hull:List.of("Vapor","Haze")) {
             var stats=new Reports.Stats();
             stats.emp=50;
             stats.interceptions=21;
-            report.weapons.put(new Weapon(0,hull,"Test"),stats);
+            report.weapons.put(new Weapon(new Hull(0,hull,hull),"Test"),stats);
         }
         String text=page.render();
-        assert text.contains(">500</th>") && text.contains("40 of 100 deployed DP lost (40.0%)");
-        assert text.contains("Micromissile saturation") && text.contains("Thrush splits") && !text.contains("Direct launches");
+        int previous=text.indexOf("<h2>Fleet comparison");
+        assert text.indexOf("<h2>Your fleet")>0 && previous>text.indexOf("<h2>Your fleet");
+        for (int i=1;i<=500;i++) {
+            int row=text.indexOf(">"+Reports.number(i)+"</th>",previous);
+            assert row>previous;
+            previous=row;
+        }
+        assert text.contains("40 of 100 deployed DP lost (40.0%)");
+        assert text.contains("Micromissile saturation") && text.contains("Thrush splits") && !text.contains(">Direct launches</th>");
         assert text.contains("42 intercepted") && text.contains("100</td><td>100.0%</td><td>3</td><td>4</td>");
         assert text.length()<1_048_576;
     }

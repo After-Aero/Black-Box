@@ -104,7 +104,7 @@ final class Opponents {
     static List<CampaignFleetAPI> snapshot(String key) throws Exception {
         Preset p=presets.get(key);
         if (p==null) return List.of(Bounties.snapshot(key));
-        if (p.category==Category.SAVED) return List.of(SavedFleets.load(key));
+        if (p.category==Category.SAVED) return List.of(new SavedFleets.Selection(key).load());
         if (p.category==Category.TANIA) return List.of(Tania.encounter(key).snapshot());
         if (p.category==Category.KOL) return List.of(Kol.encounter(key).snapshot());
         if (p.category==Category.IBB) return List.of(Ibb.snapshot(key));

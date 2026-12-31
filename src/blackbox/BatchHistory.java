@@ -16,7 +16,7 @@ import java.util.zip.Inflater;
 final class BatchHistory {
     static final int LIMIT=5;
     static final String FILE=BlackBox.FOLDER+"/recent_batches";
-    private static final int VERSION=3;
+    private static final int VERSION=5;
     private static final int MAX_FILE=1_048_576;
     private final List<BatchReport> recent=new ArrayList<>();
     private boolean loaded;
@@ -63,7 +63,7 @@ final class BatchHistory {
         var data=new JSONObject().put("started",s.started()).put("folder",r.folder).put("player",s.player()).put("opponent",s.opponent())
                 .put("requested",s.requested()).put("size",s.size()).put("speed",s.speed())
                 .put("objectives",s.objectives()).put("deploy",s.deploy()).put("reroll",s.reroll())
-                .put("manual",r.manual).put("interrupted",r.interrupted).put("wall",r.wallSeconds)
+                .put("exportIssue",r.exportIssue).put("manual",r.manual).put("interrupted",r.interrupted).put("wall",r.wallSeconds)
                 .put("voice",r.voice).put("enemyDeploy",r.enemyDeploy)
                 .put("flagship",r.flagships[0]).put("opposingFlagship",r.flagships[1]);
         var fights=new JSONArray();
@@ -79,12 +79,12 @@ final class BatchHistory {
             var key=entry.getKey();
             var group=entry.getValue();
             ships.put(new JSONArray().put(key.side()).put(key.name()).put(group.fielded).put(stats(group.total))
-                    .put(Objects.toString(group.hullId,"")));
+                    .put(key.id()));
         }
         var weapons=new JSONArray();
         for (var entry:r.weapons.entrySet()) {
             var key=entry.getKey();
-            weapons.put(new JSONArray().put(key.side()).put(key.hull()).put(key.name()).put(damage(entry.getValue())));
+            weapons.put(new JSONArray().put(key.side()).put(key.hull().name()).put(key.name()).put(damage(entry.getValue())).put(key.hull().id()));
         }
         return data.put("fights",fights).put("ships",ships).put("weapons",weapons)
                 .put("left",stats(r.totals[0])).put("right",stats(r.totals[1]));
@@ -95,6 +95,7 @@ final class BatchHistory {
                 data.getInt("requested"),data.getInt("size"),data.getInt("speed"),data.getString("objectives"),
                 data.getBoolean("deploy"),data.getBoolean("reroll")));
         r.folder=data.optString("folder",null);
+        r.exportIssue=data.optString("exportIssue",null);
         r.manual=data.getBoolean("manual");
         r.interrupted=data.getBoolean("interrupted");
         r.wallSeconds=data.getDouble("wall");
@@ -118,15 +119,14 @@ final class BatchHistory {
             group.fielded=row.getInt(2);
             if (group.fielded<=0) throw new IllegalArgumentException("Invalid deployment count");
             readStats(row.getJSONArray(3),group.total);
-            group.hullId=row.getString(4);
-            r.ships.put(new Hull(row.getInt(0),row.getString(1)),group);
+            r.ships.put(new Hull(row.getInt(0),row.getString(1),row.getString(4)),group);
         }
         var weapons=data.getJSONArray("weapons");
         for (int i=0;i<weapons.length();i++) {
             var row=weapons.getJSONArray(i);
             var total=new Stats();
             readDamage(row.getJSONArray(3),total);
-            r.weapons.put(new Weapon(row.getInt(0),row.getString(1),row.getString(2)),total);
+            r.weapons.put(new Weapon(new Hull(row.getInt(0),row.getString(1),row.getString(4)),row.getString(2)),total);
         }
         readStats(data.getJSONArray("left"),r.totals[0]);
         readStats(data.getJSONArray("right"),r.totals[1]);
@@ -151,12 +151,14 @@ final class BatchHistory {
             var count=entry.getValue();
             disables.put(new JSONArray().put(entry.getKey()).put(count.pure()).put(count.mixed()));
         }
+        var m=f.missiles;
         return a.put(new JSONObject()
                 .put("empByWeapon",disables)
                 .put("fieldedDP",f.fieldedDP).put("lostDP",f.lostDP).put("zeroDP",f.zeroDP).put("zeroDPLost",f.zeroDPLost)
                 .put("dpSeconds",f.dpSeconds).put("dpDamage",f.dpDamage)
-                .put("launcherFights",f.launcherFights).put("launcherSeconds",f.launcherSeconds)
-                .put("micros",f.micros).put("airtime",f.airtime).put("peak",f.peak).put("splits",f.splits)
+                .put("directFights",m.directFights).put("directSeconds",m.directSeconds).put("thrushFights",m.thrushFights)
+                .put("coveredFights",m.coveredFights).put("coveredSeconds",m.coveredSeconds)
+                .put("micros",m.direct).put("airtime",m.airtime).put("peak",m.peak).put("splits",m.splits)
                 .put("trackedEMP",f.trackedEMP).put("unknownEMP",f.unknownEMP).put("pierce",f.pierce)
                 .put("weapons",f.weapons).put("engines",f.engines)
                 .put("mixedWeapons",f.mixedWeapons).put("mixedEngines",f.mixedEngines)
@@ -177,9 +179,12 @@ final class BatchHistory {
         f.fieldedDP=extra.getInt("fieldedDP"); f.lostDP=extra.getInt("lostDP");
         f.zeroDP=extra.getInt("zeroDP"); f.zeroDPLost=extra.getInt("zeroDPLost");
         f.dpSeconds=extra.getDouble("dpSeconds"); f.dpDamage=extra.getDouble("dpDamage");
-        f.launcherFights=extra.getInt("launcherFights"); f.launcherSeconds=extra.getDouble("launcherSeconds");
-        f.micros=extra.getInt("micros"); f.airtime=extra.getDouble("airtime");
-        f.peak=extra.getInt("peak"); f.splits=extra.getInt("splits");
+        var m=f.missiles;
+        m.directFights=extra.getInt("directFights"); m.directSeconds=extra.getDouble("directSeconds");
+        m.thrushFights=extra.getInt("thrushFights");
+        m.coveredFights=extra.getInt("coveredFights"); m.coveredSeconds=extra.getDouble("coveredSeconds");
+        m.direct=extra.getInt("micros"); m.airtime=extra.getDouble("airtime");
+        m.peak=extra.getInt("peak"); m.splits=extra.getInt("splits");
         f.trackedEMP=extra.getDouble("trackedEMP"); f.unknownEMP=extra.getDouble("unknownEMP"); f.pierce=extra.getDouble("pierce");
         f.weapons=extra.getInt("weapons"); f.engines=extra.getInt("engines");
         f.mixedWeapons=extra.getInt("mixedWeapons"); f.mixedEngines=extra.getInt("mixedEngines");

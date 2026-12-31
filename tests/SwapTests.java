@@ -6,6 +6,7 @@ import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.characters.*;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.fleet.*;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.loading.VariantSource;
 import com.fs.starfarer.api.plugins.LevelupPlugin;
 import java.util.*;
@@ -20,6 +21,7 @@ final class SwapTests {
     final FleetMemberAPI original=Tests.member(Tests.variant(),player);
     final PersonAPI reserve=AdversaryTests.pilot();
     final OfficerDataAPI originalData=officer(reserve);
+    final ShipVariantAPI stockPod=shuttleHull();
     int crew=15;
     boolean fail;
 
@@ -33,15 +35,17 @@ final class SwapTests {
         });
     }
 
-    static FleetMemberAPI shuttle() {
+    private static ShipVariantAPI shuttleHull() {
+        VariantSource[] source={VariantSource.HULL};
         var tags=new HashSet<String>();
-        var v=stub(ShipVariantAPI.class,(k,a)->switch(k) {
-            case "clone" -> Tests.variant();
+        return stub(ShipVariantAPI.class,(k,a)->switch(k) {
+            case "clone" -> shuttleHull();
+            case "getSource" -> source[0];
+            case "setSource" -> source[0]=(VariantSource)a[0];
             case "addTag" -> tags.add((String)a[0]);
             case "hasTag" -> tags.contains(a[0]);
             default -> null;
         });
-        return Tests.member(v,null);
     }
 
     SwapTests() {
@@ -81,6 +85,8 @@ final class SwapTests {
             default -> null;
         });
         var fleet=stub(CampaignFleetAPI.class,(k,a)->switch(k) {
+            case "getFaction" -> stub(FactionAPI.class,(s,x)->s.equals("getId")?"player":null);
+            case "getLocation" -> new org.lwjgl.util.vector.Vector2f();
             case "getFleetData" -> data;
             case "getCargo" -> cargo;
             case "getMemoryWithoutUpdate" -> flags;
@@ -98,7 +104,10 @@ final class SwapTests {
         Global.setSettings(stub(SettingsAPI.class,(k,a)->switch(k) {
             case "getModManager" -> stub(ModManagerAPI.class,(s,x)->s.equals("isModEnabled") && toolkit);
             case "getLevelupPlugin" -> stub(LevelupPlugin.class,(s,x)->null);
-            case "createFleetMember" -> shuttle();
+            case "createFleetMember" -> {
+                assert a[1].equals("shuttlepod_Hull");
+                yield Tests.member(stockPod,null);
+            }
             default -> null;
         }));
     }
@@ -206,11 +215,22 @@ final class SwapTests {
         assert !PlayerFleetSwap.usedAdversarySetup();
         assert test.ships.size()==4 && PlayerFleetSwap.shuttle(test.ships.get(3));
         assert test.ships.get(3).getCaptain()==test.player;
+        var shuttle=test.ships.get(3).getVariant();
+        assert shuttle.getSource()==VariantSource.REFIT && shuttle.hasTag(Tags.NO_SIM) && shuttle.hasTag(Tags.NO_SELL);
+        assert test.stockPod.getSource()==VariantSource.HULL && !test.stockPod.hasTag(Tags.NO_SIM);
         assert test.ships.get(0).getCaptain().getAICoreId().equals("alpha_core");
         assert PlayerFleetSwap.wasLead(test.ships.get(0));
         assert test.officers.size()==2;
         assert test.memory.isEmpty();
         test.install(false);
+        var campaign=Global.getSector().getPlayerFleet();
+        assert campaign.getFlagship()==test.ships.get(3);
+        var simulation=Fleets.copy(campaign,0).getFleetData().getMembersListCopy();
+        assert simulation.size()==3 && simulation.get(0).isFlagship();
+        assert simulation.get(0).getCaptain().getAICoreId().equals("alpha_core");
+        var export=new FleetExport(campaign,test.player);
+        assert export.ships.size()==3 && export.flagship==null;
+        assert PlayerFleetSwap.wasLead(export.ships.get(0).member());
         PlayerFleetSwap.restore();
         test.checkOriginal();
         System.out.println("Campaign swap passed: repeated replacement, core flagship, command shuttle, rollback and restore.");

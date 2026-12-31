@@ -41,16 +41,17 @@ final class BatchHistoryTests {
             time.put(id,74.125);
             damage.put(id,s);
             battle[side].add(s);
-            for (int j=0;j<5;j++) fire.put(new Weapon(side,hull,"Weapon "+j),s);
+            for (int j=0;j<5;j++) fire.put(new Weapon(new Hull(side,hull,id),"Weapon "+j),s);
         }
         battle[0].retreated=1;
         battle[1].destroyed=1;
-        battle[0].micros=100;
-        battle[0].launcherFights=1;
-        battle[0].launcherSeconds=95.5;
-        battle[0].peak=12;
-        battle[0].splits=33;
-        battle[0].airtime=123.25;
+        var m=battle[0].missiles;
+        m.direct=100;
+        m.directFights=m.thrushFights=m.coveredFights=1;
+        m.directSeconds=m.coveredSeconds=95.5;
+        m.peak=12;
+        m.splits=33;
+        m.airtime=123.25;
         battle[1].fieldedDP=30;
         battle[1].lostDP=6;
         battle[1].dpSeconds=123.5;
@@ -88,22 +89,24 @@ final class BatchHistoryTests {
         assert newest.played()==500 && newest.wins==375 && newest.seconds==47750 && newest.winRate()==75;
         assert newest.fights.get(499).enemy().destroyed()==1 && newest.lossesInWins==0;
         assert newest.ships.size()==45 && newest.weapons.size()==215;
-        assert newest.ships.get(new Hull(0,"Class 2")).survival()==100;
-        assert newest.ships.get(new Hull(1,"Class 3")).survival()==0;
-        assert newest.totals[0].airtime==123.25*500 && newest.totals[1].engines==1500;
-        assert newest.totals[0].launcherFights==500 && newest.totals[0].launcherSeconds==47750;
-        assert newest.totals[0].peak==12 && newest.totals[0].splits==16500;
+        assert newest.ships.get(new Hull(0,"Class 2","ship2")).survival()==100;
+        assert newest.ships.get(new Hull(1,"Class 3","ship3")).survival()==0;
+        var missiles=newest.totals[0].missiles;
+        assert missiles.airtime==123.25*500 && newest.totals[1].engines==1500;
+        assert missiles.directFights==500 && missiles.directSeconds==47750 && missiles.direct==50000;
+        assert missiles.coveredFights==500 && missiles.coveredSeconds==47750 && missiles.thrushFights==500;
+        assert missiles.peak==12 && missiles.splits==16500;
         assert newest.fights.get(7).player().peak()==12 && newest.fights.get(7).enemy().peak()==-1;
         assert newest.fights.get(7).enemy().dpLost()==6 && newest.totals[1].dpLossPercent()==20;
         assert newest.fights.get(7).enemy().lossPercent()==20 && newest.effectiveSpeed()==2;
         assert newest.voice.equals(MenuGreetings.report("test")) && newest.enemyDeploy.equals("On");
         assert newest.flagships[0].equals("Test (Class 6)") && newest.flagships[1].equals("Test (Class 7)");
-        assert newest.ships.get(new Hull(0,"Class 6")).hullId.equals("ship6");
+        assert newest.ships.containsKey(new Hull(0,"Class 6","ship6"));
         assert newest.topEMP(1).get(0).disables().equals(new FleetStats.Disables(500,1000));
         assert newest.totals[1].throughPercent()==50 && newest.totals[1].piercingMixedWeapons==1000;
-        assert newest.ships.get(new Hull(1,"Class 5")).total.fighterDamage()==5500;
-        assert newest.weapons.get(new Weapon(1,"Class 5","Weapon 0")).interceptions==2500;
-        assert newest.weapons.get(new Weapon(1,"Class 5","Weapon 0")).fighterKills==1000;
+        assert newest.ships.get(new Hull(1,"Class 5","ship5")).total.fighterDamage()==5500;
+        assert newest.weapons.get(new Weapon(new Hull(1,"Class 5","ship5"),"Weapon 0")).interceptions==2500;
+        assert newest.weapons.get(new Weapon(new Hull(1,"Class 5","ship5"),"Weapon 0")).fighterKills==1000;
         var table=new PerformanceTable();
         var rows=table.rows(newest,0,false);
         assert Double.isNaN(rows.get(rows.size()-1).group().perMinute());
@@ -113,7 +116,7 @@ final class BatchHistoryTests {
         System.out.printf(Locale.ROOT,"Batch Intel: 5 x 500 fights, %d bytes, %.3f ms per fight, %.1f ms per write, %.1f ms reload.%n",
                 Files.size(file),work/2_500_000_000d,write/5_000_000d,read/1_000_000d);
 
-        var saved=new org.json.JSONObject(Files.readString(file)).put("version",2);
+        var saved=new org.json.JSONObject(Files.readString(file)).put("version",4);
         settings.writeTextFileToCommon(BatchHistory.FILE,saved.toString());
         var fresh=new BatchHistory();
         assert fresh.recent().isEmpty();
@@ -121,7 +124,7 @@ final class BatchHistoryTests {
 
         var large=new BatchReport(new Setup(7,"Test","Rerolls",10,400,2,"Off",false,true));
         large.add(newest.fights.get(0));
-        for (int i=0;i<6500;i++) large.weapons.put(new Weapon(0,"Class "+i,"Heavy ".repeat(24)+i),battle[0]);
+        for (int i=0;i<6500;i++) large.weapons.put(new Weapon(new Hull(0,"Class "+i,"ship"+i),"Heavy ".repeat(24)+i),battle[0]);
         assert reload.remember(large);
         assert Files.size(file)<1_048_576 && Files.readString(file).startsWith("z");
         assert new BatchHistory().recent().get(0).weapons.size()==6500;

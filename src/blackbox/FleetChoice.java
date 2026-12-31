@@ -1,5 +1,6 @@
 package blackbox;
 
+import blackbox.BatchReport.Hull;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.characters.PersonAPI;
@@ -44,15 +45,16 @@ record FleetChoice(String id,String label,List<CampaignFleetAPI> fleets,String s
     }
 
     String roster() {
-        var counts=new LinkedHashMap<String,Integer>();
+        var counts=new LinkedHashMap<Hull,Integer>();
         for (var fleet:fleets) for (var ship:fleet.getFleetData().getMembersListCopy()) {
             if (ship.isFighterWing()) continue;
             var hull=ship.getHullSpec();
-            String name=hull==null?ship.getHullId():hull.getHullName();
-            counts.merge(Objects.toString(name,ship.getShipName()),1,Integer::sum);
+            String id=hull==null?ship.getHullId():hull.getHullId();
+            counts.merge(new Hull(0,hull==null?ship.getShipName():hull.getHullName(),id),1,Integer::sum);
         }
         var names=new StringJoiner(", ");
-        counts.forEach((name,n)->names.add(n==1?name:n+"x "+name));
+        var collisions=Hull.collisions(counts.keySet());
+        counts.forEach((hull,n)->names.add((n==1?"":n+"x ")+hull.label(collisions)));
         return names.toString();
     }
 

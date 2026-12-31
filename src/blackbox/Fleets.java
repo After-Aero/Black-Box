@@ -52,7 +52,7 @@ final class Fleets {
         ship.setSpriteOverride(from.getSpriteOverride());
         ship.setPersonalityOverride(from.getPersonalityOverride());
         ship.getRepairTracker().setMothballed(from.isMothballed());
-        ship.getStatus().setHullFraction(from.getStatus().getHullFraction());
+        ShipCondition.copy(from,ship);
         return ship;
     }
 

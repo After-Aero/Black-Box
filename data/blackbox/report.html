@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Black Box / Your fleet vs @@headline@@ / @@day@@</title>
+<title>Black Box / @@player_fleet@@ vs @@enemy_fleet@@ / @@day@@</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -32,7 +32,7 @@ header img{position:absolute;width:177px;height:177px;right:-15px;top:0;object-f
 time{font-size:11.5px}
 h1,h2,p,dl,dd{margin:0;overflow-wrap:anywhere}
 .voice{color:#c6c7c4;font-size:14px;line-height:1.35;margin:16px 170px 0 0;text-align:left;text-wrap:balance;overflow-wrap:anywhere}
-h1{font-size:clamp(28px,3.8vw,42px);letter-spacing:-.043em;font-weight:500;line-height:1.04;margin:8px 164px 11px 0}
+h1{font-size:clamp(28px,3.8vw,42px);letter-spacing:-.043em;font-weight:500;line-height:1.04;margin:8px 164px 11px 0;text-wrap:balance}
 h1 small{color:#aaa;font-weight:400;font-size:70%;letter-spacing:-.045em}
 h2{font-size:25px;line-height:1.16;letter-spacing:-.032em;font-weight:600}
 .context{font-size:15px;color:#c5c6c1;margin-right:145px}
@@ -188,15 +188,15 @@ header .flags{display:flex;gap:4px 20px;align-items:baseline;flex-wrap:wrap;marg
 }
 @media screen and (max-width:360px){.split tr>*:nth-child(n+3){font-size:12px}}
 @media print{
-.gunlabel,.emp-rankings h3{break-after:avoid}
-header .flags,header .flags b{color:#333}.guide,.guide code{font-size:9pt}.guide{padding:3mm 0}footer{display:none}.voice{text-align:left;color:#333;font-size:10pt;margin:3mm 0 0}:root{color-scheme:light}
+.gunlabel,.emp-rankings h3,.two,p.blurb{break-after:avoid}
+header .context,header .flags b{color:#333}.guide,.guide code{font-size:9pt}.guide{padding:3mm 0}footer{display:none}.voice{text-align:left;color:#333;font-size:10pt;margin:3mm 0 0}:root{color-scheme:light}
 @page{size:A4;margin:13mm}
 body{background:white;font-size:10pt}header,header .wrap{background:white;color:black}
 header img{display:none}.identity span,header p,header p.notice,.metrics dt,time,h1 small{color:#333}
 header .wrap{padding-top:0;padding-bottom:2mm}h1{font-size:22pt;margin:5mm 0 2mm}.wrap{width:100%}
 h2{font-size:14pt}.metrics{margin-top:3mm;padding-top:3mm}.metrics dd{font-size:19pt}
 .metrics dt,thead th,.note{font-size:8pt}header p.notice{margin-top:3mm}
-main{padding-top:0}section{margin:6mm 0}section,table{break-inside:avoid}
+main{padding-top:0}section{margin:6mm 0}section,table,tr{break-inside:avoid}.fights{break-inside:auto}
 h2+p,p.blurb{font-size:10pt;margin:1mm 0 3mm}th,td{padding:2mm;font-size:9pt}
 details:not([open]){display:none}.scale{print-color-adjust:exact}
 details[open]{break-before:auto}details[open] summary:after{display:none}
@@ -209,8 +209,8 @@ details[open]{break-before:auto}details[open] summary:after{display:none}
  <img src="@@icon@@" alt="">
  <div class="identity"><b class="brand">BLACK BOX</b><span class="label">@@label@@</span><time datetime="@@iso@@">@@date@@</time></div>
  <p class="voice">@@voice@@</p>
- <h1>Your fleet <small>vs</small> <span>@@headline@@</span></h1>
- <p class="context flags"><span>Your flagship &nbsp;<b>@@player@@</b></span><span>Opposing flagship &nbsp;<b>@@opponent@@</b></span></p>
+ <h1>@@player_fleet@@ <small>vs</small> <span>@@enemy_fleet@@</span></h1>
+ <p class="context flags"><span>Your flagship &nbsp;<b>@@player_flagship@@</b></span><span>Opposing flagship &nbsp;<b>@@enemy_flagship@@</b></span></p>
  <p class="context">@@context@@</p>
  <dl class="metrics">@@kpi@@</dl>
  @@notice@@
@@ -218,6 +218,7 @@ details[open]{break-before:auto}details[open] summary:after{display:none}
 </header>
 <main class="wrap">
 <p class="guide"><b>This is a summary.</b> See the raw TSVs in <code>Data/</code> for detailed fleet, ship and weapon stats, and <code>DCR/</code> for each fight’s full combat report.</p>
+<!-- fights -->
 <section>
  <div class="two"><h2>@@cost@@</h2><span class="metadata">Median fight &nbsp; @@median@@</span></div>
  @@fight_note@@
@@ -227,12 +228,13 @@ details[open]{break-before:auto}details[open] summary:after{display:none}
  </table>
  <p class="note">Losses include disabled and destroyed ships. Bars show the share of your deployed DP lost in each fight. Fight numbers match the files in <code>DCR/</code>.</p>
 </section>
+<!-- fleets -->
 <section>
  <h2>Your fleet</h2>
  @@ships_note@@
  <table class="hulls" aria-label="Player ship classes">@@classes@@<tbody>@@own@@</tbody></table>
  <p class="note">Damage is averaged per ship fielded and includes shields, armor and hull. <span class="time-note">Average time and ship damage per minute use time deployed.</span></p>
- <details><summary>Opposing fleet / @@headline@@</summary><div class="inside">
+ <details><summary>Opposing fleet / @@enemy_fleet@@</summary><div class="inside">
  <table class="hulls" aria-label="Enemy ship classes">@@classes@@<tbody>@@foe@@</tbody></table>
  </div></details>
 </section>
@@ -244,12 +246,12 @@ details[open]{break-before:auto}details[open] summary:after{display:none}
  <details id="ship-damage"><summary>Weapons by damage to ships</summary><div class="inside">
  <p class="note">Top five by total damage to enemy ships across all completed fights. Mount counts and time deployed vary.</p>
  <h3 class="gunlabel">Your fleet</h3>@@firstguns@@
- <h3 class="gunlabel">@@headline@@</h3>@@lastguns@@
+ <h3 class="gunlabel">@@enemy_fleet@@</h3>@@lastguns@@
  </div></details>
  <details id="fighter-damage"><summary>Weapons by damage to fighters</summary><div class="inside">
  <p class="note">Top five by total damage to enemy fighters and fighter-sized drones. Explosions and collisions count. Kills go to the source of the final hit.</p>
  <h3 class="gunlabel">Your fleet</h3>@@firstanti@@
- <h3 class="gunlabel">@@headline@@</h3>@@lastanti@@
+ <h3 class="gunlabel">@@enemy_fleet@@</h3>@@lastanti@@
  </div></details>
 <!-- interceptions -->
  <details><summary>Weapons by missile kills</summary><div class="inside">
@@ -270,7 +272,7 @@ details[open]{break-before:auto}details[open] summary:after{display:none}
 <!-- saturation -->
  <details><summary>Micromissile saturation</summary><div class="inside">
  <table class="full" aria-label="Micromissile saturation">@@vs@@<tbody>@@micros@@</tbody></table>
- <p class="note">Each side’s averages include only fights where it deployed launchers, even if they never fired. Thrush splits count separately.</p></div></details>
+ <p class="note">Launch rates use fights with direct launchers. Airborne counts include Thrush splits too.</p></div></details>
 <!-- /saturation -->
  <details><summary>Battle settings</summary><div class="inside">
  <dl class="setup">@@setup@@</dl><p class="note">Effective speed divides simulated combat time by elapsed time across completed fights.</p>

@@ -28,12 +28,13 @@ final class AggregateTests {
         count.fighterKills=1;
         combat.weaponCountingDamages=new WeaponCountingDamage[]{count};
         batch.report.complete(batch,combat,true,"pd.tsv");
+        batch.report.checkpoint(true);
         var report=batch.report.result();
         assert report.totals[0].fighterDamage()==63 && report.totals[0].fighterKills==1;
         assert report.ships.values().iterator().next().total.fighterDamage()==63;
         assert report.weapons.values().iterator().next().fighterDamage()==63;
         for (String name:List.of("batch","runs","ships","weapons")) {
-            var rows=Tests.files.get(batch.report.prefix+"Data/"+name+".tsv").lines().toList();
+            var rows=Tests.files.get(batch.report.output.path()+"Data/"+name+".tsv").lines().toList();
             var row=columns(rows.get(0),rows.get(1));
             assert row.get("Fighter shields").equals("11.0") && row.get("Fighter armor").equals("21.0"):row;
             assert row.get("Fighter hull").equals("31.0") && row.get("Fighter damage").equals("63.0"):row;
@@ -45,6 +46,7 @@ final class AggregateTests {
         var totals=columns(summary[0],summary[1]);
         assert totals.get("Battles").equals("2") && totals.get("Median fight seconds").equals("60.0");
         assert totals.get("Fights with launchers").equals("0");
+        assert totals.get("Fights with Thrush").equals("0") && totals.get("Fights for saturation").equals("0");
         for (String key:List.of("Micros","Mean airborne","Micros per battle minute","Median peak airborne",
                 "Peak airborne","Thrush splits","Confirmed EMP through shields %","Unknown EMP contact %"))
             assert totals.get(key).isEmpty():key;
@@ -60,12 +62,24 @@ final class AggregateTests {
 
     private static void missiles() {
         String direct="a\tPlayer\tFleet\tAll\t\t\tDirect launchers\t7\t0\t0\t5\t12.5\t10\t\t\t0\n";
-        String split="a\tEnemy\tShip\tH\ts\tShip\tThrush splits\t4\t0\t0\t0\t0\t10\t\t\t0\n";
+        String split="a\tEnemy\tShip\tH\ts\tShip\tThrush splits\t4\t24\t0.8\t3\t8\t10\t\t\t0\n";
+        String joint="a\tEnemy\tSaturation\tAll\t\t\tDirect + Thrush\t4\t24\t0.8\t3\t8\t10\t\t\t0\n";
         var first=new FleetStats[]{new FleetStats(),new FleetStats()};
         Reports.includeRows(first,"a",direct+direct.replace("Fleet","Ship")+direct.replace("Player","Other")
-                +direct.replace("a\t","b\t")+split+split.replace("\tShip\t","\tHull\t"));
-        assert first[0].micros==7 && first[0].airtime==12.5 && first[0].launcherFights==1;
-        assert first[1].splits==4 && first[1].launcherFights==0 && Double.isNaN(first[1].meanAirborne());
+                +direct.replace("a\t","b\t")+split+split.replace("\tShip\t","\tHull\t")+joint);
+        var player=first[0].missiles;
+        var enemyMicros=first[1].missiles;
+        assert player.direct==7 && player.airtime==12.5 && player.directFights==1 && player.thrushFights==0;
+        assert enemyMicros.splits==4 && enemyMicros.directFights==0 && Double.isNaN(enemyMicros.launchesPerMinute());
+        assert enemyMicros.thrushFights==1 && enemyMicros.peak==3 && enemyMicros.meanAirborne()==0.8;
+        String overlap=joint.replace("Enemy","Player").replace("4\t24\t0.8\t3\t8","11\t66\t2.05\t6\t20.5");
+        for (String rows:List.of(direct+overlap,overlap+direct)) {
+            var mixed=new FleetStats[]{new FleetStats(),new FleetStats()};
+            Reports.includeRows(mixed,"a",rows+split.replace("Enemy","Player"));
+            var m=mixed[0].missiles;
+            assert m.direct==7 && m.splits==4 && m.peak==6 && m.meanAirborne()==2.05;
+            assert m.coveredFights==1 && m.directFights==1 && m.thrushFights==1;
+        }
         var unfired=new FleetStats[]{new FleetStats(),new FleetStats()};
         Reports.includeRows(unfired,"a","a\tPlayer\tFleet\tAll\t\t\tDirect launchers\t0\t0\t0\t0\t0\t30\t\t\t0");
         var zero=columns(FleetStats.EXTRA,unfired[0].extraColumns());
@@ -73,18 +87,22 @@ final class AggregateTests {
         var none=new FleetStats[]{new FleetStats(),new FleetStats()};
         var summed=new FleetStats();
         summed.addFight(first[0]); summed.addFight(unfired[0]); summed.addFight(none[0]);
-        assert summed.launcherFights==2 && summed.peak==5 && summed.launchesPerMinute()==10.5;
-        assert summed.meanAirborne()==12.5/40;
+        var total=summed.missiles;
+        assert total.directFights==2 && total.peak==5 && total.launchesPerMinute()==10.5;
+        assert total.meanAirborne()==12.5/40;
+        summed.addFight(first[1]);
+        assert total.launchesPerMinute()==10.5 && total.coveredFights==3 && total.thrushFights==1;
+        assert total.meanAirborne()==20.5/50;
         first[0].lostDP=4; unfired[0].lostDP=10; none[0].lostDP=21;
         var fights=List.of(Fight.of(true,10,first),Fight.of(false,30,unfired),Fight.of(true,80,none));
         var batch=columns(BatchSummary.HEADER,BatchSummary.columns(fights,0));
-        assert batch.get("Fights with launchers").equals("2") && batch.get("Median peak airborne").equals("2.5");
+        assert batch.get("Fights for saturation").equals("2") && batch.get("Median peak airborne").equals("2.5");
         assert batch.get("Mean DP lost per victory").equals("12.5") && batch.get("Median DP lost").equals("10.0");
         assert batch.get("Mean fight seconds").equals("40.0") && batch.get("Median fight seconds").equals("30.0");
         assert batch.get("Mean victory seconds").equals("45.0") && batch.get("Median defeat seconds").equals("30.0");
         assert batch.get("Win % low (95% Wilson)").equals("20.766") && batch.get("Win % high (95% Wilson)").equals("93.851");
         var enemy=columns(BatchSummary.HEADER,BatchSummary.columns(fights,1));
-        assert enemy.get("Median peak airborne").isEmpty() && enemy.get("Mean victory seconds").equals("30.0");
+        assert enemy.get("Median peak airborne").equals("3.0") && enemy.get("Mean victory seconds").equals("30.0");
         var sweep=columns(BatchSummary.HEADER,BatchSummary.columns(fights.subList(0,1),1));
         assert sweep.get("Mean DP lost per victory").isEmpty() && sweep.get("Mean victory seconds").isEmpty();
         assert sweep.get("Win % low (95% Wilson)").equals("0.0");

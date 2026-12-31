@@ -138,6 +138,7 @@ final class GeneratorTests {
             ui.optionSelected("","fleet/battle");
             assert !buttons.contains("reroll") && buttons.contains("fleet/view");
             assert screen.text().contains("Opponent Tri-Tachyon / 1 ship / 238 DP") : screen.text();
+            assert screen.text().contains("Pick the same opponent from Saved fleets.");
             ui.optionSelected("","speed/30");
             ui.optionSelected("","start");
             var batch=BlackBox.batch;
@@ -237,9 +238,9 @@ final class GeneratorTests {
             assert rolls.isEmpty() && requests.size()==7;
             batch.stopped="Interrupted";
             ui.backFromEngagement(null);
-            assert files.get(batch.report.prefix+"Data/batch.tsv").contains("generated/tritachyon/240/TWO/MAXIMUM/doctrine");
-            assert files.get(batch.report.prefix+"Data/fleets.tsv").contains("20\tInterrupted\t\tEnemy");
-            assert files.get(batch.report.prefix+"Data/fleets.tsv").contains("beta_core");
+            assert files.get(batch.report.output.path()+"Data/batch.tsv").contains("generated/tritachyon/240/TWO/MAXIMUM/doctrine");
+            assert files.get(batch.report.output.path()+"Data/fleets.tsv").contains("20\tInterrupted\t\tEnemy");
+            assert files.get(batch.report.output.path()+"Data/fleets.tsv").contains("beta_core");
             ui.optionSelected("","back");
             ui.optionSelected("","fleet/view");
             ui.optionSelected("","generate/edit");
@@ -311,7 +312,7 @@ final class GeneratorTests {
             assert ended[0] && batch.stopped.equals("Interrupted");
         } else {
             checkReport(batch,true);
-            assert batch.completed==1 && files.get(batch.report.prefix+"Data/batch.tsv").strip().endsWith("\tManual");
+            assert batch.completed==1 && files.get(batch.report.output.path()+"Data/batch.tsv").strip().endsWith("\tManual");
         }
     }
 }

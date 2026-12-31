@@ -3,6 +3,7 @@ package blackbox;
 import blackbox.dcr.CombatDetails;
 import blackbox.BatchReport.Fight;
 import blackbox.BatchReport.Weapon;
+import blackbox.BatchReport.Hull;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
@@ -14,13 +15,13 @@ import java.io.IOException;
 import java.util.*;
 
 final class Reports {
-    final String prefix;
+    final ExportFiles.Folder output;
     private final String settings;
     private final BatchReport report;
     private final ReportTable runs,ships,fleets;
     private final StringBuilder manifest=new StringBuilder();
     private final String[] flagships=new String[2];
-    private boolean pendingWeapons;
+    private boolean pendingWeapons,pendingSummary;
     private static final String[] SIDE={"Player","Enemy"};
     private static final String NO_DAMAGE=new Stats().allDamageColumns();
     private static final String METRICS="Ship shields\tShip armor\tShip hull\tShip EMP\tFighter hull\tMissile kills\tShip kills";
@@ -29,18 +30,16 @@ final class Reports {
     private static final String RUN_METRICS=FLEET+"\tWall seconds\tEffective speed\t"+FleetStats.EXTRA;
 
     private static final String SETTINGS="Opponent\tOpponent ID\tRuns\tSteps per frame\tPlayer deploy all\tReroll\tObjectives\tBattle size\tAdversary setup\tPlayer source\tPlayer fleet ID\tPlayer Adversary setup\tObjective layout\tPlayer control";
-    private static final String SUMMARY=FLEET+"\t"+FleetStats.EXTRA+"\t"+BatchSummary.HEADER;
+    private static final String SUMMARY=FLEET+"\t"+FleetStats.EXTRA+"\tFights with launchers\tFights with Thrush\t"+BatchSummary.HEADER;
     private static final String ID="Run\tPlayer outcome\tCombat ID\tSide\t";
 
     Reports(Batch b) {
         report=new BatchReport(b,System.currentTimeMillis());
         String player=b.selectedPlayer || b.playerId!=null?b.playerLabel:"Campaign fleet";
-        prefix=ExportFiles.folder("Reports",report.setup.started(),ExportFiles.label(player,36)+" vs "+ExportFiles.label(b.label,36));
-        report.folder=prefix;
-        String data=prefix+"Data/";
-        runs=new ReportTable(data+"runs","Run\tOutcome\tCombat ID\tSeconds\tMap seed\tObjectives\tDCR file\tSide\tEnemy deploy all\t"+RUN_METRICS);
-        ships=new ReportTable(data+"ships",ID+"Ship ID\tShip\tClass\tDP\tStatus\tDeployed seconds\t"+METRICS+"\t"+Stats.FIGHTERS);
-        fleets=new ReportTable(data+"fleets",ID+"Commander\tFlagship\tShip ID\tName\tHull\tCR\tHull fraction\tMothballed\tOverride\tCaptain\tLoadout\tFleet group\tGroup commander");
+        output=ExportFiles.reports(report.setup.started(),ExportFiles.label(player,36)+" vs "+ExportFiles.label(b.label,36));
+        runs=new ReportTable(output,"Data/runs","Run\tOutcome\tCombat ID\tSeconds\tMap seed\tObjectives\tDCR file\tSide\tEnemy deploy all\t"+RUN_METRICS);
+        ships=new ReportTable(output,"Data/ships",ID+"Ship ID\tShip\tClass\tDP\tStatus\tDeployed seconds\t"+METRICS+"\t"+Stats.FIGHTERS+"\tHull ID");
+        fleets=new ReportTable(output,"Data/fleets",ID+"Commander\tFlagship\tShip ID\tName\tHull\tCR\tHull fraction\tMothballed\tOverride\tCaptain\tLoadout\tFleet group\tGroup commander");
         var options=new StringBuilder();
         row(options,b.label,b.id,b.count,b.speed,b.deploy,b.reroll,b.objectives!=ObjectiveLayout.OFF,report.setup.size(),
                 b.opponent.get(0).hasTag(Adversary.APPLIED),b.selectedPlayer?"Picker":"Campaign",
@@ -177,7 +176,7 @@ final class Reports {
             if (!id.equals(c[0])) continue;
             if (c.length==16) {
                 int side=sideIndex(c[1]);
-                if (side>=0) stats[side].missileRow(c);
+                if (side>=0) stats[side].missiles.readRow(c);
             } else if (c.length==17 && !c[8].equalsIgnoreCase("fighter")) {
                 int side=sideIndex(c[3]);
                 if (side>=0 && SIDE[1-side].equals(c[7])) stats[side].empRow(c);
@@ -186,7 +185,7 @@ final class Reports {
     }
 
     private static Stats weapon(Map<Weapon,Stats> fire,Ship source,String name) {
-        var key=new Weapon(source.owner,Objects.toString(source.hullClass,""),Objects.toString(name,""));
+        var key=new Weapon(Hull.of(source),Objects.toString(name,""));
         return fire.computeIfAbsent(key,k->new Stats());
     }
     String score() {
@@ -196,15 +195,20 @@ final class Reports {
     }
 
     void incomplete(Batch b,String reason) throws IOException {
+        report.interrupted=true;
         if (b.completed==0) return;
         var line=new StringBuilder();
         row(line,b.completed+1,reason,"","",b.seed,b.layout,"","","");
         append(line,"\t".repeat(RUN_METRICS.split("\t").length-1));
-        fleets.add((b.completed+1)+"\t"+cell(reason)+"\t\t",manifest);
-        fleets.flush();
-        runs.add("",line);
-        runs.flush();
-        report.interrupted=true;
+        String key=(b.completed+1)+"\t"+cell(reason)+"\t\t";
+        try {
+            int size=fleets.size(key,manifest);
+            runs.commit(line);
+            fleets.add(key,manifest,size);
+        } catch (IOException error) {
+            report.exportIssue="Export incomplete. "+error.getMessage();
+            throw error;
+        }
     }
 
     BatchReport.Fight complete(Batch b,CombatResult c,boolean won,String path) throws IOException {
@@ -232,7 +236,7 @@ final class Reports {
             Stats damage=byShip.get(ship.id);
             battle[ship.owner].field(ship,time,damage);
             row(detail,SIDE[ship.owner],ship.id,ship.name,ship.hullClass,ship.deploymentPoints,ship.status,rounded(time));
-            append(detail,damage==null?NO_DAMAGE:damage.allDamageColumns());
+            append(detail,(damage==null?NO_DAMAGE:damage.allDamageColumns())+"\t"+cell(ship.hullId));
         }
         var details=CombatDetails.of(c);
         includeRows(battle,c.combatId,details.missiles());
@@ -240,25 +244,32 @@ final class Reports {
         int run=b.completed+1;
         String result=won?"WIN":"LOSS";
         String key=run+"\t"+result+"\t"+cell(c.combatId)+"\t";
-        fleets.add(key,manifest);
-        ships.add(key,detail);
+        int fleetSize=fleets.size(key,manifest);
+        int shipSize=ships.size(key,detail);
         var lines=new StringBuilder();
         for (int i=0;i<2;i++) {
             row(lines,run,result,c.combatId,rounded(c.combatDurationSeconds),b.seed,b.layout,path,SIDE[i],b.context.enemyDeployAll);
             append(lines,battle[i].columns()+"\t"+rounded(b.wallSeconds)+"\t"+
                     (b.wallSeconds>0?rounded(c.combatDurationSeconds/b.wallSeconds):"")+"\t"+battle[i].extraColumns());
         }
-        runs.add("",lines);
-        runs.flush();
         var fight=Fight.of(won,c.combatDurationSeconds,battle);
+        // DCR is on disk. Commit the run before adding its detail or changing any totals.
+        runs.commit(lines);
+        report.folder=output.path();
+        fleets.add(key,manifest,fleetSize);
+        ships.add(key,detail,shipSize);
         report.record(c,fight,battle,byShip,b.deployed,fire);
         report.recordSettings(c,flagships,b.wallSeconds,b.context.enemyDeployAll);
-        summary();
-        pendingWeapons=true;
-        // The game counts every rewrite against its session limit. Checkpoint large batches.
-        if (run<=20 || run%10==0 || run==b.count) flush(run==b.count);
-        Global.getLogger(BlackBox.class).info(prefix+" "+run+" "+score()+" "+path);
+        pendingSummary=pendingWeapons=true;
         return fight;
+    }
+
+    void checkpoint(boolean last) throws IOException {
+        int run=report.played();
+        summary();
+        // The game counts every rewrite against its session limit. Checkpoint large batches.
+        if (run<=20 || run%10==0 || last || ships.hasFullPart() || fleets.hasFullPart()) flush(last);
+        Global.getLogger(BlackBox.class).info(output.location()+" "+run+" "+score());
     }
 
     private void summary() throws IOException {
@@ -268,26 +279,32 @@ final class Reports {
             int wins=i==0?report.wins:n-report.wins;
             row(rows,SIDE[i],n,wins,rounded(100d*wins/n),rounded(report.seconds));
             var stats=report.totals[i];
-            String metrics=stats.columns()+"\t"+stats.extraColumns()+"\t"+BatchSummary.columns(report.fights,i);
+            String metrics=stats.columns()+"\t"+stats.extraColumns()+"\t"+stats.missiles.directFights
+                    +"\t"+stats.missiles.thrushFights+"\t"+BatchSummary.columns(report.fights,i);
             append(rows,metrics+"\t"+settings);
         }
-        ExportFiles.write(prefix+"Data/batch.tsv",rows.toString());
+        output.write("Data/batch.tsv",rows.toString());
+        pendingSummary=false;
     }
 
     private void flush(boolean finished) throws IOException {
         ships.flush();
         fleets.flush();
+        weapons(finished);
+    }
+
+    private void weapons(boolean finished) throws IOException {
         if (!pendingWeapons) return;
-        String header="Side\tClass\tWeapon\t"+METRICS+"\t"+Stats.FIGHTERS;
+        String header="Side\tClass\tWeapon\t"+METRICS+"\t"+Stats.FIGHTERS+"\tHull ID";
         var rows=new StringBuilder();
         for (var w:report.weapons.keySet().stream().sorted(Comparator.comparingInt(Weapon::side)
-                .thenComparing(Weapon::hull).thenComparing(Weapon::name)).toList()) {
-            row(rows,SIDE[w.side()],w.hull(),w.name());
-            append(rows,report.weapons.get(w).allDamageColumns());
+                .thenComparing(w->w.hull().name()).thenComparing(w->w.hull().id()).thenComparing(Weapon::name)).toList()) {
+            row(rows,SIDE[w.side()],w.hull().name(),w.name());
+            append(rows,report.weapons.get(w).allDamageColumns()+"\t"+cell(w.hull().id()));
         }
         // The rankings change size. Only split the final snapshot so an old part can't survive a rewrite.
         if (!finished && header.length()+2+rows.length()>ExportFiles.PART_SIZE) return;
-        var table=new ReportTable(prefix+"Data/weapons",header);
+        var table=new ReportTable(output,"Data/weapons",header);
         table.add("",rows);
         table.flush();
         pendingWeapons=false;
@@ -295,21 +312,33 @@ final class Reports {
 
     BatchReport result() { return report; }
 
-    String finish(int completed) {
-        if (completed==0) return "No battles completed in this batch.";
-        if (report.played()!=completed) return "Export interrupted. Check Data/runs.tsv for saved fights.";
+    private interface Write { void save() throws IOException; }
+
+    private void finishFile(Write write) {
         try {
-            flush(true);
+            write.save();
         } catch (IOException | RuntimeException error) {
             Global.getLogger(BlackBox.class).error("Could not finish the batch tables",error);
-            return "Some tables could not be saved. Check starsector.log.";
+            report.exportIssue=Objects.toString(report.exportIssue,"Export incomplete.")+" "+error.getMessage();
         }
+    }
+
+    String finish(int completed) {
+        if (completed==0) return report.exportIssue==null?"No battles completed in this batch.":report.exportIssue;
+        if (report.played()!=completed) return report.exportIssue="Export interrupted. Check Data/runs.tsv for saved fights.";
+        // Retry each outstanding file independently. One unwritable table must not block the rest.
+        finishFile(runs::flush);
+        if (pendingSummary) finishFile(this::summary);
+        finishFile(ships::flush);
+        finishFile(fleets::flush);
+        finishFile(()->weapons(true));
+        if (report.exportIssue!=null) return report.exportIssue;
         try {
-            ExportFiles.write(prefix+"Report.html",new HtmlReport(report).render());
+            output.write("Report.html",new HtmlReport(report).render());
             return "Open Report.html for the summary, Data for the tables or DCR for individual fights.";
         } catch (IOException | RuntimeException | LinkageError error) {
             Global.getLogger(BlackBox.class).warn("Could not write Report.html",error);
-            return "Could not create Report.html. The tables in Data and combat reports in DCR are saved.";
+            return report.exportIssue="Could not create Report.html. The tables in Data and combat reports in DCR are saved.";
         }
     }
 

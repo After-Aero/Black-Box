@@ -49,6 +49,7 @@ Black Box lets you do ***A LOT*** of things.
 
 ## What you need
 
+> **Look in `mods/Black Box Exports/`.** Open `Reports/` for combat results or `Fleets/` for modding files.<br>
 > **Open `Report.html` in your browser to read the results.** It works offline. The raw data and every individual fight are in the same [batch folder](#comparing-a-whole-batch).<br>
 > Batch reports and modding exports no longer use `.data`. You get ready-to-use `.tsv`, `.variant`, `.json` and `.csv` files.<br>
 *< The Friend/Handler/Overseer provides >*
@@ -59,7 +60,7 @@ Black Box runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and 
 
 **LunaLib** is optional. Under **Black Box**, you can enable **Deploy All** for ordinary campaign battles.
 
-**Updating?** Restore any borrowed campaign fleets first. If you still need to unpack old `.data` files in `Exports/`, use `Unpack Fleet.html` from [0.6.0](https://github.com/After-Aero/Black-Box/releases/tag/v0.6.0). Replace the old mod folder and enable Black Box in the launcher.
+**Updating?** Restore any borrowed campaign fleets first. Replace the Black Box mod folder and enable it in the launcher. Leave `Black Box Exports/` in place.
 
 Saved fleets from 0.6.0 stay where they are. Coming from 0.5.0? Move your old `Fleets` folder, including `index.data`, into `saves/common/Black Box/`. [Changelog](Changelog.txt)
 
@@ -76,7 +77,7 @@ On the campaign map, close any open menus and press **Shift + F9**.
 
 Want to fly it yourself? **Fight it myself** gives you one battle with normal controls, even if you have the campaign Admiral AI switched on. You choose what to deploy, give orders and fly your flagship. Your batch settings stay put. You get the same reports, marked **Manual** in Intel and `Data/batch.tsv`.
 
-Each fight starts with fresh copies of both fleets. Your ships bring their current fits, officers, hull damage and combat readiness. Losses stay in the simulation. You don't accept a contract, earn a bounty or get to keep the wrecks.
+Each fight starts with fresh copies of both fleets. Ships keep their fits, officers, damage and base combat readiness (CR). Both sides fight fully crewed, so campaign crew shortages have no effect. Losses stay in the simulation. You don't accept a contract, earn a bounty or get to keep the wrecks.
 
 Press **Shift + F9** during a fight to stop the batch and discard that fight. **Stop here** between fights keeps the last result. The first completed fight creates the report folder. Each result goes straight to disk.
 
@@ -94,7 +95,7 @@ Close the picker and open **E → Black Box**. Your last five batches carry over
 
 Open a batch and scroll through **Report** to see what each win cost you, which ships survived and which weapons did the most damage. The bars show how much of your deployed DP you lost in each fight.
 
-**Compare** puts two batches side by side. Under **Ships** and **Weapons**, click a column to sort or hover over a row for details. The [TSV exports](#comparing-a-whole-batch) go further.
+**Compare** puts two batches side by side and flags differences in battle settings, including **Deploy All** on either side. You can switch tabs without losing your comparison or changing sides. Under **Ships** and **Weapons**, click a column to sort or hover over a row for details. The [TSV exports](#comparing-a-whole-batch) go further.
 
 **Fights** lists every run, newest first. Click a row marked **DCR** to open the full report. Intel keeps the last 20 individual reports until you load a save. Every completed fight stays on disk, including single fights and manual battles.
 
@@ -104,7 +105,9 @@ Simulations stay out of DCR's **Combat** history and **L** statistics.
 
 The first fight uses the fleet you previewed. **Fixed for batch** keeps it for every fight. **Regenerate each battle** rolls a new opponent from the second fight onwards. A hand-built fleet may come out exactly the same. Your side stays fixed either way.
 
-Under **Objectives**, choose **Random layout**, **Off** or a fixed layout. Hover to preview it. Comparing refits? Pick the same layout for both batches. The capture points stay put while terrain can still vary.
+Comparing refits? Pick the same opponent from **Saved fleets** for both batches. Rolling the same faction at the same DP can give you different ships.
+
+Under **Objectives**, choose **Random layout**, **Off** or a fixed layout. Hover to preview it. Use the same fixed layout in both batches to keep the capture points in place. Terrain can still vary.
 
 **Player Deploy All** tells your admiral to send in reinforcements as deployment points free up. The usual DP limit still applies.
 
@@ -140,21 +143,23 @@ Choose **Shift + F9 → Save, import or export fleet**. Enter a name for your sa
 
 Save your fleet, refit it and save it again. If you reuse the name, you keep both versions. Under **Saved fleets**, pick the first version and choose **Use as my side**. Pick the second and choose **Use as opponent...**. Now you can settle the five vents argument without leaving the game.
 
-Each battle starts with the loadouts, captains, AI cores, hull damage and combat readiness you saved. To refit an old lineup, choose **Replace my campaign fleet...** on a test save. You'll need the mods that supply the ships, equipment and skills.
+Each battle starts with the loadouts, captains, AI cores, damage and base CR you saved. To refit an old lineup, choose **Replace my campaign fleet...** on a test save. You'll need the mods that supply the ships, equipment and skills.
 
-To share a fleet, send its `.data` file from `saves/common/Black Box/Fleets/`. Leave `index.data` alone. Put a fleet someone sent you in the same folder and enter its filename under **Save, import or export fleet → Import Black Box Fleet by filename...**.
+To share a fleet, send its `.data` file from `saves/common/Black Box/Fleets/`. Leave `index.data` alone. If the filename is taken, rename the incoming file first. Keep the `.data` extension. Put it in the same folder and enter its filename under **Save, import or export fleet → Import Black Box Fleet by filename...**.
 
 To delete a version, open it in **Saved fleets** and choose **Delete saved fleet...**. Check the filename before you confirm. This permanently deletes that version across all campaigns.
 
 ### Exporting files for a mod
 
-Each folder in `saves/common/Black Box/Exports/` shows the date, fleet name and export type. The `.variant`, `.json` and `.csv` files are ready to use.
+Open **`mods/Black Box Exports/Fleets/`**. Each export gets its own folder with the date, fleet name and export type. The `.variant`, `.json` and `.csv` files are ready to use.
+
+If Black Box can't start the export there, it uses `saves/common/Black Box/Exports/`. Earlier exports stay where they are. For packed `.data` exports, use `Unpack Fleet.html` from [0.6.0](https://github.com/After-Aero/Black-Box/releases/tag/v0.6.0).
 
 ## What Black Box adds to DCR
 
 **In game**, the combat summary separates damage to ships from damage to fighters for both fleets. The weapon table puts **Ship dmg** and **Fighter dmg** alongside the kill counts. Both damage columns include shields, armor and hull.
 
-If either fleet deploys a Diable micromissile launcher, the summary also shows launches and how many missiles were airborne. Zero launches means the launchers never fired.
+DCR counts direct micromissile launches from Diable ships and Valiant fighters. Each micromissile released by a Thrush counts separately under **Thrush splits**. The airborne average and peak include both sources together.
 
 For Black Box fights, open `DCR/` in the [batch folder](#comparing-a-whole-batch). Fight 3 is `003.tsv`. Exporting it again from Intel writes to the same place. Ordinary campaign exports stay in `saves/common/DetailedCombatResults/`.
 
@@ -162,11 +167,13 @@ In **Damage**, filter **Target Ship** to **Fighters**. Each row totals the damag
 
 **EMP damage by target** shows how much EMP each weapon dealt to each target. For weapon and engine disables, **EMP only** means the hit dealt no physical damage. **Mixed** means it did. **Through shield** marks a piercing arc. An **Exposed** hit can still land on armor.
 
-In **Micromissile launches**, filter **Scope** to **Fleet** for Diable's direct launcher totals. **Mean airborne** and **Peak airborne** tell you how many missiles were in flight at once. The **Ship** and **Hull** rows count those launches again. Look there for **Thrush splits**, which the fleet totals exclude. The Entity/Container/Trials maintains a working relationship with the Corporation.
+In **Micromissile launches**, use **Fleet** for direct launches. If a side fielded a Thrush, use **Saturation** for its combined airborne counts. **Ship** and **Hull** break down the same missiles by source. The Entity/Container/Trials maintains a working relationship with the Corporation.
 
 ## Comparing a whole batch
 
-Open **`saves/common/Black Box/Reports/`**. Each folder tells you when you ran the test and which fleets fought.
+Open **`mods/Black Box Exports/Reports/`**. Each folder tells you when you ran the test and which fleets fought.
+
+If Black Box can't write the first file there, the whole batch goes to `saves/common/Black Box/Reports/`. You'll see the path after the fight and in the batch report under **E → Black Box**.
 
 **Start with `Report.html`.** It works offline and stands on its own. Send it for a quick read or share the whole folder for a closer look. If you stop early, only completed fights count.
 
@@ -182,14 +189,14 @@ For the numbers behind the summary, open **`Data/`**. If your spreadsheet asks f
 | `ships.tsv` | How long each ship was on the field, what it did and whether it came home. |
 | `weapons.tsv` | Damage, kills and interceptions by side, ship class and weapon across the batch. |
 
-Filter **Run** to isolate one fight. A destroyer that spent half the fight in reserve had half the time to shoot. Check **Deployed seconds** before condemning the poor thing.
+Use **Hull ID** to tell ships with the same class name apart. Filter **Run** to isolate one fight. A destroyer that spent half the fight in reserve had half the time to shoot. Check **Deployed seconds** before condemning the poor thing.
 
 Large tables continue in numbered parts, each with its own header. If a DCR report splits, read `003_part001.tsv`, `003_part002.tsv` and so on in order.
 
 * **DP lost** counts disabled and destroyed ships. A 10 DP frigate deployed for two minutes costs 20 DP-minutes. **Ship damage per deployed DP-minute** divides damage to enemy shields, armor and hull by the fleet's total DP-minutes. Ships with zero DP or no recorded time sit this one out.
 * **Fighter damage** adds shields, armor and hull. You also get each separately, plus kills.
 * **Confirmed EMP through shields %** tells you what share of tracked ship EMP went through shields. **Unknown EMP contact %** tells you how much the tracker couldn't classify. Neither measures the odds of piercing a shield.
-* **Fights with launchers** tells you how many fights went into each side's launch rate, average airborne count and peaks. Under **Micros**, a blank means no direct launcher deployed. Zero means one deployed and never fired. Thrush splits count separately.
+* **Micros** counts direct launches. A blank means no launcher deployed. Zero means one deployed and never fired. **Fights with launchers** counts the fights used for the launch rate. **Fights for saturation** includes Thrush-only fights too. Each fight counts once per side.
 * **Win %** comes with a 95% Wilson interval. A wide interval means the result is still imprecise. It assumes independent fights under the same conditions.
 
 ## Watch an ordinary battle

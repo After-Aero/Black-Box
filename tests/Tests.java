@@ -50,6 +50,7 @@ public class Tests {
         });
     }
     static final Map<String,String> files=new HashMap<>();
+    static boolean readOnlyMods;
     static final MemoryAPI memory=stub(MemoryAPI.class,(k,a)->null);
     static PersonAPI person(){
         var stats=stub(MutableCharacterStatsAPI.class,(k,a)->k.equals("getCommandPoints")?new MutableStat(5):null);
@@ -75,6 +76,7 @@ public class Tests {
         return member(v,c,0);
     }
     static FleetMemberAPI member(ShipVariantAPI v,PersonAPI c,float dp){
+        ShipVariantAPI[] fit={v};
         PersonAPI[] captain={c},admiral={null};
         String id="m"+(++ids);
         boolean[] flag={true};
@@ -86,7 +88,8 @@ public class Tests {
             default -> null;
         });
         return stub(FleetMemberAPI.class,(k,a)->switch(k) {
-            case "getVariant" -> v;
+            case "getVariant" -> fit[0];
+            case "setVariant" -> fit[0]=(ShipVariantAPI)a[0];
             case "getDeploymentPointsCost" -> dp;
             case "getId" -> id;
             case "setFleetCommanderForStats" -> admiral[0]=(PersonAPI)a[0];
@@ -94,7 +97,7 @@ public class Tests {
             case "getCaptain" -> captain[0];
             case "setCaptain" -> captain[0]=(PersonAPI)a[0];
             case "getRepairTracker" -> tracker;
-            case "getStatus" -> stub(FleetMemberStatusAPI.class,(s,x)->s.equals("getHullFraction")?1f:null);
+            case "getStatus" -> stub(FleetMemberStatusAPI.class,(s,x)->switch(s){ case "getNumStatuses" -> 1; case "getHullFraction" -> 1f; default -> null; });
             case "getHullId" -> "test_hull";
             case "getHullSpec" -> stub(ShipHullSpecAPI.class,(s,x)->switch(s) {
                 case "getHullName" -> "Vapor";
@@ -164,7 +167,7 @@ public class Tests {
         });
     }
     static final Map<Class<?>,Object> registered=new HashMap<>();
-    private static java.io.InputStream asset(String name) {
+    static java.io.InputStream asset(String name) {
         try { return Files.newInputStream(Path.of(name)); }
         catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
     }
@@ -215,7 +218,10 @@ public class Tests {
             case "getBattleSize" -> 400;
             case "openStream" -> asset((String)a[0]);
             case "getModManager" -> stub(ModManagerAPI.class,(s,x)->s.equals("isModEnabled") ? mods.contains(x[0]) : null);
-            case "writeTextFileToCommon" -> files.put((String)a[0],(String)a[1]);
+            case "writeTextFileToCommon" -> {
+                if (readOnlyMods && ((String)a[0]).startsWith(ExportFiles.REPORTS)) throw new SecurityException("Read-only mods");
+                yield files.put((String)a[0],(String)a[1]);
+            }
             case "fileExistsInCommon" -> files.containsKey(a[0]) || files.keySet().stream().anyMatch(f->f.startsWith(a[0]+"/"));
             case "readTextFileFromCommon" -> files.get(a[0]);
             default -> null;
@@ -261,7 +267,7 @@ public class Tests {
         assert end[0]==cancel;
     }
     static void checkNoReport(Batch b) {
-        assert files.keySet().stream().noneMatch(path->path.startsWith(b.report.prefix)):b.report.prefix;
+        assert files.keySet().stream().noneMatch(path->path.startsWith(b.report.output.path())):b.report.output.path();
     }
     static void checkReport(Batch b,boolean won) throws Exception {
         checkReport(b,won,(b.manual?"manual":"test")+b.completed);
@@ -296,7 +302,7 @@ public class Tests {
         assert right.status==(won?ShipStatus.DISABLED:ShipStatus.OK);
         if (won) {
             assert station.status==ShipStatus.DESTROYED;
-            var detail=files.get(b.report.prefix+"Data/ships.tsv");
+            var detail=files.get(b.report.output.path()+"Data/ships.tsv");
             assert detail.lines().filter(line->line.contains("\t"+relay.getId()+"\t")).count()==1;
         }
     }
@@ -528,7 +534,7 @@ public class Tests {
         manual.stopped="Interrupted";
         ui.backFromEngagement(null);
         assert BlackBox.batch==null && buttons.contains("back");
-        assert screen.text().contains("No battles completed") && !screen.text().contains("saves/common/");
+        assert screen.text().contains("No battles completed") && !screen.text().contains("saves/common/") && !screen.text().contains("mods/Black Box Exports/");
         checkNoReport(manual);
         ui.optionSelected("","back");
         ui.optionSelected("","start");
@@ -544,23 +550,24 @@ public class Tests {
         assert BlackBox.batch.context.getPlayerFleet()!=BlackBox.batch.playerTemplates.get(0);
         assert campaignSettings.isEmpty();
         var pending=BlackBox.batch;
-        assert pending.report.prefix.startsWith("Black Box/Reports/");
+        assert pending.report.output.path().startsWith("Black Box Exports/Reports/");
         checkNoReport(pending);
         assert settings.get("idleWhileWindowNotVisible").equals(false);
         BlackBox.batch.stopped="Interrupted";
         ui.backFromEngagement(null);
         assert BlackBox.batch==null && settings.equals(before) && buttons.contains("back");
-        assert screen.text().contains("No battles completed") && !screen.text().contains("saves/common/");
+        assert screen.text().contains("No battles completed") && !screen.text().contains("saves/common/") && !screen.text().contains("mods/Black Box Exports/");
         checkNoReport(pending);
         ui.optionSelected("",screen.escape);
         ui.optionSelected("","start");
         var saved=BlackBox.batch;
         saved.attached=true;
         checkReport(saved,true,"picker");
-        assert files.get(saved.report.prefix+"Data/batch.tsv").contains("Picker\tdweller/high");
-        assert files.get(saved.report.prefix+"Data/batch.tsv").contains("\t30\t");
+        assert files.get(saved.report.output.path()+"Data/batch.tsv").contains("Picker\tdweller/high");
+        assert files.get(saved.report.output.path()+"Data/batch.tsv").contains("\t30\t");
         ui.optionSelected("","stop");
-        assert files.containsKey(saved.report.prefix+"Report.html") && screen.text().contains("Open Report.html");
+        assert files.containsKey(saved.report.output.path()+"Report.html") && screen.text().contains("Open Report.html");
+        assert screen.text().contains("mods/"+saved.report.output.path()):screen.text();
         assert "back".equals(screen.escape) && buttons.contains("categories");
         ui.optionSelected("","categories");
         assert buttons.contains("generate") && buttons.contains("fleet/clear");
@@ -658,6 +665,7 @@ public class Tests {
         BountyTests.run();
         AskoniaTests.run();
         Global.setFactory(stub(FactoryAPI.class,(k,a)->switch(k) {
+            case "createEmptyFleet" -> fleet(false);
             case "createPerson" -> AdversaryTests.pilot();
             case "createFleetMember" -> member((ShipVariantAPI)a[1],null);
             default -> null;
@@ -668,6 +676,7 @@ public class Tests {
         var source=fleet(true);
         checkCopiedCR(source,100f,1f); // Montressor escorts in Tania 1.5.0
         checkCopiedCR(source,1f,1f);
+        checkCopiedCR(source,.85f,.85f);
         checkCopiedCR(source,source.getFlagship().getRepairTracker().getMaxCR(),.7f);
         checkCopiedCR(source,.53f,.53f);
         checkCopiedCR(source,0f,0f);
@@ -744,12 +753,12 @@ public class Tests {
         BlackBox.batch=null;
         System.out.println("Observer checks passed. Default off, Shift+F9 when off, saved on/off, manual missions and refit, simulation Deploy All on/off, cancellation.");
         assert b.report.score().contains("50.0%");
-        String[] summary=files.get(b.report.prefix+"Data/batch.tsv").split("\\R");
+        String[] summary=files.get(b.report.output.path()+"Data/batch.tsv").split("\\R");
         String[] player=summary[1].split("\t");
         assert player[7].equals("160.0") && player[12].equals("60.0") && player[13].equals("160.0") && player[14].equals("1"):Arrays.toString(player);
         String[] other=summary[2].split("\t");
         assert other[14].equals("1") && other[15].equals("1"):Arrays.toString(other);
-        assert files.get(b.report.prefix+"Data/runs.tsv").contains("Interrupted");
+        assert files.get(b.report.output.path()+"Data/runs.tsv").contains("Interrupted");
         for (var entry:files.entrySet()) {
             if (!entry.getKey().contains("/Data/")) continue;
             String file=entry.getValue();
@@ -757,21 +766,24 @@ public class Tests {
             for(String line:file.split("\\R")) assert line.split("\t",-1).length==n:line;
         }
         String large="record\tline\r\n".repeat(185000);
-        var path=ExportFiles.writeParts("parts/big",large);
+        var parts=ExportFiles.reports(1234,"Split");
+        var path=parts.writeParts("parts/big",large);
         assert path.contains("part003");
         StringBuilder reconstructed=new StringBuilder();
         for(int part=1;part<=3;part++) {
-            var fragment=files.get("parts/big_part00"+part+".tsv");
+            var fragment=files.get(parts.path()+"parts/big_part00"+part+".tsv");
             assert fragment.length()<=900000 && fragment.endsWith("\r\n");
             reconstructed.append(fragment);
         }
         assert reconstructed.toString().equals(large);
-        AggregateTests.run(summary,files.get(b.report.prefix+"Data/runs.tsv"));
+        AggregateTests.run(summary,files.get(b.report.output.path()+"Data/runs.tsv"));
         ReportTests.run(b,dialog);
+        CollectorTests.run(dialog);
+        WriteFailureTests.run(dialog);
         if(args.length>0){
             var stats=new FleetStats[]{new FleetStats(),new FleetStats()};
             for(String kind:List.of("Micros","EMP")) Reports.includeRows(stats,"40eeeff5",Files.readString(Path.of(args[0],"DCR_"+kind+"_40eeeff5.data.data")));
-            assert stats[0].micros==7058 && stats[1].micros==7394;
+            assert stats[0].missiles.direct==7058 && stats[1].missiles.direct==7394;
             assert stats[0].pierce>=1350 && stats[0].weapons>=11;
             System.out.println("Live DCR input verified. Launches 7058 / 7394, through shield EMP "+stats[0].pierce);
         }

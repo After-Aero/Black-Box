@@ -2,10 +2,12 @@
 UNRELEASED
 ===============================================================================
 
-One folder per batch
-* Look in saves/common/Black Box/Reports/ for the date and fleet names.
+One place for exports
+* Open mods/Black Box Exports/ next to the mod. Reports/ holds each batch by date and fleet names. Fleets/ holds variants, officers and Diable exports.
+* If Black Box can't start an export there, it uses the usual folders under saves/common/Black Box/ and shows you the path. Earlier exports stay put.
 * Stop during the first fight and Black Box leaves no folder behind. Stop later and you keep every completed fight.
-* Open Report.html for the cost of each win, ship performance and top weapons on both sides. It works offline. You can share it on its own.
+* Report.html names both fleets in the title. It works offline and you can share it on its own.
+* More than 20 fights? The ship and fleet comparisons come first. Every fight is still listed below.
 * Fight 3 gets DCR/003.tsv, even if you export it again from Intel. Campaign reports stay in DetailedCombatResults/.
 * All five tables live in Data/. Start with batch.tsv for settings and totals. Filter runs.tsv, ships.tsv or fleets.tsv by Run for a single fight. Weapon totals go in weapons.tsv.
 
@@ -15,29 +17,37 @@ Pick a fight (Shift + F9)
 * Search factions by name or ID. Vanilla comes first. Switching factions keeps your DP target and compatible settings.
 * Adjust ship quality and officer count, turn off admiral skills or pick a core grade for Remnants.
 * Preview ships and admiral skills. Esc from battle setup takes you back to the same roll.
+* Both sides fight fully crewed. Ships keep their base CR, including bonuses.
+* Ships keep armor damage and lost modules through copies and fleet saves.
 * "Fight it myself" gives you one fight without Admiral AI. Intel and batch.tsv mark it as Manual.
 
 Intel (E > Black Box)
 * Open a batch and scroll through Report for the cost of each win, losses by ship class and the top weapons on both sides.
-* Compare any two of your last five batches across campaigns. Black Box flags differences in battle size, objectives, Deploy All and enemy rerolls.
+* Compare any two of your last five batches across campaigns. Black Box flags differences in battle size, objectives, Deploy All on either side and enemy rerolls.
+* Recent batches in Intel start fresh with this update. Your exported reports stay where they are.
+* Switch tabs without losing your comparison or changing sides.
 * Sort ships and weapons by performance. Click a DCR row in Report or Fights to open that fight. The last 20 stay available until you load a save.
 * "Original fleet in custody" shows what you left behind and how to get it back. The notice stays until you restore your fleet.
 
 Combat data
 * Batches now track DP fielded and lost, damage per deployed DP-minute, damage to fighters, fighter kills and how much tracked EMP got through shields.
 * Look in batch.tsv for average DP lost per win, variation in fight times and losses, and a 95% confidence interval for the win rate.
-* Micromissile averages and peaks only count fights where that side deployed launchers. Thrush splits count separately.
+* Direct micromissile launches include Diable's built-ins and Valiant fighters. Thrush splits count separately. The airborne average and peak include both.
+* DCR skips sides without launchers. A zero means the launcher deployed and never fired.
+* Black Box skips the micromissile scan when Diable's projectile isn't loaded.
 * Large reports now split into numbered parts so you keep the EMP and micromissile data.
+* Two hulls called Nova? Black Box keeps their results separate. Look for Hull ID in ships.tsv and weapons.tsv.
+* If DCR stops collecting, the fight doesn't count. If a file fails to save, Black Box stops and tells you which one.
 * No more .data.data files for new fights. Keep the old ones for earlier campaign reports.
 
 Menus and fleet saves
 * Armadas, patrols, defense fleets and Askonia moved to "Vanilla faction presets". Remnant, Threat and Dwellers share a menu. Tania, IBB and Knights of Ludd are under "Modded encounters".
 * Shift + F9 highlights "Restore original fleet and skills" when available. It also warns you if campaign Admiral AI is on.
+* The command shuttle stays out of simulations and exports after you reload a save.
 * Go straight back to the main menu after a batch. Esc still takes you back to setup.
 * Saving and importing share a menu. "Save fleet in Black Box" comes first.
 * Diable export is hidden by default. Turn it on under LunaLib > Black Box.
-* Delete individual versions under "Saved fleets". Check the filename first. Deletion affects every campaign.
-* Modding export folders now show the date, fleet name and export type.
+* "Saved fleets" numbers duplicate names and blocks deletion if the file changed since preview. Deleting a version affects every campaign.
 
 ===============================================================================
 DATE: 29/12/2026

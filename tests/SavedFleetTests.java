@@ -54,7 +54,8 @@ final class SavedFleetTests {
         });
         var status=stub(FleetMemberStatusAPI.class,(s,x)->switch(s) {
             case "getHullFraction" -> hp[0];
-            case "setHullFraction" -> hp[0]=(float)x[0];
+            case "getNumStatuses" -> 1;
+            case "setHullFraction" -> hp[0]=(float)x[1];
             default -> null;
         });
         boolean[] flag={false};
@@ -78,7 +79,66 @@ final class SavedFleetTests {
         });
     }
 
+    private static FleetMemberAPI damaged(ShipVariantAPI fit,int size) {
+        float[] hull={1f,1f};
+        boolean[] detached=new boolean[2],lost=new boolean[2];
+        float[][][] cells=new float[2][][];
+        var status=stub(FleetMemberStatusAPI.class,(k,a)->switch(k) {
+            case "getNumStatuses" -> 1+fit.getModuleSlots().size();
+            case "getHullFraction" -> a==null?(hull[0]+hull[1])/2:hull[(int)a[0]];
+            case "setHullFraction" -> hull[(int)a[0]]=(float)a[1];
+            case "getArmorCellFractions" -> cells[(int)a[0]];
+            case "disable" -> {
+                Arrays.fill(hull,0);
+                for (int i=0;i<2;i++) cells[i]=new float[size][3];
+                yield null;
+            }
+            case "setDetached" -> detached[(int)a[0]]=(boolean)a[1];
+            case "setPermaDetached" -> lost[(int)a[0]]=(boolean)a[1];
+            case "isDetached" -> detached[(int)a[0]];
+            case "isPermaDetached" -> lost[(int)a[0]];
+            default -> null;
+        });
+        return stub(FleetMemberAPI.class,(k,a)->switch(k) {
+            case "getVariant" -> fit;
+            case "getStatus" -> status;
+            default -> null;
+        });
+    }
+
+    private static void condition() throws Exception {
+        for (var fit:List.of(ExportTests.variant(null),ExportTests.variant(ExportTests.variant(null)))) {
+            var original=damaged(fit,2);
+            var source=original.getStatus();
+            source.disable();
+            source.setHullFraction(0,1f);
+            source.getArmorCellFractions(0)[1][2]=.253f;
+            source.setDetached(1,true);
+            source.setPermaDetached(1,true);
+            var template=damaged(fit,2);
+            ShipCondition.copy(original,template);
+            var data=new LinkedHashMap<String,Object>();
+            ShipCondition.save(template,data);
+            var saved=new org.json.JSONObject(new org.json.JSONObject(data).toString());
+            var loaded=damaged(fit,2);
+            ShipCondition.restore(loaded,saved);
+            var launched=damaged(fit,2);
+            ShipCondition.copy(loaded,launched);
+            for (var member:List.of(template,loaded,launched)) {
+                var status=member.getStatus();
+                assert status.getHullFraction(0)==1f && status.getArmorCellFractions(0)[1][2]==.253f;
+                if (status.getNumStatuses()>1)
+                    assert status.getHullFraction(1)==0 && status.isDetached(1) && status.isPermaDetached(1);
+                status.getArmorCellFractions(0)[1][2]=0f;
+            }
+            assert source.getArmorCellFractions(0)[1][2]==.253f;
+            try { ShipCondition.restore(damaged(fit,3),saved); throw new AssertionError(); }
+            catch (IllegalArgumentException ex) { assert ex.getMessage().contains("Armor grid"); }
+        }
+    }
+
     static void run() throws Exception {
+        condition();
         var fleet=Tests.fleet(false);
         var admiral=ExportTests.player();
         var core=AdversaryTests.pilot();
@@ -94,30 +154,32 @@ final class SavedFleetTests {
         Tests.setup(fleet);
         var export=new FleetExport(fleet,admiral);
         var pack=export.build("Test fleet",FleetExport.Mode.SAVE,export.flagship);
-        assert SavedFleets.save("Test fleet",pack,3).equals("bb_test_fleet");
-        assert SavedFleets.save("Test fleet",pack,3).equals("bb_test_fleet_2");
+        assert SavedFleets.save("Test fleet",pack,3).name().equals("bb_test_fleet");
+        assert SavedFleets.save("Test fleet",pack,3).name().equals("bb_test_fleet_2");
         String json=Tests.files.get(SavedFleets.DIRECTORY+"bb_test_fleet");
         assert new org.json.JSONObject(json).getString("format").equals(SavedFleets.FORMAT);
 
         SavedFleets.refresh();
         assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==2;
-        assert SavedFleets.save("Test fleet",pack,3).equals("bb_test_fleet_3");
+        assert SavedFleets.save("Test fleet",pack,3).name().equals("bb_test_fleet_3");
         assert Tests.files.containsKey("Black Box/Fleets/bb_test_fleet_3");
         SavedFleets.refresh();
         assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==3;
-        var deletion=new SavedFleets.Deletion("saved/bb_test_fleet_2");
+        var deletion=new SavedFleets.Selection("saved/bb_test_fleet_2");
         String second=SavedFleets.DIRECTORY+"bb_test_fleet_2";
-        Tests.files.put(second,json+" ");
+        String secondText=Tests.files.get(second);
+        assert new org.json.JSONObject(secondText).getString("name").equals("Test fleet (2)");
+        Tests.files.put(second,secondText+" ");
         try { deletion.confirm(); throw new AssertionError("Replaced file deleted"); }
         catch (IOException expected) { assert expected.getMessage().contains("changed"); }
-        Tests.files.put(second,json);
+        Tests.files.put(second,secondText);
         // The game can return normally without deleting a read-only file.
         try { deletion.confirm(); throw new AssertionError("Failed deletion reported success"); }
         catch (IOException expected) { assert expected.getMessage().contains("Couldn't delete"); }
         SavedFleets.refresh();
         assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==3;
         for (String invalid:List.of("saved/index","saved/../bb_test_fleet","patrol/knights")) {
-            try { new SavedFleets.Deletion(invalid); throw new AssertionError(invalid); }
+            try { new SavedFleets.Selection(invalid); throw new AssertionError(invalid); }
             catch (IOException expected) {}
         }
 
@@ -130,6 +192,16 @@ final class SavedFleetTests {
         Tests.files.put(SavedFleets.DIRECTORY+"export",new org.json.JSONObject(json).put("format","black-box-1").toString());
         try { SavedFleets.addFile("export.data"); throw new AssertionError(); }
         catch (IOException expected) {}
+
+        SavedFleets.refresh();
+        var names=new HashSet<String>();
+        for (var key:Opponents.find(Opponents.Category.SAVED,"test fleet")) assert names.add(Opponents.label(key));
+        String longName="A".repeat(55)+"\uD801\uDC00"+"BBB";
+        var longPack=export.build(longName,FleetExport.Mode.SAVE,export.flagship);
+        SavedFleets.save(longName,longPack,3);
+        var duplicate=SavedFleets.save(longName,longPack,3);
+        assert duplicate.title().equals("A".repeat(55)+" (2)");
+        assert new SavedFleets.Selection("saved/"+duplicate.name()).title.equals(duplicate.title());
 
         // Only a single .data file follows the fleet to another installation.
         Tests.files.clear();
@@ -211,6 +283,7 @@ final class SavedFleetTests {
         assert !buttons.contains("fleet/again") && buttons.contains("fleet/battle");
         menu.optionSelected("","fleet/battle");
         assert buttons.contains("start") && !buttons.contains("reroll");
+        assert screen.text().contains("fully crewed") && screen.text().contains("base CR");
         menu.optionSelected("","fleet/view");
         assert buttons.containsAll(List.of("fleet/simulate","fleet/confirm"));
         menu.optionSelected("","fleet/simulate");
@@ -227,13 +300,24 @@ final class SavedFleetTests {
             right.getFleetData().removeFleetMember(right.getFlagship());
         }
         assert loaded.getFleetData().getMembersListCopy().size()==3;
-        for (int i=0;i<10;i++) SavedFleets.save("Test fleet",pack,3);
+        for (int i=0;i<10;i++) {
+            var saved=SavedFleets.save("Test fleet",pack,3);
+            assert saved.title().equals("Test fleet ("+(i+2)+")");
+        }
         menu.optionSelected("",Opponents.Category.SAVED);
         menu.optionSelected("","next");
         assert buttons.size()==9 && buttons.containsAll(List.of("prev","next","search","categories"));
         assert !buttons.contains("import");
         menu.optionSelected("","next");
         assert buttons.contains("job/saved/bb_test_fleet_9"):buttons;
+        menu.optionSelected("","job/saved/bb_test_fleet_9");
+        String ninth=SavedFleets.DIRECTORY+"bb_test_fleet_9";
+        String originalNinth=Tests.files.put(ninth,json);
+        menu.optionSelected("","delete/saved/bb_test_fleet_9");
+        assert screen.text().contains("changed") && buttons.stream().noneMatch(SavedFleets.Selection.class::isInstance);
+        assert Tests.files.get(ninth).equals(json);
+        Tests.files.put(ninth,originalNinth);
+        menu.optionSelected("","browse");
         menu.optionSelected("","job/saved/bb_test_fleet_9");
         menu.optionSelected("","delete/saved/bb_test_fleet_9");
         assert screen.text().contains("Test fleet (9)") && screen.text().contains("bb_test_fleet_9.data");
@@ -244,8 +328,8 @@ final class SavedFleetTests {
         menu.optionSelected("",List.copyOf(buttons).get(1));
         assert screen.text().contains("Deleted bb_test_fleet_9.data.") && screen.text().contains("Page 2 of 2");
         assert !Tests.files.containsKey(SavedFleets.DIRECTORY+"bb_test_fleet_9");
-        assert Tests.files.get(SavedFleets.DIRECTORY+"bb_test_fleet").equals(json);
-        assert SavedFleets.save("Test fleet",pack,3).equals("bb_test_fleet_9");
+        assert Tests.files.get(SavedFleets.DIRECTORY+"shared").equals(json);
+        assert SavedFleets.save("Test fleet",pack,3).name().equals("bb_test_fleet_9");
         input[0]="shared";
         menu.optionSelected("","search");
         missing[0]=true;

@@ -39,8 +39,8 @@ public final class ReportPatch {
     @After(target = @MethodMatch(methodName = "computeSummaryHeight", parameterCount = 1))
     public static void reserveSummarySpace(AfterContext context) {
         IntelCombatReport report = context.getInferredSelf();
-        boolean showMicros = MissileReports.summary(report) != null;
-        context.setReturnValue((Integer) context.getReturnValue() + (showMicros ? 84 : 42));
+        int lines = 2 + MissileReports.summary(report).lines();
+        context.setReturnValue((Integer) context.getReturnValue() + lines * 21);
     }
 
     @After(target = @MethodMatch(methodName = "buildSummaryStatsTable", parameterCount = 3))
@@ -53,17 +53,27 @@ public final class ReportPatch {
         addFleetLine(surface, "Enemy damage", DamageByTarget.fleetTotal(enemy));
         IntelCombatReport intel = context.getInferredSelf();
         MissileReports.Summary micros = MissileReports.summary(intel);
-        if (micros != null) {
-            addMicros(surface, "Player", micros.player(), micros.duration());
-            addMicros(surface, "Enemy", micros.enemy(), micros.duration());
-        }
+        addMicros(surface, "Player", micros.player());
+        addMicros(surface, "Enemy", micros.enemy());
     }
 
-    private static void addMicros(TooltipMakerAPI surface, String side, MissileReports.Totals total, double duration) {
-        surface.addPara(side + " micros    %s launched    %s/min    %s avg airborne    %s peak", 3f,
-                Misc.getTextColor(), Misc.getHighlightColor(), format(total.count()),
-                format(total.count() * 60 / duration), String.format(java.util.Locale.ROOT, "%.1f", total.seconds() / duration),
-                format(total.peak()));
+    private static void addMicros(TooltipMakerAPI surface, String side, MissileStats total) {
+        if (total.coveredFights == 0) return;
+        var values = new ArrayList<String>();
+        String label = side + " micros";
+        if (total.directFights > 0) {
+            label += "    %s direct    %s/min";
+            values.add(format(total.direct));
+            values.add(format(total.launchesPerMinute()));
+        }
+        if (total.thrushFights > 0) {
+            label += "    %s Thrush splits";
+            values.add(format(total.splits));
+        }
+        values.add(String.format(java.util.Locale.ROOT, "%.1f", total.meanAirborne()));
+        values.add(format(total.peak));
+        surface.addPara(label + "    %s avg airborne    %s peak", 3f,
+                Misc.getTextColor(), Misc.getHighlightColor(), values.toArray(String[]::new));
     }
 
     private static void addFleetLine(TooltipMakerAPI surface, String label, DamageByTarget total) {

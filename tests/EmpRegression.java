@@ -188,7 +188,7 @@ public final class EmpRegression {
             CampaignReports.onLoad();
             String full=data.scripts.combatanalytics.ExportCheck.tsv(select);
             check(full.contains(sample) && full.endsWith(rows) && full.contains("EMP damage by target"),"combined DCR TSV");
-            check(MissileReports.summarize(List.of(CampaignReports.load("abc"))).player().count()==10,"existing summary");
+            check(MissileReports.summarize(List.of(CampaignReports.load("abc"))).player().direct==10,"existing summary");
             check(!data.scripts.combatanalytics.ExportCheck.tsv(List.of(select.get(0))).contains("EMP damage by target"),"old DCR export");
             System.out.println("DCR TSV + micromissiles + EMP verified");
         }
