@@ -117,7 +117,7 @@ Want 240 DP of Tri-Tachyon against 240 DP of Hegemony? Generate Tri-Tachyon, cho
 ### A word about bounties
 
 Depending on your mod list, you may also see **Modded encounters...** under **Ctrl + B**. That’s where you’ll find unique fleets from other mods.<br>
-*< If they are supported/understood/worthy >*
+*< If they are supported/understood/worthy. >*
 
 **MagicBounties** lists the jobs loaded by MagicLib. Search by mod, name, faction or ID. Some jobs need a target that already exists in your save.
 
@@ -163,7 +163,7 @@ To delete a version, open it in **Saved fleets** and choose **Delete saved fleet
 ### Exporting files for a mod
 
 Open **`mods/Black Box Files/Files for Modders/`**. Each export gets its own folder with the date, fleet name and export type. The `.variant`, `.json` and `.csv` files are ready to use.<br>
-*< The Friend/Handler/Overseer provides >*
+*< The Friend/Handler/Overseer provides. >*
 
 If Black Box can't start the export there, it uses `saves/common/Black Box/Exports/`.
 
@@ -199,7 +199,7 @@ Large tables continue in numbered parts, each with its own header. If a DCR repo
 ## What Black Box adds to DCR
 
 **Black Box also comes with a DCR add-on built for batch testing. You get the extra stats in ordinary campaign battles too.**<br>
-*< Surprise/elation/despair >*
+*< Surprise/elation/despair. >*
 
 **In game**, the combat summary separates damage to ships from damage to fighters for both fleets. The weapon table puts **Ship dmg** and **Fighter dmg** alongside the kill counts. Both damage columns include shields, armor and hull.
 
