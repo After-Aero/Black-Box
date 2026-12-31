@@ -1,5 +1,6 @@
 ===============================================================================
-UNRELEASED
+DATE: 31/12/2026
+VERSION: Version 0.8.0 - "At what cost?"
 ===============================================================================
 
 One place for your files
@@ -28,7 +29,6 @@ Pick a fight (Ctrl + B)
 Intel (E > Black Box)
 * Open a batch and scroll through Report for the cost of each win, losses by ship class and the top weapons on both sides.
 * Compare any two of your last five batches across campaigns. Black Box flags differences in battle size, objectives, Deploy All on either side and enemy rerolls.
-* Recent batches in Intel start fresh with this update. Your exported reports stay where they are.
 * Switch tabs without losing your comparison or changing sides.
 * Sort ships and weapons by performance. Click a DCR row in Report or Fights to open that fight. The last 20 stay available until you load a save.
 * "Original fleet in custody" shows what you left behind and how to get it back. The notice stays until you restore your fleet.
