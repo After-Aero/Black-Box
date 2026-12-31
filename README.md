@@ -9,8 +9,8 @@
 
 **Mother/Amplifier/Void of all balance testing and fleet design tools/objects/constructs.**
 
-*< builder/modder/designer? lucky you.*<br>
-*you have been cleared to conduct/undergo/partake. >* ◼️
+*< Builder/modder/designer? Lucky you.*<br>
+*You have been cleared to conduct/undergo/partake. >* ◼️
 
 You want to find out how your faction/weapon/ship/fleet fares against the vanilla/any roster?<br>
 You're trying to balance a particularly nasty boss fleet?<br>
@@ -25,9 +25,9 @@ Once/Fifty/Five Hundred/*Unknown* times.
 
 After every completed fight, Black Box exports an **[expanded and enhanced Detailed Combat Results (DCR) report](#what-black-box-adds-to-dcr)**.
 
-Black Box shows you exactly how much damage each weapon dealt to fighter shields, armor and hull.
+For instance, Black Box shows you exactly how much damage each weapon dealt to fighter shields, armor and hull. More on that later.
 
-At the end of every batch, Black Box automatically exports an **[HTML report](#html-reports-and-raw-data)**. I wanted a summary modders would actually enjoy reading between refits.
+On top of the [in-game Intel reports](#review-the-results-in-game), Black Box automatically exports an **[HTML report](#html-reports-and-raw-data)** at the end of every batch. I wanted a summary modders would actually enjoy reading between refits.
 
 Remember those five vents? Run 100 fights with them and 100 without, against the same opponent.
 
@@ -36,13 +36,13 @@ You'll know what to look for.
 ![Black Box batch report showing five wins against Maximum Ordo. The first cost 139 DP and the fourth cost 38 DP.](.github/Black-Box-Report.png)
 
 Want the other fleet/enemy/Partner’s ships? Take his fleet into the campaign, refit it and export the lot, officers included, so you can craft your own boss battles/encounters/surprises.<br>
-*< unknowers copy their variants like non-transient/fixed entities. pathetic/funny. >*
+*< Unknowers copy their variants like non-transient/fixed entities. Pathetic/funny. >*
 
 **My job is to give you *extremely high-quality* data. What you do with it is strictly between you, your design philosophy and the Object/Trial/Container.**
 
 Black Box lets you do **<ins>a lot</ins>** of things.
 
-*< you must keep reading/endure. turning back is not permitted/possible. >*
+*< You must keep reading/endure. Turning back is not permitted/possible. >*
 
 ## What you need
 
@@ -115,7 +115,7 @@ Want 240 DP of Tri-Tachyon against 240 DP of Hegemony? Generate Tri-Tachyon, cho
 ### A word about bounties
 
 Depending on your mod list, you may also see **Modded encounters...** under **Ctrl + B**. That’s where you’ll find unique fleets from other mods.<br>
-*< if they are supported/understood/worthy >*
+*< If they are supported/understood/worthy >*
 
 **MagicBounties** lists the jobs loaded by MagicLib. Search by mod, name, faction or ID. Some jobs need a target that already exists in your save.
 
@@ -138,7 +138,7 @@ Choose **Ctrl + B → Save or export fleet**. Enter a name for your save or expo
 - **Save fleet in Black Box** adds your lineup to **Ctrl + B → Saved fleets** across campaigns.
 - **Export variants only** gives you a `.variant` file for each ship and each of its modules.
 - **Export fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
-- **Diable export** (enable in **LunaLib → Black Box**) *< for the author/pencil/slave. >*
+- **Diable export** (enable in **LunaLib → Black Box**) *< For the author/pencil/slave. >*
 
 ### Saved fleets
 
@@ -161,7 +161,7 @@ To delete a version, open it in **Saved fleets** and choose **Delete saved fleet
 ### Exporting files for a mod
 
 Open **`mods/Black Box Files/Files for Modders/`**. Each export gets its own folder with the date, fleet name and export type. The `.variant`, `.json` and `.csv` files are ready to use.<br>
-*< the Friend/Handler/Overseer provides >*
+*< The Friend/Handler/Overseer provides >*
 
 If Black Box can't start the export there, it uses `saves/common/Black Box/Exports/`.
 
@@ -197,7 +197,7 @@ Large tables continue in numbered parts, each with its own header. If a DCR repo
 ## What Black Box adds to DCR
 
 **Black Box also comes with a DCR add-on built for batch testing. You get the extra stats in ordinary campaign battles too.**<br>
-*< surprise/elation/despair >*
+*< Surprise/elation/despair >*
 
 **In game**, the combat summary separates damage to ships from damage to fighters for both fleets. The weapon table puts **Ship dmg** and **Fighter dmg** alongside the kill counts. Both damage columns include shields, armor and hull.
 
@@ -210,7 +210,7 @@ EMP weapons get some much-needed attention. You can see how much EMP each one pu
 **EMP damage by target** shows how much EMP each weapon dealt to each target. For weapon and engine disables, **EMP only** means the hit dealt no physical damage. **Mixed** means it did. **Through shield** marks a piercing arc. An **Exposed** hit can still land on armor.
 
 In rare instances of generosity/force-feeding, your battle report can include extra data for mechanics unique to select mods.<br>
-*< author/again/predictable… >*
+*< Author/again/predictable… >*
 
 ## Watch an ordinary battle
 
@@ -232,4 +232,4 @@ If you’d like to share the files themselves, edit its files or use its code in
 
 **I would tell you to mind who you [share this](https://github.com/After-Aero/Black-Box) with, but you've demonstrated sufficiently good judgement by getting this far.**
 
-*< the preceding statement/lie is part of the selection/elimination process. >*
+*< The preceding statement/lie is part of the selection/elimination process. >*

@@ -217,7 +217,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             if (mode==Mode.SAVE) {
                 var saved=SavedFleets.save(exportTitle,result,export.ships.size());
                 screen("Fleet saved");
-                text.addPara("< you are now available for selection/elimination. >",Color.LIGHT_GRAY).italicize();
+                text.addPara("< You are now available for selection/elimination. >",Color.LIGHT_GRAY).italicize();
                 text.addPara(saved.title(),GOLD);
                 text.addPara("You'll find it under Saved fleets in every campaign. Each fight starts with the damage and base CR you just saved.");
                 text.addPara("To share this fleet, send this file.");
@@ -586,7 +586,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                     exportTitle="";
                     categories(null);
                     text.addPara("Original fleet and skills restored.",GOLD);
-                    text.addPara("< you have been returned to your fleet/labour/dreams. lucky you. >",Color.LIGHT_GRAY).italicize();
+                    text.addPara("< You have been returned to your fleet/labour/dreams. Lucky you. >",Color.LIGHT_GRAY).italicize();
                 }
             }
         } catch (Exception | LinkageError e) {
@@ -634,7 +634,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         options.addOption("Start "+count+" AI battle"+(count==1?"":"s"),"start",GOLD,null);
         options.addOption("Fight it myself","manual",GOLD,"One fight at your usual speed. You deploy, give orders and fly your flagship. The same reports are saved.");
         options.addOptionTooltipAppender("manual",(tip,other)->
-                tip.addPara("< you wish to introduce human error. personally. may we observe/enjoy? >",Color.LIGHT_GRAY,6f).italicize());
+                tip.addPara("< You wish to introduce human error. Personally. May we observe/enjoy? >",Color.LIGHT_GRAY,6f).italicize());
         options.addOption("AI battles     "+count,"count");
         options.addOption("Speed     "+speed+"x","speed");
         options.addOption("Player Deploy All     "+(deploy?"On":"Off"),"deploy");
