@@ -33,7 +33,7 @@ Remember those five vents? Run 100 fights with them and 100 without, against the
 
 You'll know what to look for.
 
-![Black Box batch report showing five wins against Maximum Ordo. The first cost 139 DP and the fourth cost 38 DP.](.github/Black-Box-Report.png)
+[![Open the full Black Box report for five wins against Maximum Ordo. The first cost 139 DP and the fourth cost 38 DP.](.github/Black-Box-Report.png)](https://after-aero.github.io/Black-Box/ "Open the full HTML report")
 
 Want the other fleet/enemy/Partner’s ships? Take his fleet into the campaign, refit it and export the lot, officers included, so you can craft your own boss battles/encounters/surprises.<br>
 *< Unknowers copy their variants like non-transient/fixed entities. Pathetic/funny. >*
