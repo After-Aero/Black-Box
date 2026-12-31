@@ -79,7 +79,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         if (swapped)
             text.addPara("You've replaced your campaign fleet. Restore it before disabling Black Box.",GOLD);
         if (FleetObserver.enabled(Global.getSector()))
-            text.addPara("Campaign Admiral AI is on. Press Shift + F8 on the campaign map to take command back.",GOLD);
+            text.addPara("Campaign Admiral AI is on. Press "+BlackBox.ADMIRAL_SHORTCUT+" on the campaign map to take command back.",GOLD);
         text.addPara("Every completed fight automatically exports an enhanced DCR report and updates the batch summary.",GOLD);
         text.addPara("Intel (E) > Black Box keeps your last 5 batches across campaigns and 20 individual fights until you reload. Every fight stays on disk.");
         text.highlightFirstInLastPara("Intel (E) > Black Box",GOLD);
@@ -549,7 +549,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                     if (PlayerFleetSwap.current()!=null)
                         text.addPara("You'll lose the current test fleet and its refits. Restore still brings back your original fleet.",GOLD);
                     else text.addPara("Black Box keeps your original fleet and skills. It adds crew if the new ships need it.");
-                    text.addPara("Use Shift + F9 to restore your fleet and skills. Purchases, cargo changes and quest progress carry over.");
+                    text.addPara("Use "+BlackBox.SHORTCUT+" to restore your fleet and skills. Purchases, cargo changes and quest progress carry over.");
                     options.addOption("Replace my fleet and skills","fleet/apply");
                     escapeOption("Cancel","fleet/view");
                 }
@@ -616,8 +616,8 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                 ?"Fight the previewed fleet first. Generate a new lineup for each subsequent fight."
                 :"Keep the same ships and captains for this batch.");
         else if (lastRoll!=null) detail("Enemy fleet","This lineup stays fixed for the batch. Comparing refits? Pick the same opponent from Saved fleets.");
-        text.addPara("Shift + F9 stops the fight. Earlier results are saved.");
-        text.highlightFirstInLastPara("Shift + F9",GOLD);
+        text.addPara(BlackBox.SHORTCUT+" stops the fight. Earlier results are saved.");
+        text.highlightFirstInLastPara(BlackBox.SHORTCUT,GOLD);
         options.addOption("Start "+count+" AI battle"+(count==1?"":"s"),"start",GOLD,null);
         options.addOption("Fight it myself","manual",GOLD,"One fight at your usual speed. You deploy, give orders and fly your flagship. The same reports are saved.");
         options.addOptionTooltipAppender("manual",(tip,other)->
@@ -797,8 +797,8 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         countdown=-1;
         screen(batch.manual?"Manual battle":"Battle "+(batch.completed+1)+" of "+batch.count);
         detail("Opponent",batch.label);
-        text.addPara(batch.manual?"Shift + F9 ends this fight without saving a result."
-                :"Shift + F9 stops the batch and discards this fight. Earlier results are safe.");
+        text.addPara(BlackBox.SHORTCUT+(batch.manual?" ends this fight without saving a result."
+                :" stops the batch and discards this fight. Earlier results are safe."));
         BlackBox.batch=batch;
         batch.launch(dialog);
     }

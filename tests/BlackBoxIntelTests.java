@@ -223,7 +223,6 @@ public final class BlackBoxIntelTests {
             default -> null;
         }));
         try {
-            var hotkey=new BlackBox.Hotkey();
             var template=List.of(AdversaryTests.roster());
             swap.fail=true;
             try { PlayerFleetSwap.replace("bad","Bad",template); throw new AssertionError(); }
@@ -236,16 +235,16 @@ public final class BlackBoxIntelTests {
             assert label(notice).contains("Original fleet in custody") && label(notice).contains("First");
             String details=label(notice,IntelInfoPlugin.ListInfoMode.IN_DESC);
             assert details.contains("1 ship ") && details.contains("1 officer ") && details.contains("12");
-            assert details.contains("A\tB") && details.contains("Shift + F9") && details.contains("Restore original fleet and skills");
+            assert details.contains("A\tB") && details.contains("Ctrl + B") && details.contains("Restore original fleet and skills");
             assert details.contains("story points") && details.contains("before disabling Black Box");
             PlayerFleetSwap.replace("generated/hegemony/240","Hegemony / 238 DP",template);
             assert entries.equals(List.of(notice)) && label(notice).contains("Hegemony") && !label(notice).contains("238 DP");
             assert label(notice,IntelInfoPlugin.ListInfoMode.MESSAGES).contains("Black Box / Original fleet in custody");
             assert label(notice,IntelInfoPlugin.ListInfoMode.IN_DESC).equals(details);
-            hotkey.processCampaignInputPreCore(List.of());
+            ShortcutPatch.campaignInput(List.of());
             assert notices.isEmpty();
             dialogOpen[0]=false;
-            hotkey.processCampaignInputPreCore(List.of());
+            ShortcutPatch.campaignInput(List.of());
             assert notices.equals(List.of(notice));
             ui.setSelectedIntel(notice);
             notice.setPlayerVisibleTimestamp(13L);
@@ -258,11 +257,11 @@ public final class BlackBoxIntelTests {
                 assert notice.getPlayerVisibleTimestamp()==13L;
             }
             PlayerFleetSwap.replace("two","Second",template);
-            hotkey.processCampaignInputPreCore(List.of());
+            ShortcutPatch.campaignInput(List.of());
             assert entries.equals(List.of(notice)) && notices.size()==1 && label(notice).contains("Second");
             plugin.beforeGameSave();
             plugin.onGameLoad(false);
-            hotkey.processCampaignInputPreCore(List.of());
+            ShortcutPatch.campaignInput(List.of());
             assert notices.size()==1 && entries.size()==1 && entries.get(0)!=notice;
             var loaded=entries.get(0);
             assert label(loaded).contains("Second") && label(loaded,IntelInfoPlugin.ListInfoMode.IN_DESC).equals(details);
@@ -294,7 +293,7 @@ public final class BlackBoxIntelTests {
             assert entries.size()==20 && !entries.contains(loaded) && ui.getSelectedIntel()==null;
             PlayerFleetSwap.replace("three","Third",template);
             PlayerFleetSwap.restore();
-            hotkey.processCampaignInputPreCore(List.of());
+            ShortcutPatch.campaignInput(List.of());
             assert notices.size()==1 && entries.size()==20;
             swap.checkOriginal();
             entries.clear();

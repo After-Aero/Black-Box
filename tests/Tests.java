@@ -9,6 +9,7 @@ import com.fs.starfarer.api.characters.*;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.fleet.*;
 import com.fs.starfarer.api.input.InputEventAPI;
+import com.fs.starfarer.api.mission.MissionDefinitionAPI;
 import com.fs.starfarer.api.ui.*;
 import data.scripts.combatanalytics.data.*;
 import java.lang.reflect.Proxy;
@@ -17,6 +18,7 @@ import java.util.*;
 import java.util.function.BiFunction;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.util.vector.Vector2f;
+import patchlib.api.context.MethodCallContext;
 
 // JVM fixtures only. No test classes or proxies are shipped in the game jar.
 public class Tests {
@@ -42,9 +44,17 @@ public class Tests {
     static final Map<String,Object> settings=new HashMap<>(Map.of("combatStepsPerFrame",3f,"combatSpeedMult",1.25f,"idleWhileWindowNotVisible",true));
     static final Map<String,Object> campaignSettings=new HashMap<>();
     static int dialogs;
-    static InputEventAPI key(int code) {
+    static InputEventAPI key(int code,String... modifiers) {
+        var held=Set.of(modifiers);
+        boolean[] consumed={false};
         return stub(InputEventAPI.class,(k,a)->switch(k) {
-            case "isKeyDownEvent","isShiftDown" -> true;
+            case "isKeyDownEvent" -> true;
+            case "isShiftDown" -> held.contains("Shift");
+            case "isCtrlDown" -> held.contains("Ctrl");
+            case "isAltDown" -> held.contains("Alt");
+            case "isRepeat" -> held.contains("Repeat");
+            case "consume" -> { consumed[0]=true; yield null; }
+            case "isConsumed" -> consumed[0];
             case "getEventValue" -> code;
             default -> null;
         });
@@ -166,7 +176,6 @@ public class Tests {
             default -> null;
         });
     }
-    static final Map<Class<?>,Object> registered=new HashMap<>();
     static java.io.InputStream asset(String name) {
         try { return Files.newInputStream(Path.of(name)); }
         catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
@@ -175,15 +184,7 @@ public class Tests {
         setup(original,Set.of());
     }
     static void setup(CampaignFleetAPI original,Set<String> mods) {
-        var listeners=stub(com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI.class,(k,a)->switch(k) {
-            case "hasListenerOfClass" -> registered.containsKey(a[0]);
-            case "addListener" -> {
-                assert Boolean.TRUE.equals(a[1]);
-                assert registered.putIfAbsent(a[0].getClass(),a[0])==null : "duplicate listener";
-                yield null;
-            }
-            default -> null;
-        });
+        var listeners=stub(com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI.class,(k,a)->null);
         var ui=stub(CampaignUIAPI.class,(k,a)->{
             if (k.equals("showInteractionDialog")) { dialogs++; return true; }
             return null;
@@ -227,6 +228,34 @@ public class Tests {
             default -> null;
         }));
     }
+    static boolean rivalGetsShortcut(CombatEngineAPI engine,InputEventAPI... input) {
+        var plugins=new ArrayList<EveryFrameCombatPlugin>();
+        var mission=stub(MissionDefinitionAPI.class,(k,a)->{
+            if (k.equals("addPlugin")) plugins.add((EveryFrameCombatPlugin)a[0]);
+            return null;
+        });
+        boolean[] taken={false};
+        var rival=new BaseEveryFrameCombatPlugin() {
+            @Override public void processInputPreCoreControls(float amount,List<InputEventAPI> events) {
+                for (var event:events) if (!event.isConsumed() && event.isKeyDownEvent() && event.isCtrlDown()
+                        && (event.getEventValue()==Keyboard.KEY_A || event.getEventValue()==Keyboard.KEY_B)) {
+                    taken[0]=true;
+                    event.consume();
+                }
+            }
+        };
+        ShortcutPatch.beforeBattleSetup(stub(MethodCallContext.class,(k,a)->{
+            if (k.equals("getCallArg")) return (int)a[0]==0 ? engine.getContext() : mission;
+            if (k.equals("call")) mission.addPlugin(rival);
+            return null;
+        }));
+        assert plugins.contains(rival);
+        for (var plugin:plugins) {
+            plugin.init(engine);
+            plugin.processInputPreCoreControls(0,List.of(input));
+        }
+        return taken[0];
+    }
     static void checkController(Batch b,boolean cancel) {
         checkController(b,cancel,List.of(),false);
     }
@@ -259,11 +288,11 @@ public class Tests {
         }
         assert b.attached && Math.abs(clock.getModifiedValue()-1)<1e-5;
         assert (data.get(FleetObserver.DEPLOY_ALL_ADMIRAL)==ai)==b.deploy;
-        if(cancel) plugin.processInputPreCoreControls(0,List.of(stub(InputEventAPI.class,(k,a)->switch(k) {
-            case "isKeyDownEvent","isShiftDown" -> true;
-            case "getEventValue" -> Keyboard.KEY_F9;
-            default -> null;
-        })));
+        if (cancel) {
+            var stop=key(Keyboard.KEY_B,"Ctrl");
+            assert !rivalGetsShortcut(engine,stop);
+            assert stop.isConsumed() && "Interrupted".equals(b.stopped);
+        }
         assert end[0]==cancel;
     }
     static void checkNoReport(Batch b) {
@@ -704,9 +733,20 @@ public class Tests {
         var plugin=new BlackBox();
         plugin.onGameLoad(true);
         plugin.onGameLoad(false);
-        assert registered.keySet().equals(Set.of(BlackBox.Hotkey.class,FleetObserver.Toggle.class));
-        ((BlackBox.Hotkey)registered.get(BlackBox.Hotkey.class)).processCampaignInputPreCore(List.of(key(Keyboard.KEY_F9)));
+        var others=List.of(key(Keyboard.KEY_B),key(Keyboard.KEY_B,"Shift"),key(Keyboard.KEY_F9,"Shift"),
+                key(Keyboard.KEY_B,"Ctrl","Shift"),key(Keyboard.KEY_B,"Ctrl","Alt"),key(Keyboard.KEY_B,"Ctrl","Repeat"),
+                key(Keyboard.KEY_A),key(Keyboard.KEY_A,"Shift"),key(Keyboard.KEY_F8,"Shift"),
+                key(Keyboard.KEY_A,"Ctrl","Shift"),key(Keyboard.KEY_A,"Ctrl","Alt"),key(Keyboard.KEY_A,"Ctrl","Repeat"));
+        ShortcutPatch.campaignInput(others);
+        assert dialogs==0 && others.stream().noneMatch(InputEventAPI::isConsumed);
+        var open=key(Keyboard.KEY_B,"Ctrl");
+        var events=new ArrayList<>(others);
+        events.add(1,open);
+        ShortcutPatch.campaignInput(events);
+        assert events.equals(others);
+        assert open.isConsumed();
         assert dialogs==1 && campaignSettings.isEmpty();
+        assert rivalGetsShortcut(campaign,key(Keyboard.KEY_B,"Ctrl"));
         var opponent=new FleetChoice("test","Test",List.of(enemy),"");
         var b=new Batch(opponent,3,2,true,false,ObjectiveLayout.RANDOM,null,false);
         var dialog=stub(InteractionDialogAPI.class,(k,a)->null);
@@ -726,13 +766,17 @@ public class Tests {
         }
         assert files.values().stream().anyMatch(x->x.contains("Firing Ship ID") && x.contains("test1"));
         assert campaignSettings.isEmpty() && !FleetObserver.shouldObserve(campaign);
-        var toggle=(FleetObserver.Toggle)registered.get(FleetObserver.Toggle.class);
         for(boolean enabled:new boolean[]{true,false}) {
-            toggle.processCampaignInputPreCore(List.of(key(Keyboard.KEY_F8)));
+            var admiral=key(Keyboard.KEY_A,"Ctrl");
+            events.add(1,admiral);
+            ShortcutPatch.campaignInput(events);
+            assert admiral.isConsumed() && events.equals(others) && dialogs==1;
+            ShortcutPatch.campaignInput(List.of(admiral));
+            assert FleetObserver.enabled(sector)==enabled;
             var screen=new PickerScreen();
             picker(new HashSet<>(),new HashSet<>(),new String[]{""},screen);
             assert screen.text().contains("Campaign Admiral AI is on")==enabled;
-            assert screen.text().contains("Shift + F8")==enabled;
+            assert screen.text().contains("Ctrl + A")==enabled;
             assert FleetObserver.shouldObserve(campaign)==enabled;
             assert !FleetObserver.shouldObserve(mission);
             assert !FleetObserver.shouldObserve(refit);
@@ -740,6 +784,9 @@ public class Tests {
             var second=new Batch(opponent,1,2,false,false,ObjectiveLayout.RANDOM,null,false);
             BlackBox.batch=second;
             second.launch(dialog);
+            var combat=stub(CombatEngineAPI.class,(k,a)->k.equals("getContext")?second.context:null);
+            assert rivalGetsShortcut(combat,key(Keyboard.KEY_A,"Ctrl"));
+            assert second.stopped==null;
             checkController(second,true);
             second.exportResult(null,null);
             var manual=new Batch(opponent,20,30,true,true,ObjectiveLayout.RANDOM,null,true);
@@ -751,7 +798,7 @@ public class Tests {
             assert campaignSettings.equals(saved) && FleetObserver.shouldObserve(campaign)==enabled;
         }
         BlackBox.batch=null;
-        System.out.println("Observer checks passed. Default off, Shift+F9 when off, saved on/off, manual missions and refit, simulation Deploy All on/off, cancellation.");
+        System.out.println("Observer checks passed. Default off, Ctrl+B when off, saved on/off, manual missions and refit, simulation Deploy All on/off, cancellation.");
         assert b.report.score().contains("50.0%");
         String[] summary=files.get(b.report.output.path()+"Data/batch.tsv").split("\\R");
         String[] player=summary[1].split("\t");

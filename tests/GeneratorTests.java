@@ -308,8 +308,13 @@ final class GeneratorTests {
         assert !ended[0] && batch.attached && clock.getModifiedValue()==6;
         checkNoReport(batch);
         if (cancel) {
-            controller.processInputPreCoreControls(0,List.of(key(Keyboard.KEY_F9)));
-            assert ended[0] && batch.stopped.equals("Interrupted");
+            var plain=key(Keyboard.KEY_B);
+            var strafe=key(Keyboard.KEY_B,"Shift");
+            assert !rivalGetsShortcut(engine,plain,strafe);
+            assert !ended[0] && !plain.isConsumed() && !strafe.isConsumed();
+            var stop=key(Keyboard.KEY_B,"Ctrl");
+            assert !rivalGetsShortcut(engine,stop);
+            assert stop.isConsumed() && ended[0] && batch.stopped.equals("Interrupted");
         } else {
             checkReport(batch,true);
             assert batch.completed==1 && files.get(batch.report.output.path()+"Data/batch.tsv").strip().endsWith("\tManual");

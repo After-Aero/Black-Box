@@ -5,7 +5,7 @@
   "version":"0.7.0",
   "gameVersion":"0.98.5a-RC10",
   "utility":true,
-  "description":"THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS. Save, share and pit fleets against each other in up to 500 AI battles. Export ships and officers. Get an enhanced DCR report after every fight and a running summary for the whole batch. Shift + F9 opens Black Box. Shift + F8 hands campaign battles to the AI. Requires MagicLib, Detailed Combat Results, PatchLib and LazyLib.",
+  "description":"THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS. Save, share and pit fleets against each other in up to 500 AI battles. Export ships and officers. Get an enhanced DCR report after every fight and a running summary for the whole batch. Ctrl + B opens Black Box. Ctrl + A toggles Admiral AI for campaign battles. Requires MagicLib, Detailed Combat Results, PatchLib and LazyLib.",
   "jars":["jars/black-box.jar"],
   "modPlugin":"blackbox.BlackBox",
   "dependencies":[

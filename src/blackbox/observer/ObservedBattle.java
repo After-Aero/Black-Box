@@ -4,7 +4,7 @@ import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.combat.BattleCreationContext;
 import com.fs.starfarer.api.fleet.FleetGoal;
 
-/** A Black Box engagement takes precedence over the campaign's Shift + F8 setting. */
+/** A Black Box engagement takes precedence over the campaign's Admiral AI setting. */
 public final class ObservedBattle extends BattleCreationContext {
     public final boolean manual, playerDeployAll;
 

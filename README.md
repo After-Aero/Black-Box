@@ -12,8 +12,8 @@
 *< Builder/Modder/Designer? Lucky you.*<br>
 *You have been cleared to conduct/undergo/partake. >* ◼️
 
-> **Shift + F9** opens Black Box on the campaign map. It's the only shortcut you need.<br>
-> **Shift + F8** is optional. It toggles the Admiral AI for ordinary campaign battles and has no effect on Black Box simulations.
+> **Ctrl + B** opens Black Box on the campaign map. It's the only shortcut you need.<br>
+> **Ctrl + A** is optional. It toggles Admiral AI for ordinary campaign battles and has no effect on Black Box simulations.
 
 You want to find out how your faction/weapon/ship/fleet fares against the vanilla/any roster?<br>
 You're trying to balance a particularly nasty boss fleet?<br>
@@ -64,12 +64,12 @@ Black Box runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and 
 
 Saved fleets from 0.6.0 stay where they are. Coming from 0.5.0? Move your old `Fleets` folder, including `index.data`, into `saves/common/Black Box/`. [Changelog](Changelog.txt)
 
-Depending on your mod list, you may also see **Modded encounters...** under **Shift + F9**. That’s where you’ll find unique fleets from other mods.<br>
+Depending on your mod list, you may also see **Modded encounters...** under **Ctrl + B**. That’s where you’ll find unique fleets from other mods.<br>
 *< If they are supported/understood/worthy >*
 
 ## Pick a fleet
 
-On the campaign map, close any open menus and press **Shift + F9**.
+On the campaign map, close any open menus and press **Ctrl + B**. Black Box takes priority over other mods using that shortcut on the map and during simulations. Ordinary battles keep their controls.
 
 1. Pick a fleet. Try **Remnant, Threat and Dwellers... → Remnant → Ordo**. If you're feeling particularly confident, there's an option for ten.
 2. Check the lineup, then choose **Use as opponent...** to compare ship counts and DP on both sides. **Esc** takes you back to the same fleet.
@@ -79,11 +79,11 @@ Want to fly it yourself? **Fight it myself** gives you one battle with normal co
 
 Each fight starts with fresh copies of both fleets. Ships keep their fits, officers, damage and base combat readiness (CR). Both sides fight fully crewed, so campaign crew shortages have no effect. Losses stay in the simulation. You don't accept a contract, earn a bounty or get to keep the wrecks.
 
-Press **Shift + F9** during a fight to stop the batch and discard that fight. **Stop here** between fights keeps the last result. The first completed fight creates the report folder. Each result goes straight to disk.
+Press **Ctrl + B** during a fight to stop the batch and discard that fight. **Stop here** between fights keeps the last result. The first completed fight creates the report folder. Each result goes straight to disk.
 
 ### Generate a faction fleet
 
-Choose **Shift + F9 → Generate faction fleet...**, search by faction name or ID and set a DP target. Black Box keeps the closest of up to three rolls. Check the actual DP before you pick a side. **Roll again** keeps your settings.
+Choose **Ctrl + B → Generate faction fleet...**, search by faction name or ID and set a DP target. Black Box keeps the closest of up to three rolls. Check the actual DP before you pick a side. **Roll again** keeps your settings.
 
 Starsector handles the loadouts and officers. You can change ship quality, request the faction's usual officer limit or turn off fleet-wide skills. S-mod counts are target averages. Remnants get a choice of AI cores instead of ship quality and officers.
 
@@ -121,7 +121,7 @@ Under **Objectives**, choose **Random layout**, **Off** or a fixed layout. Hover
 
 The first swap backs up your original fleet and character build. Further swaps keep that first backup. **E → Black Box → Original fleet in custody** shows what's stored and how to get it back, even after reloading.
 
-**Shift + F9 → Restore original fleet and skills** discards the test fleet, including any new ships, officers and refits. Save or export anything you want to keep first. Credits and story points spent stay spent. Quest progress carries over. Restore before disabling Black Box.
+**Ctrl + B → Restore original fleet and skills** discards the test fleet, including any new ships, officers and refits. Save or export anything you want to keep first. Credits and story points spent stay spent. Quest progress carries over. Restore before disabling Black Box.
 
 ### A word about bounties
 
@@ -131,9 +131,9 @@ Some mods assign officers or refit ships when you accept a bounty. Black Box rep
 
 ## Save, import or export a fleet
 
-Choose **Shift + F9 → Save, import or export fleet**. Enter a name for your save or export. Black Box uses your campaign fleet even if you've picked another for simulations. Mothballed ships and command shuttles stay behind.
+Choose **Ctrl + B → Save, import or export fleet**. Enter a name for your save or export. Black Box uses your campaign fleet even if you've picked another for simulations. Mothballed ships and command shuttles stay behind.
 
-- **Save fleet in Black Box** adds your lineup to **Shift + F9 → Saved fleets** across campaigns.
+- **Save fleet in Black Box** adds your lineup to **Ctrl + B → Saved fleets** across campaigns.
 - **Export variants only** gives you a `.variant` file for each ship and each of its modules.
 - **Import Black Box Fleet by filename...** adds a shared fleet to **Saved fleets**.
 - **Export fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
@@ -177,7 +177,7 @@ If Black Box can't write the first file there, the whole batch goes to `saves/co
 
 **Start with `Report.html`.** It works offline and stands on its own. Send it for a quick read or share the whole folder for a closer look. If you stop early, only completed fights count.
 
-Each fight saves its DCR report and updates the batch totals. Wait for the batch to finish or stop it with **Shift + F9** before copying the folder. That gives Black Box time to finish the larger tables and write the HTML summary.
+Each fight saves its DCR report and updates the batch totals. Wait for the batch to finish or stop it with **Ctrl + B** before copying the folder. That gives Black Box time to finish the larger tables and write the HTML summary.
 
 For the numbers behind the summary, open **`Data/`**. If your spreadsheet asks for a delimiter, pick **Tab**.
 
@@ -201,9 +201,9 @@ Large tables continue in numbered parts, each with its own header. If a DCR repo
 
 ## Watch an ordinary battle
 
-Press **Shift + F8** on the campaign map to hand future battles to the Admiral AI. Press it again to take command back for the next fight. The AI starts switched off. Each save remembers your choice. The **Shift + F9** menu warns you when it's on. These are real campaign battles. Anything you lose stays lost.
+Press **Ctrl + A** on the campaign map to hand future battles to the Admiral AI. Press it again to take command back for the next fight. The AI starts switched off. Each save remembers your choice. The **Ctrl + B** menu warns you when it's on. These are real campaign battles. Anything you lose stays lost.
 
-Shift + F8 leaves Black Box fights and the refit simulator alone.
+Ctrl + A leaves Black Box fights and the refit simulator alone.
 
 ## License
 

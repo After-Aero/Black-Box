@@ -7,6 +7,7 @@ import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.fleet.*;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
+import com.fs.starfarer.api.mission.FleetSide;
 import data.scripts.combatanalytics.BlackBoxResult;
 import data.scripts.combatanalytics.damagedetection.DamageDetector;
 import data.scripts.combatanalytics.damagedetection.DamageCollector;
@@ -78,6 +79,13 @@ final class Batch {
         Global.getLogger(BlackBox.class).info("Launching "+report.output.location()+" "+id+" "+(completed+1)+"/"+count);
         started=System.nanoTime();
         dialog.startBattle(context);
+    }
+
+    void stop(CombatEngineAPI engine,String reason) {
+        stopped=reason;
+        engine.setPaused(false);
+        // RC10 needs a winner even when you stop the fight. The interrupted run won't count.
+        engine.endCombat(0.2f,FleetSide.PLAYER);
     }
 
     void returned(EngagementResultAPI result) throws Exception {

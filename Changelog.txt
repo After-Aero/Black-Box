@@ -11,7 +11,9 @@ One place for exports
 * Fight 3 gets DCR/003.tsv, even if you export it again from Intel. Campaign reports stay in DetailedCombatResults/.
 * All five tables live in Data/. Start with batch.tsv for settings and totals. Filter runs.tsv, ships.tsv or fleets.tsv by Run for a single fight. Weapon totals go in weapons.tsv.
 
-Pick a fight (Shift + F9)
+Pick a fight (Ctrl + B)
+* Ctrl + B replaces Shift + F9. Black Box takes priority on the campaign map and during simulations. Ordinary battles keep their controls.
+* Ctrl + A replaces Shift + F8. Press it on the campaign map to toggle Admiral AI for ordinary battles. Each save keeps its setting.
 * Tri-Tachyon vs Hegemony? Choose "Generate faction fleet", pick "Use as my side" and generate the opposition. Both fleets stay the same for the whole batch.
 * Aim for 1 to 999 DP. Black Box takes the closest of up to three rolls and shows you the actual DP on both sides.
 * Search factions by name or ID. Vanilla comes first. Switching factions keeps your DP target and compatible settings.
@@ -42,7 +44,7 @@ Combat data
 
 Menus and fleet saves
 * Armadas, patrols, defense fleets and Askonia moved to "Vanilla faction presets". Remnant, Threat and Dwellers share a menu. Tania, IBB and Knights of Ludd are under "Modded encounters".
-* Shift + F9 highlights "Restore original fleet and skills" when available. It also warns you if campaign Admiral AI is on.
+* The main menu highlights "Restore original fleet and skills" when available. It also warns you if campaign Admiral AI is on.
 * The command shuttle stays out of simulations and exports after you reload a save.
 * Go straight back to the main menu after a batch. Esc still takes you back to setup.
 * Saving and importing share a menu. "Save fleet in Black Box" comes first.

@@ -19,6 +19,7 @@ public class PatchTest {
         var mm=EmpRegression.mock(ModManagerAPI.class,(s,a)->s.equals("getEnabledModsCopy")?mods:null);
         Global.setSettings(EmpRegression.mock(SettingsAPI.class,(s,a)->s.equals("getModManager")?mm:null));
         AgentMain.init(PatchTest.class.getClassLoader());
+        Class.forName("com.fs.starfarer.campaign.CampaignState",false,PatchTest.class.getClassLoader());
         Class.forName("com.fs.starfarer.combat.CombatEngine",false,PatchTest.class.getClassLoader());
         Class.forName("com.fs.starfarer.combat.CombatState",false,PatchTest.class.getClassLoader());
         Class.forName("data.scripts.combatanalytics.IntelCombatReport",false,PatchTest.class.getClassLoader());

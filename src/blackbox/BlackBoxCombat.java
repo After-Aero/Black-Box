@@ -12,14 +12,12 @@ public final class BlackBoxCombat extends BaseEveryFrameCombatPlugin {
     private static final String CLOCK="black_box_speed";
     private CombatEngineAPI engine;
     private Batch batch;
-    private boolean ending;
     private float sample;
     private int frames;
 
     @Override public void init(CombatEngineAPI e) {
         engine=e;
         batch=null;
-        ending=false;
         sample=0;
         frames=0;
     }
@@ -30,23 +28,8 @@ public final class BlackBoxCombat extends BaseEveryFrameCombatPlugin {
         return true;
     }
 
-    @Override public void processInputPreCoreControls(float amount,List<InputEventAPI> events) {
-        if (!active() || ending || events==null) return;
-        for (var event:events) if (BlackBox.shortcut(event)) {
-            event.consume();
-            stop("Interrupted");
-            return;
-        }
-    }
-    private void stop(String reason) {
-        ending=true;
-        batch.stopped=reason;
-        engine.setPaused(false);
-        // RC10 needs a winner even on Shift+F9. The interrupted run won't count.
-        engine.endCombat(0.2f,FleetSide.PLAYER);
-    }
     @Override public void advance(float amount,List<InputEventAPI> events) {
-        if (!active() || ending || engine.isCombatOver()) return;
+        if (!active() || batch.stopped!=null || engine.isCombatOver()) return;
         try {
             if (!batch.manual && !observerReady()) return;
             if (!batch.attached) {
@@ -55,7 +38,7 @@ public final class BlackBoxCombat extends BaseEveryFrameCombatPlugin {
                 for (var o:points) objectives.add(o.getType()+" "+Math.round(o.getLocation().x)+","+Math.round(o.getLocation().y));
                 batch.layout=objectives.toString();
                 if (batch.objectives.fixed() && !batch.objectives.matches(points)) {
-                    stop("The encounter changed the selected objective layout");
+                    batch.stop(engine,"The encounter changed the selected objective layout");
                     return;
                 }
                 batch.attached=true;
@@ -70,7 +53,7 @@ public final class BlackBoxCombat extends BaseEveryFrameCombatPlugin {
                         ", enemy Deploy All = "+batch.context.enemyDeployAll);
             }
             if (!batch.manual) advanceClock();
-            if (ending || engine.isPaused()) return;
+            if (batch.stopped!=null || engine.isPaused()) return;
             sample+=amount;
             if (sample<0.25f) return;
             for (var ship:engine.getShips()) {
@@ -81,7 +64,7 @@ public final class BlackBoxCombat extends BaseEveryFrameCombatPlugin {
             sample=0;
         } catch (RuntimeException e) {
             Global.getLogger(BlackBoxCombat.class).error("Black Box controller failed",e);
-            stop("Combat controller failed");
+            batch.stop(engine,"Combat controller failed");
         }
     }
 
@@ -89,11 +72,11 @@ public final class BlackBoxCombat extends BaseEveryFrameCombatPlugin {
         var data=engine.getCustomData();
         Object ai=data.get(FleetObserver.ACTIVE_ADMIRAL);
         if (ai==null || ai!=engine.getFleetManager(FleetSide.PLAYER).getAdmiralAI()) {
-            if (++frames>90) stop("Observer failed to attach");
+            if (++frames>90) batch.stop(engine,"Observer failed to attach");
             return false;
         }
         if (!batch.attached && batch.deploy != (data.get(FleetObserver.DEPLOY_ALL_ADMIRAL)==ai)) {
-            stop("Observer deployment setting mismatch");
+            batch.stop(engine,"Observer deployment setting mismatch");
             return false;
         }
         return true;
@@ -102,7 +85,7 @@ public final class BlackBoxCombat extends BaseEveryFrameCombatPlugin {
     private void advanceClock() {
         if (engine.isPaused() && !engine.isUIShowingDialog()) engine.setPaused(false);
         if (engine.getTotalElapsedTime(false)>2700f) {
-            stop("Timeout after 45 minutes of combat");
+            batch.stop(engine,"Timeout after 45 minutes of combat");
             return;
         }
         // Otherwise SpeedUp stacks with the batch speed.

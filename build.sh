@@ -66,7 +66,7 @@ if [ -d tests ]; then
     cat "$work/hooks.log"
     exit 1
   }
-  for hook in 'CombatEngine on method preCombat' 'CombatState on method showDeployDialog' \
+  for hook in 'CampaignState on method processInput' 'CombatEngine on method preCombat' 'CombatState on method showDeployDialog' \
               'CombatState on method setAutopilot' 'DamageDetector on method complete' \
               'CombatResult on method setWeaponDamages' 'IntelCombatReport on method buildSummaryStatsTable' \
               'IntelCombatReport on method getDataIfExists' \
@@ -78,6 +78,11 @@ if [ -d tests ]; then
       exit 1
     fi
   done
+  if ! grep -F 'Installed a redirect patch site at com.fs.starfarer.campaign.CampaignState' "$work/hooks.log" | grep -F 'startBattle' >/dev/null; then
+    cat "$work/hooks.log"
+    echo "Missing Black Box combat shortcut" >&2
+    exit 1
+  fi
   if [[ $(grep -Fc 'Installed a redirect patch site at com.fs.starfarer.combat.ai.admiral.' "$work/hooks.log") -ne 2 ]]; then
     cat "$work/hooks.log"
     echo "Expected both RC10 Deploy All redirects" >&2
