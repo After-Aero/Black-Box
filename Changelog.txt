@@ -8,7 +8,7 @@ One place for your files
 * Updating? Before your first save or import, move the contents of saves/common/Black Box/Fleets/ to Saved Fleets/ and rename index.data to Fleet Index.json. Already have a new index? Keep it and import the old fleets individually.
 * If Black Box can't write a report or modding export there, it uses saves/common/Black Box/ and shows you the path. Earlier exports stay put.
 * Stop during the first fight and Black Box leaves no folder behind. Stop later and you keep every completed fight.
-* Report.html names both fleets in the title. It works offline and you can share it on its own.
+* Black Box automatically saves Report.html after every batch. The title names both fleets. You can read it offline or send it on its own.
 * More than 20 fights? The ship and fleet comparisons come first. Every fight is still listed below.
 * Fight 3 gets DCR/003.tsv, even if you export it again from Intel. Campaign reports stay in DetailedCombatResults/.
 * All five tables live in Data/. Start with batch.tsv for settings and totals. Filter runs.tsv, ships.tsv or fleets.tsv by Run for a single fight. Weapon totals go in weapons.tsv.

@@ -38,7 +38,13 @@ EMP weapons get some much-needed attention. You can see how much EMP each one pu
 
 Against fighters, the kill counter only cares who got the last shot. Now you can see how much damage each weapon actually did.
 
-Remember those five vents? Run 100 fights with them and 100 without. You get **200 individual reports**, but you only need to open **two batch summaries** to compare win rates, ship losses and damage dealt.
+**Black Box automatically exports [an HTML report](#comparing-a-whole-batch) at the end of every batch.** I wanted a summary modders would actually enjoy reading between refits.
+
+Remember those five vents? Run 100 fights with them and 100 without. You get **200 individual reports**. Open the **two `Report.html` files** side by side in your browser to compare win rates, ship losses and damage dealt.
+
+![Black Box batch report showing five wins against Maximum Ordo. The first cost 139 DP and the fourth cost 38 DP.](.github/Black-Box-Report.png)
+
+*Five wins out of five. I much prefer the fourth one.*
 
 ### My job is to give you *extremely high-quality* data. What you do with it is strictly between you, your design philosophy and the Object/Trial/Container.
 
@@ -177,9 +183,9 @@ Open **`mods/Black Box Files/Battle Reports/`**. Each folder tells you when you 
 
 If Black Box can't write the first file there, the whole batch goes to `saves/common/Black Box/Reports/`. You'll see the path after the fight and in the batch report under **E → Black Box**.
 
-**Start with `Report.html`.** It works offline and stands on its own. Send it for a quick read or share the whole folder for a closer look. If you stop early, only completed fights count.
+**Start with `Report.html`.** Open it in your browser to see what each win cost, which ship classes took the most losses and how the weapons on both sides performed. It works offline. You can send the file on its own.
 
-Each fight saves its DCR report and updates the batch totals. Wait for the batch to finish or stop it with **Ctrl + B** before copying the folder. That gives Black Box time to finish the larger tables and write the HTML summary.
+Black Box saves a DCR report after each fight. When the batch ends or you stop it with **Ctrl + B**, Black Box finishes the tables and writes the summary for all completed fights. Once `Report.html` appears, the whole folder is ready to share.
 
 For the numbers behind the summary, open **`Data/`**. If your spreadsheet asks for a delimiter, pick **Tab**.
 
