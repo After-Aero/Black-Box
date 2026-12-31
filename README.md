@@ -96,7 +96,9 @@ To compare outside the game, open both [`Report.html` files](#html-reports-and-r
 
 **Player Deploy All** tells your admiral to send in reinforcements as deployment points free up. The usual DP limit still applies.
 
-**Speed** sets how many combat steps the game runs per frame. Selecting 30× doesn't mean you'll finish thirty times faster. Check **Effective speed** in `Data/runs.tsv`. You can switch windows while the batch runs, provided your computer stays awake.
+**Speed** uses Starsector's native simulation multipliers. At 30×, the game runs 30 full combat steps per frame without sacrificing AI fidelity.
+
+The simulation can only run as fast as your CPU allows. Check **Effective speed** in `Data/runs.tsv` to see the actual speedup. You can switch windows while the batch runs, provided your computer stays awake.
 
 ## Choose either side
 
