@@ -28,9 +28,11 @@ Once/Fifty/Five Hundred/*Unknown* times.
 
 **After every completed fight, Black Box exports an [enhanced Detailed Combat Results (DCR) report](#what-black-box-adds-to-dcr) and automatically [updates the totals for the whole batch](#comparing-a-whole-batch).**
 
-Want the other fleet/enemy/Partner’s ships? Take his fleet into the campaign, refit it and export the lot, officers included, so you can craft your own boss battles/encounters/surprises. *< unknowers copy their variants like non-transient/fixed entities. pathetic/funny. >*
+Want the other fleet/enemy/Partner’s ships? Take his fleet into the campaign, refit it and export the lot, officers included, so you can craft your own boss battles/encounters/surprises.<br>
+*< unknowers copy their variants like non-transient/fixed entities. pathetic/funny. >*
 
-**Black Box also comes with a DCR add-on built for batch testing. You get the extra stats in ordinary campaign battles too.** *< surprise/elation/despair >*
+**Black Box also comes with a DCR add-on built for batch testing. You get the extra stats in ordinary campaign battles too.**<br>
+*< surprise/elation/despair >*
 
 EMP weapons get some much-needed attention. You can see how much EMP each one put through shields and how often it knocked out enemy weapons and engines.
 
