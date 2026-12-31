@@ -5,7 +5,6 @@ import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.characters.FullName;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.ids.Ranks;
-import com.fs.starfarer.campaign.StarSystem;
 import diable.campaign.rulecmd.DARiseOfTheDamned;
 import diable.scripts.campaign.fleets.DAFleetBuilder;
 import diable.scripts.campaign.gulf.DiableGulfBountyFleetFactory;
@@ -51,9 +50,7 @@ final class Diable {
             case "diable_gulf":
                 return DiableGulfBountyFleetFactory.createFleet();
             case "diable_virtuous":
-                // Give the patrol an anchor off the campaign map.
-                var system = new StarSystem("Black Box");
-                var anchor=system.createToken(0,0);
+                var anchor=new PreviewSystem().createToken(0,0);
                 var captain=MagicCampaign.createCaptainBuilder("diableavionics")
                         .setFirstName("Subject").setLastName("71").setPortraitId("da_subject71")
                         .setGender(FullName.Gender.ANY).setRankId(Ranks.SPECIAL_AGENT)

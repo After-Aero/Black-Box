@@ -22,6 +22,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
     private static final int PAGE=5;
     private static final MenuGreetings GREETINGS=new MenuGreetings(new Random());
     private static final String SPECIAL_TITLE="Remnant, Threat and Dwellers";
+    private static final String MODDED_TITLE="Modded encounters";
     private static final String EXPORT_TITLE="Save, import or export fleet";
     private static final String SAVE_FLEET="Save fleet in Black Box";
     private static final List<Opponents.Category> SPECIAL=List.of(REMNANT,THREAT,DWELLER);
@@ -67,10 +68,8 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         if (player==null) {
             detail("Your side",playerLabel());
             text.addPara("Pick a fleet to fight against, command yourself or take into the campaign for refitting.");
-            text.addPara("Choose Use as my side to try a fleet without changing your campaign save. Pick an opponent next.");
-            text.highlightFirstInLastPara("Use as my side",GOLD);
         } else {
-            detail("Your side",player.name()+" (simulations only)");
+            detail("Your side",fleetLabel(player.id(),player.name())+" (simulations only)");
             text.addPara(FleetChoice.summary(player.fleets(),true));
             text.addPara("Pick an opponent. Their encounter sets the battle conditions. You keep your lineup until you switch back or close Black Box.");
             text.addPara("Save and export both use your campaign fleet.");
@@ -80,8 +79,8 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             text.addPara("You've replaced your campaign fleet. Restore it before disabling Black Box.",GOLD);
         if (FleetObserver.enabled(Global.getSector()))
             text.addPara("Campaign Admiral AI is on. Press "+BlackBox.ADMIRAL_SHORTCUT+" on the campaign map to take command back.",GOLD);
-        text.addPara("Every completed fight automatically exports an enhanced DCR report and updates the batch summary.",GOLD);
-        text.addPara("Intel (E) > Black Box keeps your last 5 batches across campaigns and 20 individual fights until you reload. Every fight stays on disk.");
+        text.addPara("Each completed fight automatically saves an enhanced DCR report to disk and updates the batch summary.",GOLD);
+        text.addPara("Intel (E) > Black Box keeps your last 5 batches across campaigns and your last 20 fights until you load a save.");
         text.highlightFirstInLastPara("Intel (E) > Black Box",GOLD);
         // Starsector scrolls to the last paragraph as the menu fills up.
         if (greeting!=null) text.addPara(greeting,Color.LIGHT_GRAY).italicize();
@@ -90,7 +89,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         options.addOption(SPECIAL_TITLE+"...","special");
         options.addOption(BOUNTIES.label,BOUNTIES);
         var extra=extraCategories();
-        if (!extra.isEmpty()) options.addOption("Modded encounters...","more",String.join(", ",extra.stream().map(c->c.label).toList()));
+        if (!extra.isEmpty()) options.addOption(MODDED_TITLE+"...","more",String.join(", ",extra.stream().map(c->c.label).toList()));
         options.addOption(SAVED.label,SAVED);
         if (player!=null) options.addOption("Use my campaign fleet","fleet/clear");
         if (swapped) options.addOption("Restore original fleet and skills","fleet/restore",GOLD,null);
@@ -109,7 +108,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
     private void group(boolean special) {
         var choices=special?SPECIAL:extraCategories();
         if (choices.isEmpty()) { categories(); return; }
-        screen(special?SPECIAL_TITLE:"Modded encounters");
+        screen(special?SPECIAL_TITLE:MODDED_TITLE);
         detail("Your side",playerLabel());
         if (special) text.addPara("Pick a preset here. For a Remnant fleet with a specific DP target, use Generate faction fleet... on the main menu.");
         for (var c:choices) options.addOption(c.label,c);
@@ -166,7 +165,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             fileOption("Export fleet + officers","export/crew","Variants and officers.json with captain assignments and skills for you and every officer.");
             if (BlackBox.lunaOption("bb_showDiableExport"))
                 fileOption("Diable export","export/diable","Writes a fleet definition for Diable Avionics.");
-            text.addPara("Mod files normally go in "+ExportFiles.location(ExportFiles.FLEETS));
+            text.addPara("Mod files normally go in "+ExportFiles.location(ExportFiles.MODDING));
         }
         escapeOption("Back","categories");
     }
@@ -221,11 +220,11 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             if (mode==Mode.SAVE) {
                 var saved=SavedFleets.save(exportTitle,result,export.ships.size());
                 screen("Fleet saved");
-                text.addPara("< You are now available for selection/elimination. >",Color.LIGHT_GRAY).italicize();
+                text.addPara("< you are now available for selection/elimination. >",Color.LIGHT_GRAY).italicize();
                 text.addPara(saved.title(),GOLD);
                 text.addPara("You'll find it under Saved fleets in every campaign. Each fight starts with the damage and base CR you just saved.");
                 text.addPara("To share this fleet, send this file.");
-                text.addPara("saves/common/"+SavedFleets.DIRECTORY+saved.name()+".data",GOLD);
+                text.addPara(ExportFiles.location(ExportFiles.SAVED)+saved.name()+".data",GOLD);
                 escapeOption("Back to exports","export/back");
                 options.addOption("Main menu","categories");
                 return;
@@ -384,7 +383,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             Global.getLogger(BlackBox.class).error("Could not preview "+key,error);
             preview=null;
             screen("Could not load fleet");
-            if (selection!=null) detail("Saved fleet",selection.title+" / "+selection.name+".data");
+            if (selection!=null) detail("Saved fleet",selection.title+" / "+selection.location());
             problem(error);
             if (error instanceof IllegalArgumentException) deleteOption(key);
             escapeOption("Back to fleet list","browse");
@@ -396,7 +395,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             generator=lastRoll;
             targetDP=String.valueOf(lastRoll.target);
             screen(generator.faction.getDisplayName()+"     /     Target "+targetDP+" DP");
-        } else screen(preview.label());
+        } else screen(fleetLabel(preview.id(),preview.label()));
         detail("Your side",playerLabel());
         text.addPara(preview.summary(),GOLD);
         text.addPara(preview.roster());
@@ -431,7 +430,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
     }
 
     private void confirmDeletion(String key) {
-        if (selection==null || !key.equals("saved/"+selection.name)) return;
+        if (selection==null || !key.equals(selection.id)) return;
         try {
             selection.check();
         } catch (java.io.IOException e) {
@@ -441,8 +440,10 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             return;
         }
         screen("Delete saved fleet?");
-        text.addPara(selection.title,GOLD);
-        text.addPara(selection.name+".data");
+        String label=Opponents.label(key);
+        text.addPara(fleetLabel(key,label),GOLD);
+        if (!label.equals(selection.title)) detail("File title",selection.title);
+        text.addPara(selection.location());
         text.addPara("This permanently deletes the file for all campaigns.",GOLD);
         text.addPara("Your campaign fleet, other versions and battle reports stay intact.");
         if (player!=null && player.id().equals(key))
@@ -506,23 +507,28 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         options.addOption("Search","search");
         for (int i=page*PAGE;i<Math.min(ids.size(),(page+1)*PAGE);i++) {
             var key=ids.get(i);
-            String suffix=key.startsWith("diable_damned_") ? " ("+key.substring(key.lastIndexOf('_')+1)+")":"";
-            options.addOption(Opponents.label(key)+suffix,"job/"+key,key);
+            String label=fleetLabel(key,Opponents.label(key));
+            if (key.startsWith("diable_damned_")) label+=" ("+key.substring(key.lastIndexOf('_')+1)+")";
+            options.addOption(label,"job/"+key,key);
         }
         if (page>0) options.addOption("Previous page","prev");
         if ((page+1)*PAGE<ids.size()) options.addOption("Next page","next");
-        String parent=switch (category) {
-            case THREAT, REMNANT, DWELLER -> "special";
-            case IBB, TANIA, KOL -> "more";
-            default -> "categories";
-        };
-        escapeOption("Back to categories",parent);
+        switch (category) {
+            case THREAT, REMNANT, DWELLER -> escapeOption("Back to "+SPECIAL_TITLE,"special");
+            case IBB, TANIA, KOL -> escapeOption("Back to "+MODDED_TITLE,"more");
+            default -> escapeOption("Back to categories","categories");
+        }
     }
+
+    private static String fleetLabel(String id,String label) {
+        return SavedFleets.imported(id)?label+" [Imported]":label;
+    }
+
     private String playerLabel() {
-        if (player!=null) return player.label()+" (simulations only)";
+        if (player!=null) return fleetLabel(player.id(),player.label())+" (simulations only)";
         long n=Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy().stream()
                 .filter(m->!m.isFighterWing() && !PlayerFleetSwap.shuttle(m)).count();
-        return FleetChoice.campaignName()+" ("+units(n,"ship")+")";
+        return fleetLabel(PlayerFleetSwap.currentId(),FleetChoice.campaignName())+" ("+units(n,"ship")+")";
     }
 
     private void fleetAction(String action) {
@@ -540,7 +546,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                 case "clear" -> { player=null; categories(); }
                 case "confirm" -> {
                     screen("Replace campaign fleet");
-                    text.addPara(preview.name(),GOLD);
+                    text.addPara(fleetLabel(preview.id(),preview.name()),GOLD);
                     text.addPara(preview.summary());
                     text.addPara(preview.command());
                     text.addPara("Use a test save. This replaces your ships, officers, level, XP and skills.",GOLD);
@@ -574,7 +580,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                     exportTitle="";
                     categories(null);
                     text.addPara("Original fleet and skills restored.",GOLD);
-                    text.addPara("< You have been returned to your fleet/labour/dreams. Lucky you. >",Color.LIGHT_GRAY).italicize();
+                    text.addPara("< you have been returned to your fleet/labour/dreams. lucky you. >",Color.LIGHT_GRAY).italicize();
                 }
             }
         } catch (Exception | LinkageError e) {
@@ -589,9 +595,10 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         String id=preview.id();
         screen("Battle setup");
         var yourShips=player==null?List.of(Global.getSector().getPlayerFleet()):player.fleets();
-        String yourName=player==null?FleetChoice.campaignName():player.name();
+        String yourName=player==null?fleetLabel(PlayerFleetSwap.currentId(),FleetChoice.campaignName())
+                :fleetLabel(player.id(),player.name());
         detail("Your side",yourName+"     /     "+FleetChoice.summary(yourShips,true));
-        detail("Opponent",preview.name()+"     /     "+preview.summary());
+        detail("Opponent",fleetLabel(id,preview.name())+"     /     "+preview.summary());
         text.addPara("Battle size "+Global.getSettings().getBattleSize()+"     /     AI batch     "+units(count,"fight")+" at "+speed+"x");
         text.addPara("Both sides fight fully crewed. Ships keep their base CR, including bonuses.");
         var preset=Opponents.presets.get(id);
@@ -621,8 +628,8 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         options.addOption("Start "+count+" AI battle"+(count==1?"":"s"),"start",GOLD,null);
         options.addOption("Fight it myself","manual",GOLD,"One fight at your usual speed. You deploy, give orders and fly your flagship. The same reports are saved.");
         options.addOptionTooltipAppender("manual",(tip,other)->
-                tip.addPara("< You wish to introduce human error. Personally. May we observe/enjoy? >",Color.LIGHT_GRAY,6f).italicize());
-        options.addOption("Battles     "+count,"count");
+                tip.addPara("< you wish to introduce human error. personally. may we observe/enjoy? >",Color.LIGHT_GRAY,6f).italicize());
+        options.addOption("AI battles     "+count,"count");
         options.addOption("Speed     "+speed+"x","speed");
         options.addOption("Player Deploy All     "+(deploy?"On":"Off"),"deploy");
         if (allowObjectives) options.addOption("Objectives     "+objectives.label,"objectives");
@@ -634,7 +641,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         screen("Objectives");
         detail("Current",objectives.label);
         text.addPara("Random layout follows the encounter's usual rules. Off removes all capture points.");
-        text.addPara("Comparing refits? Pick the same fixed layout for both batches. All four points stay put, even in small fights. Terrain can still change.");
+        text.addPara("Comparing refits? Use the same saved opponent and fixed layout for both batches. The four points stay put. Terrain can change.");
         text.addPara("Hover over a fixed layout to preview it.",GOLD);
         for (var layout:ObjectiveLayout.values()) {
             if (layout==objectives) options.addOption(layout.label,layout,GOLD,null);
@@ -719,8 +726,15 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                 case "import" -> {
                     if (field!=null) exportTitle=field.getText();
                     screen("Import a saved fleet");
-                    text.addPara("Rename the incoming file if the name is taken. Keep the .data extension. Put it here and enter its filename.");
-                    text.addPara("saves/common/"+SavedFleets.DIRECTORY,GOLD);
+                    try {
+                        ExportFiles.prepareImports();
+                    } catch (java.io.IOException | RuntimeException error) {
+                        Global.getLogger(BlackBox.class).warn("Could not create the import folder",error);
+                        text.addPara("Black Box couldn't create the folder. Check that you can write to it.",GOLD);
+                    }
+                    text.addPara("Put the .data file here. If asked, keep both files. Enter the filename you see in the folder.");
+                    text.addPara(ExportFiles.location(ExportFiles.IMPORTED),GOLD);
+                    text.addPara("Leave the file there. You'll find the fleet under Saved fleets, marked [Imported].");
                     field=text.beginTooltip().addTextField(340,5);
                     text.addTooltip();
                     options.addOption("Add to saved fleets","import/add");

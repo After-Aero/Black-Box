@@ -81,7 +81,7 @@ public final class BlackBoxIntelTests {
         CampaignReportTests.capture("test0",micros,emp);
         // Deny the first split report, then restore write access before fight two and the Intel re-export.
         String denied=batch.report.output.path();
-        assert denied.startsWith("Black Box Exports/Reports/");
+        assert denied.startsWith("Black Box Files/Battle Reports/");
         for (int i=0;i<3;i++) {
             batch.launch(dialog);
             batch.attached=true;
@@ -135,7 +135,7 @@ public final class BlackBoxIntelTests {
         for (String part:List.of("DCR/001_part001.tsv","DCR/001_part002.tsv","DCR/002.tsv","Data/batch.tsv",
                 "Data/fleets.tsv","Data/ships.tsv","Data/weapons.tsv","Data/runs.tsv","Report.html"))
             assert files.containsKey(batch.report.output.path()+part):part;
-        assert manual.report.output.location().startsWith("mods/Black Box Exports/Reports/");
+        assert manual.report.output.location().startsWith("mods/Black Box Files/Battle Reports/");
         String multi=files.get(batch.report.output.path()+"Report.html");
         assert multi.contains("Micromissile saturation") && multi.contains("63,000") && multi.contains("Stopped during fight 3 of 3");
         assert files.get(batch.report.output.path()+"Data/runs.tsv").contains("\tDCR/001_part001.tsv\tPlayer");
@@ -287,7 +287,7 @@ public final class BlackBoxIntelTests {
             picker.optionSelected("","fleet/restore");
             assert buttons.contains("fleet/undo") && "categories".equals(screen.escape);
             picker.optionSelected("","fleet/undo");
-            assert screen.text().contains("Original fleet and skills restored.\n< You have been returned to your fleet/labour/dreams. Lucky you. >");
+            assert screen.text().contains("Original fleet and skills restored.\n< you have been returned to your fleet/labour/dreams. lucky you. >");
             assert screen.lines.stream().filter(s->s.startsWith("< ")).count()==1;
             assert !buttons.contains("fleet/restore");
             assert entries.size()==20 && !entries.contains(loaded) && ui.getSelectedIntel()==null;

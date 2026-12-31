@@ -10,7 +10,7 @@ import static blackbox.Tests.*;
 final class ReportTests {
     static void run(Batch stopped,InteractionDialogAPI dialog) throws Exception {
         String dir=stopped.report.output.path();
-        assert dir.matches("Black Box Exports/Reports/\\d{4}-\\d{2}-\\d{2} \\d{2}-\\d{2}-\\d{2} - Campaign fleet vs Test( \\(\\d+\\))?/");
+        assert dir.matches("Black Box Files/Battle Reports/\\d{4}-\\d{2}-\\d{2} \\d{2}-\\d{2}-\\d{2} - Campaign fleet vs Test( \\(\\d+\\))?/");
         assert !files.containsKey(dir+"Report.html");
         assert stopped.report.finish(2).startsWith("Open Report.html");
         var paths=new HashSet<String>();

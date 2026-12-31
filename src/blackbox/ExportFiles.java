@@ -17,15 +17,17 @@ import java.util.Locale;
 @Patch(target=@ClassMatch(subtype=SettingsAPI.class))
 public final class ExportFiles {
     private ExportFiles() {}
-    private static final String MOD_EXPORTS=BlackBox.FOLDER+" Exports/";
-    static final String REPORTS=MOD_EXPORTS+"Reports/";
-    static final String FLEETS=MOD_EXPORTS+"Fleets/";
+    private static final String ROOT=BlackBox.FOLDER+" Files/";
+    static final String REPORTS=ROOT+"Battle Reports/";
+    static final String SAVED=ROOT+"Saved Fleets/";
+    static final String IMPORTED=ROOT+"Imported Fleets/";
+    static final String MODDING=ROOT+"Files for Modders/";
     private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss",Locale.ROOT);
     static final int PART_SIZE=900_000;
     private static final ThreadLocal<String> active=new ThreadLocal<>();
 
     static String location(String path) {
-        return (path.startsWith(MOD_EXPORTS)?"mods/":"saves/common/")+path;
+        return (path.startsWith(ROOT)?"mods/":"saves/common/")+path;
     }
 
     public static Folder reports(long started,String title) {
@@ -33,7 +35,7 @@ public final class ExportFiles {
     }
 
     static Folder fleet(long started,String title) {
-        return new Folder(FLEETS,BlackBox.FOLDER+"/Exports/",started,title);
+        return new Folder(MODDING,BlackBox.FOLDER+"/Exports/",started,title);
     }
 
     // One destination for the whole export, including later clicks on DCR's export button.
@@ -75,8 +77,8 @@ public final class ExportFiles {
                     writeFile(path+name,text);
                 }
                 fallback=null;
-                // RC10 only logs a failed rename. The temporary file keeps its full suffix.
-                if (!exists(path+name) || exists(path+name+".data.inprogress")) throw new IOException("File replacement failed");
+                // RC10 only logs a failed rename, even when the previous file is still there.
+                if (!exists(path+name) || exists(path+name+".inprogress")) throw new IOException("File replacement failed");
             } catch (IOException | RuntimeException error) {
                 throw new IOException("Could not write "+name.substring(name.lastIndexOf('/')+1)+".",error);
             }
@@ -96,13 +98,39 @@ public final class ExportFiles {
         }
     }
 
-    private static void writeFile(String file,String text) throws IOException {
+    static void writeFile(String file,String text) throws IOException {
         active.set(file);
         try {
             Global.getSettings().writeTextFileToCommon(file,text);
         } finally {
             active.remove();
         }
+    }
+
+    static String readFile(String file) throws IOException {
+        active.set(file);
+        try {
+            return Global.getSettings().readTextFileFromCommon(file);
+        } finally {
+            active.remove();
+        }
+    }
+
+    static void deleteFile(String file) {
+        active.set(file);
+        try {
+            Global.getSettings().deleteTextFileFromCommon(file);
+        } finally {
+            active.remove();
+        }
+    }
+
+    static void prepareImports() throws IOException {
+        if (exists(IMPORTED)) return;
+        // RC10 makes the parent folder on the first write. The player supplies the first fleet.
+        String temp=IMPORTED+".create-"+System.nanoTime();
+        writeFile(temp,"");
+        deleteFile(temp);
     }
 
     static String label(String name,int max) {
@@ -131,7 +159,7 @@ public final class ExportFiles {
         return install.substring(0,separator+1);
     }
 
-    // RC10 builds the final path and its temporary sibling separately. Route both, and the name check.
+    // RC10 reads the .inprogress file if the last index write didn't finish.
     @RedirectMethodCall(
             target=@MethodMatch(methodName="writeTextFileToCommon",parameterTypes={String.class,String.class}),
             owner=@ClassMatch(type=StringBuilder.class),
@@ -141,7 +169,8 @@ public final class ExportFiles {
         if (file!=null && file==context.getArg(0)) {
             Object part=context.getCallArg(0);
             if (".data".equals(part)) context.setCallArg(0,"");
-            else if (part==file && file.startsWith(MOD_EXPORTS)) {
+            else if (".data.inprogress".equals(part)) context.setCallArg(0,".inprogress");
+            else if (part==file && file.startsWith(ROOT)) {
                 var mod=Global.getSettings().getModManager().getModSpec("aero_black_box");
                 StringBuilder path=context.getInferredCallReceiver();
                 if (mod==null || !path.toString().endsWith("/common/"))
@@ -157,6 +186,22 @@ public final class ExportFiles {
             owner=@ClassMatch(type=StringBuilder.class),
             call=@MethodMatch(methodName="append",parameterTypes=String.class))
     public static void checkPath(MethodCallContext context) {
+        append(context);
+    }
+
+    @RedirectMethodCall(
+            target=@MethodMatch(methodName="readTextFileFromCommon",parameterTypes=String.class),
+            owner=@ClassMatch(type=StringBuilder.class),
+            call=@MethodMatch(methodName="append",parameterTypes=String.class))
+    public static void readPath(MethodCallContext context) {
+        append(context);
+    }
+
+    @RedirectMethodCall(
+            target=@MethodMatch(methodName="deleteTextFileFromCommon",parameterTypes=String.class),
+            owner=@ClassMatch(type=StringBuilder.class),
+            call=@MethodMatch(methodName="append",parameterTypes=String.class))
+    public static void deletePath(MethodCallContext context) {
         append(context);
     }
 }

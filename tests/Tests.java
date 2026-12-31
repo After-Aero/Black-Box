@@ -408,13 +408,19 @@ public class Tests {
             if (k.equals("getChildrenCopy2")) return rows;
             if (k.equals("addOption")) {
                 if (a[1]==Opponents.Category.VANILLA) assert "Vanilla faction presets...".equals(a[0]);
-                if ("special".equals(a[1]) && buttons.contains(Opponents.Category.VANILLA))
-                    assert "Remnant, Threat and Dwellers...".equals(a[0]);
+                if ("special".equals(a[1]))
+                    assert (buttons.contains("search")?"Back to Remnant, Threat and Dwellers":"Remnant, Threat and Dwellers...").equals(a[0]);
+                if ("more".equals(a[1]))
+                    assert (buttons.contains("search")?"Back to Modded encounters":"Modded encounters...").equals(a[0]);
+                if ("categories".equals(a[1]) && buttons.contains("search")) assert "Back to categories".equals(a[0]);
+                if ("count".equals(a[1])) assert a[0].toString().matches("AI battles +[1-9][0-9]*");
                 if ("exit".equals(a[1])) assert "Close/Contain".equals(a[0]);
                 if ("fleet/battle".equals(a[1])) assert "Use as opponent...".equals(a[0]);
                 if ("fleet/simulate".equals(a[1])) assert "Use as my side".equals(a[0]);
                 if ("fleet/confirm".equals(a[1])) assert "Replace my campaign fleet...".equals(a[0]);
                 if ("fleet/clear".equals(a[1])) assert "Use my campaign fleet".equals(a[0]);
+                if (a[1] instanceof String id && id.startsWith("job/saved/"))
+                    assert a[0].toString().endsWith(" [Imported]")==id.startsWith("job/saved/imported/"):a[0];
                 buttons.add(a[1]);
                 rows.add(stub(ButtonAPI.class,(s,x)->{
                     if (s.equals("setShortcut") && x[0].equals(Keyboard.KEY_ESCAPE)) {
@@ -454,7 +460,7 @@ public class Tests {
         boolean cleared=com.fs.starfarer.api.impl.SharedSettings.optBoolean("aero_black_box.cleared",false);
         ui.init(dialog);
         assert italics.size()==1 && !italics.get(0).isBlank();
-        if (!cleared) assert italics.get(0).equals("< You have been cleared to conduct/undergo/partake. >");
+        if (!cleared) assert italics.get(0).equals("< you have been cleared to conduct/undergo/partake. >");
         assert pictures.equals(List.of(List.of("aero_black_box","logo",480f,300f,0f,0f,480f,300f)));
         return ui;
     }
@@ -479,6 +485,9 @@ public class Tests {
         String[] query={""};
         var ui=picker(buttons,directEscape,query,screen);
         assert "exit".equals(screen.escape);
+        assert screen.text().contains("take into the campaign for refitting.") && !screen.text().contains("Choose Use as my side");
+        assert screen.text().contains("saves an enhanced DCR report to disk and updates the batch summary.");
+        assert screen.text().contains("last 5 batches across campaigns and your last 20 fights until you load a save.");
         assert buttons.equals(Set.of("generate",Opponents.Category.VANILLA,"special",
                 Opponents.Category.BOUNTIES,Opponents.Category.SAVED,"export/open","exit"));
         ui.optionSelected("",Opponents.Category.VANILLA);
@@ -515,6 +524,7 @@ public class Tests {
         assert buttons.contains("start");
         for (var layout:ObjectiveLayout.values()) {
             ui.optionSelected("","objectives");
+            assert screen.text().contains("Use the same saved opponent and fixed layout for both batches.");
             assert buttons.containsAll(List.of(ObjectiveLayout.values())) && buttons.size()==10;
             assert directEscape.equals(Set.of("back"));
             ui.optionSelected("",layout);
@@ -563,7 +573,7 @@ public class Tests {
         manual.stopped="Interrupted";
         ui.backFromEngagement(null);
         assert BlackBox.batch==null && buttons.contains("back");
-        assert screen.text().contains("No battles completed") && !screen.text().contains("saves/common/") && !screen.text().contains("mods/Black Box Exports/");
+        assert screen.text().contains("No battles completed") && !screen.text().contains("saves/common/") && !screen.text().contains("mods/Black Box Files/");
         checkNoReport(manual);
         ui.optionSelected("","back");
         ui.optionSelected("","start");
@@ -579,13 +589,13 @@ public class Tests {
         assert BlackBox.batch.context.getPlayerFleet()!=BlackBox.batch.playerTemplates.get(0);
         assert campaignSettings.isEmpty();
         var pending=BlackBox.batch;
-        assert pending.report.output.path().startsWith("Black Box Exports/Reports/");
+        assert pending.report.output.path().startsWith("Black Box Files/Battle Reports/");
         checkNoReport(pending);
         assert settings.get("idleWhileWindowNotVisible").equals(false);
         BlackBox.batch.stopped="Interrupted";
         ui.backFromEngagement(null);
         assert BlackBox.batch==null && settings.equals(before) && buttons.contains("back");
-        assert screen.text().contains("No battles completed") && !screen.text().contains("saves/common/") && !screen.text().contains("mods/Black Box Exports/");
+        assert screen.text().contains("No battles completed") && !screen.text().contains("saves/common/") && !screen.text().contains("mods/Black Box Files/");
         checkNoReport(pending);
         ui.optionSelected("",screen.escape);
         ui.optionSelected("","start");
@@ -733,6 +743,7 @@ public class Tests {
         var plugin=new BlackBox();
         plugin.onGameLoad(true);
         plugin.onGameLoad(false);
+        CampaignHistoryTests.run();
         var others=List.of(key(Keyboard.KEY_B),key(Keyboard.KEY_B,"Shift"),key(Keyboard.KEY_F9,"Shift"),
                 key(Keyboard.KEY_B,"Ctrl","Shift"),key(Keyboard.KEY_B,"Ctrl","Alt"),key(Keyboard.KEY_B,"Ctrl","Repeat"),
                 key(Keyboard.KEY_A),key(Keyboard.KEY_A,"Shift"),key(Keyboard.KEY_F8,"Shift"),

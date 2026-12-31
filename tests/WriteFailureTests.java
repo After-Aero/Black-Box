@@ -21,9 +21,9 @@ final class WriteFailureTests {
                         failures++;
                         if (suffix.equals("ships.tsv")) throw new IllegalStateException("Injected write limit");
                         // RC10's final rename can fail without throwing, even over an old file.
-                        files.put(path+".data.inprogress",(String)a[1]);
+                        files.put(path+".inprogress",(String)a[1]);
                     } else {
-                        files.remove(path+".data.inprogress");
+                        files.remove(path+".inprogress");
                         files.put(path,(String)a[1]);
                     }
                     yield null;

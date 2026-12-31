@@ -50,7 +50,7 @@ if [ -d tests ]; then
       rm "$work/tania/data/scripts/headache_rulescmd/tania_Spawn_Final_Boss.class"
     fi
     if [[ "$kept" == 0 ]]; then tania=""; else tania=":$work/tania"; fi
-    "${run[@]}" -cp "$cp$tania" blackbox.TaniaTests "$kept" >"$work/tania.log" 2>&1 || {
+    "${run[@]}" -cp "$work/ibb:$cp$tania" blackbox.TaniaTests "$kept" >"$work/tania.log" 2>&1 || {
       cat "$work/tania.log"
       exit 1
     }
@@ -81,6 +81,11 @@ if [ -d tests ]; then
   if ! grep -F 'Installed a redirect patch site at com.fs.starfarer.campaign.CampaignState' "$work/hooks.log" | grep -F 'startBattle' >/dev/null; then
     cat "$work/hooks.log"
     echo "Missing Black Box combat shortcut" >&2
+    exit 1
+  fi
+  if [[ $(grep -Fc 'Installed a redirect patch site at com.fs.starfarer.campaign.CampaignState on method prepare ' "$work/hooks.log") -ne 2 ]]; then
+    cat "$work/hooks.log"
+    echo "Expected both RC10 campaign history redirects" >&2
     exit 1
   fi
   if [[ $(grep -Fc 'Installed a redirect patch site at com.fs.starfarer.combat.ai.admiral.' "$work/hooks.log") -ne 2 ]]; then

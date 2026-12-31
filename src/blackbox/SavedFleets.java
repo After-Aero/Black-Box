@@ -1,42 +1,55 @@
 package blackbox;
 
-import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import org.json.JSONObject;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.regex.Pattern;
 
 final class SavedFleets {
     static final String FORMAT="black-box-save-1";
-    static final String DIRECTORY=BlackBox.FOLDER+"/Fleets/";
-    private static final String INDEX=DIRECTORY+"index";
+    private static final String INDEX=ExportFiles.SAVED+"Fleet Index.json";
     private static final String PREFIX="saved/";
+    private static final String IMPORT="imported/";
+    private static final Pattern NAME=Pattern.compile("[a-zA-Z0-9_() -]{1,100}");
 
     private static JSONObject index() throws Exception {
-        var settings=Global.getSettings();
-        // RC10 can still read index.data.inprogress when the final rename was interrupted.
-        String text=settings.readTextFileFromCommon(INDEX);
-        if ((text==null || text.isEmpty()) && !settings.fileExistsInCommon(INDEX)) return new JSONObject();
+        String text=ExportFiles.readFile(INDEX);
+        if ((text==null || text.isEmpty()) && !ExportFiles.exists(INDEX) && !ExportFiles.exists(INDEX+".inprogress"))
+            return new JSONObject();
         return new JSONObject(text);
     }
 
     private static boolean valid(String name) {
-        return name.matches("[a-zA-Z0-9_-]{1,100}") && !name.equalsIgnoreCase("index");
+        return NAME.matcher(name).matches() && !name.isBlank() && !name.equalsIgnoreCase("index");
+    }
+
+    static boolean imported(String id) {
+        return id!=null && id.startsWith(PREFIX+IMPORT);
+    }
+
+    // Both folders can hold bb_echo.data. The index keeps the two entries separate.
+    private static String nameOf(String key) {
+        return key.startsWith(IMPORT)?key.substring(IMPORT.length()):key;
+    }
+
+    private static String path(String key) {
+        return (key.startsWith(IMPORT)?ExportFiles.IMPORTED:ExportFiles.SAVED)+nameOf(key)+".data";
     }
 
     static void refresh() throws Exception {
         var entries=index();
         var list=new ArrayList<Opponents.Preset>();
         for (var it=entries.keys();it.hasNext();) {
-            String name=(String)it.next();
-            var row=entries.optJSONObject(name);
-            if (!valid(name) || row==null || !Global.getSettings().fileExistsInCommon(DIRECTORY+name)) continue;
+            String key=(String)it.next();
+            var row=entries.optJSONObject(key);
+            if (!valid(nameOf(key)) || row==null || !ExportFiles.exists(path(key))) continue;
             int n=row.optInt("ships");
             if (n<1 || row.optString("name").isBlank()) continue;
-            String detail=n+" active ship"+(n==1?"":"s")+". Same loadouts, officers and base CR every fight.   /   "+name+".data";
-            list.add(new Opponents.Preset(PREFIX+name,Opponents.Category.SAVED,row.getString("name"),detail,1,0,null,null));
+            String detail=n+" active ship"+(n==1?"":"s")+". Same loadouts, officers and base CR every fight.   /   "+nameOf(key)+".data";
+            list.add(new Opponents.Preset(PREFIX+key,Opponents.Category.SAVED,row.getString("name"),detail,1,0,null,null));
         }
         list.sort(Comparator.comparing(Opponents.Preset::label,String.CASE_INSENSITIVE_ORDER));
         Opponents.presets.values().removeIf(p->p.category()==Opponents.Category.SAVED);
@@ -72,9 +85,8 @@ final class SavedFleets {
         var entries=index();
         var names=filenames(entries);
         var titles=titles(entries);
-        var settings=Global.getSettings();
         String name=bundle.key(),label=title;
-        for (int n=2;names.contains(name) || titles.contains(label) || settings.fileExistsInCommon(DIRECTORY+name);n++) {
+        for (int n=2;names.contains(name) || titles.contains(label) || ExportFiles.exists(path(name));n++) {
             name=bundle.key()+"_"+n;
             label=version(title,n);
         }
@@ -89,8 +101,7 @@ final class SavedFleets {
         if (json.getBytes(StandardCharsets.UTF_8).length>990000)
             throw new IOException("Fleet exceeds Starsector's 1 MB limit. Try a smaller fleet.");
 
-        settings.writeTextFileToCommon(DIRECTORY+name,json);
-        if (!json.equals(contents(name).strip())) throw new IOException("Could not verify "+name+".data.");
+        write(path(name),json);
         register(entries,name,label,ships);
         return new Saved(name,label);
     }
@@ -98,37 +109,41 @@ final class SavedFleets {
     static String addFile(String input) throws Exception {
         String name=input.strip().replaceFirst("(?i)[.]data$","");
         if (!valid(name)) throw new IOException("Enter just the filename, without the folder.");
+        String key=IMPORT+name;
         var entries=index();
-        if (filenames(entries).contains(name)) throw new IOException("Already listed. Search for "+name+" instead.");
-        var file=parse(contents(name));
+        if (filenames(entries).contains(key)) throw new IOException("Already listed. Search for "+name+" instead.");
+        var file=parse(contents(key));
         var titles=titles(entries);
         String title=file.getString("name"),label=title;
         for (int n=2;titles.contains(label);n++) label=version(title,n);
-        register(entries,name,label,file.getInt("ships"));
+        register(entries,key,label,file.getInt("ships"));
         return name;
     }
 
-    private static void writeIndex(String text) throws IOException {
-        var settings=Global.getSettings();
-        settings.writeTextFileToCommon(INDEX,text);
-        if (!settings.fileExistsInCommon(INDEX) || !text.equals(settings.readTextFileFromCommon(INDEX).strip()))
-            throw new IOException("Couldn't update Saved fleets. The fleet file is still there.");
-    }
-
-    private static void register(JSONObject entries,String name,String title,int ships) throws Exception {
-        entries.put(name,new JSONObject().put("name",title).put("ships",ships));
+    private static void write(String file,String text) throws IOException {
         try {
-            writeIndex(entries.toString(0));
-        } catch (Exception e) {
-            throw new IOException("Couldn't update Saved fleets. Keep "+name+".data and import it by filename.",e);
+            ExportFiles.writeFile(file,text);
+            if (!ExportFiles.exists(file) || ExportFiles.exists(file+".inprogress")
+                    || !text.equals(ExportFiles.readFile(file).strip())) throw new IOException("File replacement failed");
+        } catch (IOException | RuntimeException e) {
+            throw new IOException("Couldn't write "+ExportFiles.location(file)+". Check folder permissions.",e);
         }
     }
 
-    private static String contents(String name) throws IOException {
-        var settings=Global.getSettings();
-        if (!valid(name) || !settings.fileExistsInCommon(DIRECTORY+name))
-            throw new IOException("Couldn't find "+name+".data in saves/common/"+DIRECTORY);
-        return settings.readTextFileFromCommon(DIRECTORY+name);
+    private static void register(JSONObject entries,String key,String title,int ships) throws Exception {
+        entries.put(key,new JSONObject().put("name",title).put("ships",ships));
+        try {
+            write(INDEX,entries.toString(0));
+        } catch (Exception e) {
+            throw new IOException("Couldn't update Fleet Index.json. Your file is still in "+ExportFiles.location(path(key))+".",e);
+        }
+    }
+
+    private static String contents(String key) throws IOException {
+        if (!valid(nameOf(key))) throw new IOException("Choose a saved fleet.");
+        String file=path(key);
+        if (!ExportFiles.exists(file)) throw new IOException("Couldn't find "+ExportFiles.location(file)+".");
+        return ExportFiles.readFile(file);
     }
 
     private static JSONObject parse(String json) throws Exception {
@@ -145,14 +160,17 @@ final class SavedFleets {
 
     // Keep only the selected archive. A file can be replaced while its preview is open.
     static final class Selection {
-        final String name,title;
+        final String id,name,title;
+        private final String key;
         private final String original;
         private final JSONObject file;
 
         Selection(String id) throws Exception {
             if (!id.startsWith(PREFIX)) throw new IOException("Choose a saved fleet.");
-            name=id.substring(PREFIX.length());
-            original=contents(name);
+            this.id=id;
+            key=id.substring(PREFIX.length());
+            name=nameOf(key);
+            original=contents(key);
             file=parse(original);
             title=file.getString("name");
         }
@@ -161,31 +179,34 @@ final class SavedFleets {
             return new FleetReader(file.getJSONObject("files")).fleet(title,file.getInt("ships"));
         }
 
+        String location() {
+            return ExportFiles.location(path(key));
+        }
+
         void check() throws IOException {
-            if (!original.equals(contents(name)))
+            if (!original.equals(contents(key)))
                 throw new IOException("The saved fleet changed. Open it again before deleting it.");
         }
 
         void confirm() throws Exception {
             var entries=index();
-            if (entries.optJSONObject(name)==null) throw new IOException("This fleet is no longer listed.");
+            if (entries.optJSONObject(key)==null) throw new IOException("This fleet is no longer listed.");
             for (var it=entries.keys();it.hasNext();) {
                 String other=(String)it.next();
-                if (other.equalsIgnoreCase(name) && !other.equals(name))
-                    throw new IOException("Two filenames differ only by case. Check "+name+".data and "+other+".data.");
+                if (other.equalsIgnoreCase(key) && !other.equals(key))
+                    throw new IOException("Two filenames differ only by case. Check "+name+".data and "+nameOf(other)+".data.");
             }
             check();
-            var settings=Global.getSettings();
             String previous=entries.toString(0);
-            entries.remove(name);
-            writeIndex(entries.toString(0));
+            entries.remove(key);
+            write(INDEX,entries.toString(0));
             try {
                 check();
-                settings.deleteTextFileFromCommon(DIRECTORY+name);
-                if (settings.fileExistsInCommon(DIRECTORY+name))
+                ExportFiles.deleteFile(path(key));
+                if (ExportFiles.exists(path(key)))
                     throw new IOException("Couldn't delete "+name+".data.");
             } catch (Exception e) {
-                writeIndex(previous);
+                write(INDEX,previous);
                 throw e;
             }
         }

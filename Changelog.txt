@@ -2,9 +2,11 @@
 UNRELEASED
 ===============================================================================
 
-One place for exports
-* Open mods/Black Box Exports/ next to the mod. Reports/ holds each batch by date and fleet names. Fleets/ holds variants, officers and Diable exports.
-* If Black Box can't start an export there, it uses the usual folders under saves/common/Black Box/ and shows you the path. Earlier exports stay put.
+One place for your files
+* Open mods/Black Box Files/ next to the mod. Battle Reports/ holds each batch by date and fleet names. Files for Modders/ holds variants, officers and Diable exports.
+* Send a .data file from Saved Fleets/. Put fleets you receive in Imported Fleets/ and import them by filename. They appear in game with an [Imported] tag. Your copy can keep the same filename.
+* Updating? Before your first save or import, move the contents of saves/common/Black Box/Fleets/ to Saved Fleets/ and rename index.data to Fleet Index.json. Already have a new index? Keep it and import the old fleets individually.
+* If Black Box can't write a report or modding export there, it uses saves/common/Black Box/ and shows you the path. Earlier exports stay put.
 * Stop during the first fight and Black Box leaves no folder behind. Stop later and you keep every completed fight.
 * Report.html names both fleets in the title. It works offline and you can share it on its own.
 * More than 20 fights? The ship and fleet comparisons come first. Every fight is still listed below.
@@ -22,6 +24,7 @@ Pick a fight (Ctrl + B)
 * Both sides fight fully crewed. Ships keep their base CR, including bonuses.
 * Ships keep armor damage and lost modules through copies and fleet saves.
 * "Fight it myself" gives you one fight without Admiral AI. Intel and batch.tsv mark it as Manual.
+* Simulations leave your last campaign battle on record. Previewing a Tania fleet or The Last Line no longer tells other mods a fleet has spawned.
 
 Intel (E > Black Box)
 * Open a batch and scroll through Report for the cost of each win, losses by ship class and the top weapons on both sides.
@@ -34,10 +37,7 @@ Intel (E > Black Box)
 Combat data
 * Batches now track DP fielded and lost, damage per deployed DP-minute, damage to fighters, fighter kills and how much tracked EMP got through shields.
 * Look in batch.tsv for average DP lost per win, variation in fight times and losses, and a 95% confidence interval for the win rate.
-* Direct micromissile launches include Diable's built-ins and Valiant fighters. Thrush splits count separately. The airborne average and peak include both.
-* DCR skips sides without launchers. A zero means the launcher deployed and never fired.
-* Black Box skips the micromissile scan when Diable's projectile isn't loaded.
-* Large reports now split into numbered parts so you keep the EMP and micromissile data.
+* Large Black Box reports now split into numbered parts so you keep every row.
 * Two hulls called Nova? Black Box keeps their results separate. Look for Hull ID in ships.tsv and weapons.tsv.
 * If DCR stops collecting, the fight doesn't count. If a file fails to save, Black Box stops and tells you which one.
 * No more .data.data files for new fights. Keep the old ones for earlier campaign reports.
@@ -129,7 +129,7 @@ QOL
 * Reworked the entire Shift + F9 user experience and rewrote the tooltips to make Black Box more intuitive to use.
 
 General Bugfixing
-* Fixed batch reports crediting your fleet with EMP hits and micromissile launches from unknown sources. The individual reports still have the raw data.
+* Fixed batch reports crediting your fleet with EMP hits from unknown sources. The individual reports still have the raw data.
 * Fixed a bug where copying a modular ship into your campaign fleet could change the stock variant too.
 * Fixed "null" showing up next to Close when backing out of MagicBounties.
 
@@ -167,4 +167,4 @@ Initial release
 
 Combat reports
 * Detailed Combat Results now shows how much damage each weapon did to fighters, even if it didn't kill any.
-* Exports track EMP hits, weapon and engine disables, and how many Diable micromissiles were in flight on average and at peak.
+* Exports show EMP hits and how often weapons and engines were disabled.

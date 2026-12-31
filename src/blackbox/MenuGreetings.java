@@ -8,24 +8,24 @@ import java.util.Random;
 
 final class MenuGreetings {
     private static final String CLEARED="aero_black_box.cleared";
-    private static final String INTRO="< You have been cleared to conduct/undergo/partake. >";
-    private static final String BALANCE="< Seeking balance/confirmation? >";
-    private static final String AGAIN="< Again. Good/Enduring. >";
-    private static final String PATTERN="< You found a type/pattern/tell. Good/Encouraging/Boring. >";
+    private static final String INTRO="< you have been cleared to conduct/undergo/partake. >";
+    private static final String BALANCE="< seeking balance/confirmation? >";
+    private static final String AGAIN="< again. good/enduring. >";
+    private static final String PATTERN="< you found a type/pattern/tell. good/encouraging/boring. >";
     private static final List<String> REPORT_LINES=List.of(BALANCE,AGAIN,PATTERN);
     private static final List<String> LINES=List.of(
             INTRO,
-            "< Indecisive/Out of visions? Grown attached to Construct/Object/Container? >",
-            "< Back so soon/late? >",
-            "< Familiar... Have we met/made you before? >",
+            "< indecisive/out of visions? grown attached to Construct/Object/Container? >",
+            "< back so soon/late? >",
+            "< familiar... have we met/made you before? >",
             BALANCE,
             AGAIN,
-            "< User/Builder/Slave's continued interest has been noted/reciprocated. >",
-            "< Take your time. We have plenty of yours/ours/forever. >",
-            "< Which one of them/version/possibilities are you today? >",
-            "< You may change your mind. Already more like Construct/Object/Container? >",
+            "< user/builder/slave's continued interest has been noted/reciprocated. >",
+            "< take your time. we have plenty of yours/ours/forever. >",
+            "< which one of them/version/possibilities are you today? >",
+            "< you may change your mind. already more like Construct/Object/Container? >",
             PATTERN,
-            "< Getting the hang of it/us/we? >");
+            "< getting the hang of it/us/we? >");
 
     private final Random random;
     private final List<String> remaining=new ArrayList<>();

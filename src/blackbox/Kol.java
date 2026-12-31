@@ -2,7 +2,6 @@ package blackbox;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
-import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.characters.FullName;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.combat.BattleCreationContext;
@@ -166,9 +165,9 @@ enum Kol {
                 yield defenders;
             }
             case NINEVEH -> {
-                var site=new BlackSite();
+                var site=new PreviewSystem();
                 PrepareDarkDeeds.addTT3Fleet(site.createToken(0,0),site);
-                yield site.defenders;
+                yield site.fleet();
             }
             default -> throw new IllegalArgumentException(preset.id());
         };
@@ -210,18 +209,6 @@ enum Kol {
         fleet.getMemoryWithoutUpdate().set("$zea_ninaya",true); // KoL picks the smaller battlefield by this key.
         fleet.getMemoryWithoutUpdate().set(BOSS,true);
         return fleet;
-    }
-
-    // Even an unattached StarSystem reports spawns to campaign listeners. Nineveh gets added twice.
-    private static final class BlackSite extends StarSystem {
-        CampaignFleetAPI defenders;
-        BlackSite() { super("Black Box"); }
-        @Override public void addEntity(SectorEntityToken entity) {
-            if (!(entity instanceof CampaignFleetAPI fleet) || (defenders!=null && defenders!=fleet))
-                throw new IllegalStateException("Unexpected Black Site spawn");
-            defenders=fleet;
-            fleet.setContainingLocation(this);
-        }
     }
 
     // KnightsExpeditionsManager.spawnFleet also sends the ships to the market and starts their patrol.

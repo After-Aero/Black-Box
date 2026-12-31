@@ -5,7 +5,6 @@ import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.combat.BattleCreationContext;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
-import com.fs.starfarer.campaign.StarSystem;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -61,18 +60,15 @@ enum Tania {
     CampaignFleetAPI snapshot() {
         if (!available()) throw new IllegalStateException(preset.label()+" is unavailable.");
         try {
-            // The builders add a fleet to their anchor's location. This system never joins the sector.
-            var system=new StarSystem("Black Box");
+            var system=new PreviewSystem();
             Factories.get(this).accept(system.createToken(0,0));
-            return extract(system.getFleets());
+            return extract(system.fleet());
         } catch (RuntimeException | LinkageError | AssertionError error) {
             throw disable(error);
         }
     }
 
-    CampaignFleetAPI extract(List<CampaignFleetAPI> fleets) {
-        if (fleets.size()!=1) throw new IllegalStateException("Expected one fleet, got "+fleets.size());
-        var source=fleets.get(0);
+    CampaignFleetAPI extract(CampaignFleetAPI source) {
         if (source.getFlagship()==null || source.getCommander()==null || source.getCommander().isDefault())
             throw new IllegalStateException("Missing flagship or commander");
         for (var member:source.getFleetData().getMembersListCopy()) {

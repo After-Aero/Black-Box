@@ -3,7 +3,7 @@ package com.fs.starfarer.campaign;
 import com.fs.starfarer.api.campaign.*;
 import static blackbox.Tests.stub;
 
-// The game constructor loads background textures. The headless test only needs a hideout.
+// Give the IBB and Tania builders an anchor without loading background textures.
 public class StarSystem {
     public StarSystem(java.lang.String name) {}
     public void addEntity(SectorEntityToken entity) { throw new AssertionError("Reported campaign spawn"); }

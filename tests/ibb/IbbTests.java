@@ -10,6 +10,13 @@ public class IbbTests {
     public static void main(String[] args) throws Exception {
         var player=fleet(true);
         setup(player,Set.of("swp","diableavionics",Tania.MOD));
+        var site=new PreviewSystem();
+        var defenders=fleet(true);
+        site.addEntity(defenders);
+        site.addEntity(defenders);
+        assert site.fleet()==defenders;
+        try { site.addEntity(fleet(true)); throw new AssertionError("Accepted two different fleets"); }
+        catch (IllegalStateException expected) { assert site.fleet()==defenders; }
         var category=Opponents.Category.IBB;
         var buttons=new LinkedHashSet<Object>();
         var directEscape=new HashSet<Object>();

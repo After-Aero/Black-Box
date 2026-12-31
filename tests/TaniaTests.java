@@ -21,7 +21,7 @@ public class TaniaTests {
         });
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         var player=fleet(true);
         setup(player);
         var category=Opponents.Category.TANIA;
@@ -44,10 +44,15 @@ public class TaniaTests {
         assert keys.size()==7:keys;
         assert Opponents.find(category,"joseph").equals(List.of("tania/redemption"));
         for (String id:keys) {
+            var preview=Opponents.snapshot(id).get(0);
+            var reroll=Opponents.snapshot(id).get(0);
+            assert preview!=reroll && preview.getCommander()!=reroll.getCommander();
+            assert preview.getFlagship().getVariant().getHullVariantId().equals(id);
+            assert reroll.getFlagship().getVariant().getHullVariantId().equals(id);
             var source=fleet(false);
             var markers=new HashSet<>(List.of("tania_asteroid_spawner","tania_final_boss_fail_trigger","other"));
             source.getFleetData().addFleetMember(member(variant(markers),source.getCommander()));
-            var copy=Tania.encounter(id).extract(List.of(source));
+            var copy=Tania.encounter(id).extract(source);
             var flag=copy.getFlagship();
             assert flag.getCaptain()==copy.getCommander() && copy.getCommander()!=source.getCommander();
             assert flag.getVariant().hasHullMod("other");
@@ -75,6 +80,6 @@ public class TaniaTests {
         assert Opponents.find(category,"").size()==6;
         assert Opponents.find(category,"redemption").isEmpty();
         assert campaignSettings.isEmpty();
-        System.out.println("Seven Tania builders linked. Copies, battle flags, duel isolation and per-fleet failure passed.");
+        System.out.println("Seven Tania previews and rerolls without campaign spawns. Copies, battle flags, duel isolation and per-fleet failure passed.");
     }
 }

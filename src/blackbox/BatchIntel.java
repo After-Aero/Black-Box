@@ -200,7 +200,7 @@ final class BatchIntel extends BaseIntelPlugin {
     private void choose(TooltipMakerAPI info,float w) {
         matchup(info,report,"Selected batch");
         if (SessionIntel.batches().size()<2) {
-            info.addPara("Run a second batch to compare it here.",12f);
+            info.addPara("Run a second batch of at least two AI battles.",12f);
             return;
         }
         info.addPara("Select another batch to compare results per fight.",12f);

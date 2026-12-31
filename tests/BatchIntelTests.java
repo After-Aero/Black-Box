@@ -41,7 +41,7 @@ final class BatchIntelTests {
         assert SessionIntel.fight(r.fights.get(0))==null;
         var single=new Screen(700);
         single.open(partial,Tab.COMPARE);
-        assert single.text.toString().contains("Run a second batch") && single.links.isEmpty();
+        assert single.text.toString().contains("Run a second batch of at least two AI battles.") && single.links.isEmpty();
         var ui=Global.getSector().getIntel();
         var dialog=stub(InteractionDialogAPI.class,(s,x)->null);
         BatchIntel first=null;

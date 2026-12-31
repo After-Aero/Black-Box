@@ -4,7 +4,6 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.characters.PersonAPI;
-import com.fs.starfarer.campaign.StarSystem;
 import data.scripts.SWPModPlugin;
 import data.scripts.campaign.intel.SWP_IBBIntel;
 import data.scripts.campaign.intel.SWP_IBBIntel.FamousBountyStage;
@@ -70,17 +69,7 @@ final class Ibb {
 
         static CampaignFleetAPI build(String id) throws Throwable {
             // Go straight to spawnFleet(). init() picks the job and start() accepts it.
-            var system=new StarSystem("Black Box") {
-                CampaignFleetAPI target;
-
-                // Even a temporary system announces fleet spawns to campaign listeners.
-                @Override public void addEntity(SectorEntityToken entity) {
-                    if (target!=null || !(entity instanceof CampaignFleetAPI fleet))
-                        throw new IllegalStateException("Expected one IBB fleet");
-                    target=fleet;
-                    fleet.setContainingLocation(this);
-                }
-            };
+            var system=new PreviewSystem();
             var intel=new SWP_IBBIntel();
             stage.invokeExact(intel,stages.get(id));
             var captain=intel.initPerson(Global.getSector().getFaction("famous_bounty"));
@@ -88,8 +77,8 @@ final class Ibb {
             hideout.invokeExact(intel,system.createToken(0,0));
             spawn.invokeExact(intel);
 
-            var source=system.target;
-            if (source==null || source.getFlagship()==null || source.getFlagship().getCaptain()!=captain)
+            var source=system.fleet();
+            if (source.getFlagship()==null || source.getFlagship().getCaptain()!=captain)
                 throw new IllegalStateException("Missing IBB flagship or captain");
             source.removeEventListener(intel);
             // Let SWP finish the refits without notifying campaign listeners.
