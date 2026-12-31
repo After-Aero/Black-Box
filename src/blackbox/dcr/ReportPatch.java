@@ -39,7 +39,7 @@ public final class ReportPatch {
     @After(target = @MethodMatch(methodName = "computeSummaryHeight", parameterCount = 1))
     public static void reserveSummarySpace(AfterContext context) {
         IntelCombatReport report = context.getInferredSelf();
-        boolean showMicros = MissileReports.summary(report._combatResultIds) != null;
+        boolean showMicros = MissileReports.summary(report) != null;
         context.setReturnValue((Integer) context.getReturnValue() + (showMicros ? 84 : 42));
     }
 
@@ -52,7 +52,7 @@ public final class ReportPatch {
         addFleetLine(surface, "Player damage", DamageByTarget.fleetTotal(player));
         addFleetLine(surface, "Enemy damage", DamageByTarget.fleetTotal(enemy));
         IntelCombatReport intel = context.getInferredSelf();
-        MissileReports.Summary micros = MissileReports.summary(intel._combatResultIds);
+        MissileReports.Summary micros = MissileReports.summary(intel);
         if (micros != null) {
             addMicros(surface, "Player", micros.player(), micros.duration());
             addMicros(surface, "Enemy", micros.enemy(), micros.duration());

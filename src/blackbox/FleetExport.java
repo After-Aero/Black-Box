@@ -12,7 +12,6 @@ import java.util.*;
 
 final class FleetExport {
     enum Mode { VARIANTS, SAVE, DIABLE, CREW }
-    private static long lastExport;
 
     record Ship(int index, FleetMemberAPI member, PersonAPI captain) {
         String name() {
@@ -54,10 +53,10 @@ final class FleetExport {
         return id.isEmpty()?fallback:id;
     }
 
-    record Bundle(String key, Map<String,Object> files, int officers, int fits, boolean boss) {
+    record Bundle(String key, String title, Map<String,Object> files, int officers, int fits, boolean boss) {
         String export() throws IOException {
-            lastExport=Math.max(System.currentTimeMillis(),lastExport+1);
-            String folder=BlackBox.FOLDER+"/Exports/"+lastExport+"_"+key+"/";
+            String type=boss?"Diable":files.containsKey("Source/officers.json")?"Fleet + officers":"Variants";
+            String folder=ExportFiles.folder("Exports",System.currentTimeMillis(),ExportFiles.label(title,60)+" - "+type);
             for (var entry:files.entrySet()) {
                 try {
                     var value=entry.getValue();
@@ -159,7 +158,7 @@ final class FleetExport {
                 files.put("Source/officers.json",source);
                 if (lead!=null) writeBossFleet();
             }
-            return new Bundle(key,files,officers.size(),shared.size(),lead!=null);
+            return new Bundle(key,title,files,officers.size(),shared.size(),lead!=null);
         }
 
         void export(Ship ship) {

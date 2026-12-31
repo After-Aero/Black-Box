@@ -7,15 +7,21 @@ import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.combat.MissileAIPlugin;
 import com.fs.starfarer.api.combat.MissileAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import blackbox.dcr.CampaignReports;
 import blackbox.dcr.Micromissiles;
-import blackbox.dcr.BlackBoxIntel;
 import blackbox.observer.FleetObserver;
 import java.util.List;
+import lunalib.lunaSettings.LunaSettings;
 import org.lwjgl.input.Keyboard;
 
 public final class BlackBox extends BaseModPlugin {
     static final String FOLDER="Black Box";
     static Batch batch;
+
+    public static boolean lunaOption(String field) {
+        return Global.getSettings().getModManager().isModEnabled("lunalib")
+                && Boolean.TRUE.equals(LunaSettings.getBoolean("aero_black_box",field));
+    }
 
     @Override public PluginPick<MissileAIPlugin> pickMissileAI(MissileAPI missile, ShipAPI ship) {
         Micromissiles.launch(missile, ship);
@@ -23,7 +29,8 @@ public final class BlackBox extends BaseModPlugin {
     }
 
     @Override public void onGameLoad(boolean newGame) {
-        BlackBoxIntel.reset();
+        CampaignReports.onLoad();
+        SessionIntel.onLoad();
         Bounties.reset();
         BlackBoxSettings.restore();
         batch = null;
@@ -32,9 +39,12 @@ public final class BlackBox extends BaseModPlugin {
         if (!listeners.hasListenerOfClass(Hotkey.class)) listeners.addListener(new Hotkey(), true);
     }
 
-    @Override public void beforeGameSave() { BlackBoxIntel.beforeSave(); }
-    @Override public void afterGameSave() { BlackBoxIntel.afterSave(); }
-    @Override public void onGameSaveFailed() { BlackBoxIntel.afterSave(); }
+    @Override public void beforeGameSave() {
+        CampaignReports.prune();
+        SessionIntel.beforeSave();
+    }
+    @Override public void afterGameSave() { SessionIntel.afterSave(); }
+    @Override public void onGameSaveFailed() { SessionIntel.afterSave(); }
 
     static boolean shortcut(InputEventAPI e) {
         return !e.isConsumed() && e.isKeyDownEvent() && e.isShiftDown() && !e.isCtrlDown()
@@ -46,6 +56,7 @@ public final class BlackBox extends BaseModPlugin {
         public void processCampaignInputPreFleetControl(List<InputEventAPI> events) {}
         public void processCampaignInputPostCore(List<InputEventAPI> events) {}
         public void processCampaignInputPreCore(List<InputEventAPI> events) {
+            SessionIntel.showPendingNotice();
             for (var event : events) {
                 if (!shortcut(event)) continue;
                 SectorAPI sector = Global.getSector();

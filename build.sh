@@ -32,7 +32,7 @@ if [ -d tests ]; then
   "${compile[@]}" -cp "$cp" -d "$work/tests" tests/*.java
   cp="$work/tests:$cp"
   "${run[@]}" -cp "$cp" blackbox.Tests "$@"
-  "${run[@]}" -cp "$cp" blackbox.ExportTests
+  "${run[@]}" -cp "$cp:$mods/LazyLib-3.0.0/jars/internal/Kotlin-Runtime.jar" blackbox.ExportTests
   "${run[@]}" -cp "$cp" blackbox.KolTests "${kolcp%/jars/*}" >"$work/kol.log" 2>&1 || {
     cat "$work/kol.log"
     exit 1
@@ -70,7 +70,8 @@ if [ -d tests ]; then
               'CombatState on method setAutopilot' 'DamageDetector on method complete' \
               'CombatResult on method setWeaponDamages' 'IntelCombatReport on method buildSummaryStatsTable' \
               'IntelCombatReport on method getDataIfExists' \
-              'CombatDataExporter on method toTsv'; do
+              'CombatDataExporter on method toTsv' 'CombatDataExporter on method export' \
+              'SerializationManager on method saveCombatResult' 'SerializationManager on method saveCombatResults'; do
     if ! grep -F 'Installed a hook patch site' "$work/hooks.log" | grep -F "$hook" >/dev/null; then
       cat "$work/hooks.log"
       echo "Missing PatchLib hook: $hook" >&2
@@ -82,7 +83,7 @@ if [ -d tests ]; then
     echo "Expected both RC10 Deploy All redirects" >&2
     exit 1
   fi
-  tail -1 "$work/hooks.log"
+  awk '/^Campaign DCR summary/ {print} END {print}' "$work/hooks.log"
   echo 'Observer, Deploy All, objectives, DCR reports and EMP patches passed in the merged jar.'
 fi
 mv "$work/black-box.jar" jars/black-box.jar

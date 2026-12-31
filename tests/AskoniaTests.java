@@ -12,8 +12,8 @@ import static blackbox.Tests.*;
 final class AskoniaTests {
     static void run() {
         AdversaryTests.setup(new JSONObject(),new JSONArray());
-        var ids=Opponents.find(Opponents.Category.PATROLS,"askonia");
-        assert ids.equals(List.of("askonia/executive","askonia/executive_upgraded","askonia/mercenary"));
+        var ids=Opponents.find(Opponents.Category.VANILLA,"askonia");
+        assert ids.equals(List.of("defense/hyder","askonia/executive","askonia/executive_upgraded","askonia/mercenary"));
         var random=new Random(31);
         for (var entry:Askonia.values()) {
             var source=fleet(false);

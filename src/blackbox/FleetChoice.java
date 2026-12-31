@@ -1,39 +1,90 @@
 package blackbox;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
-import java.util.List;
+import com.fs.starfarer.api.characters.PersonAPI;
+import java.util.*;
 import org.magiclib.bounty.*;
 
-// Keep the fleet from the confirmation screen. Rolling again can change the captains.
-record FleetChoice(String id,String label,List<CampaignFleetAPI> fleets,String setup) {
-    static FleetChoice prepare(String id) throws Exception {
-        String label=Opponents.label(id);
-        String setup="";
-        if (!Opponents.presets.containsKey(id)) {
-            var spec=MagicBountyLoader.BOUNTIES.get(id);
-            var method=Bounties.reader(id,spec);
-            setup=method.description;
-            if (method==Bounties.Reader.SCRIPT_SKIPPED || (method==Bounties.Reader.EXISTING &&
-                    spec.job_pick_script!=null && !spec.job_pick_script.isBlank())) {
-                // A pick rule can hand out cargo or advance a quest. Only copy a fleet it already finished.
-                var coordinator=MagicBountyCoordinator.getInstance();
-                var active=coordinator==null?null:coordinator.getActiveBounty(id);
-                if (active==null || active.getStage()!=ActiveBounty.Stage.Accepted || active.getFleet()==null
-                        || !active.getFleet().isAlive() || active.getFleet().getBattle()!=null)
-                    throw new IllegalStateException("This bounty runs "+spec.job_pick_script+" on acceptance. To copy the finished fleet, accept it in a test save and wait until the target is out of combat.");
-                return new FleetChoice(id,label,List.of(Fleets.copy(active.getFleet(),1)),"Copied the ships and captains from your active bounty.");
-            }
-        }
-        var fleets=Opponents.snapshot(id);
-        if (fleets.isEmpty()) throw new IllegalStateException("The selected fleet is empty.");
-        return new FleetChoice(id,label,fleets,setup);
+// Keep the preview intact. Each fight gets its own disposable copies.
+record FleetChoice(String id,String label,List<CampaignFleetAPI> fleets,String setup,boolean canBorrow,boolean canRegenerate) {
+    FleetChoice(String id,String label,List<CampaignFleetAPI> fleets,String setup) {
+        this(id,label,fleets,setup,true,false);
     }
 
-    String summary() {
+    static FleetChoice prepare(String id) throws Exception {
+        String label=Opponents.label(id);
+        var preset=Opponents.presets.get(id);
+        if (preset!=null) return new FleetChoice(id,label,Opponents.snapshot(id),preset.description(),
+                true,preset.category()!=Opponents.Category.SAVED);
+
+        var spec=MagicBountyLoader.BOUNTIES.get(id);
+        var method=Bounties.reader(id,spec);
+        boolean existing=method==Bounties.Reader.EXISTING;
+        boolean scripted=method==Bounties.Reader.SCRIPT_SKIPPED ||
+                (existing && spec.job_pick_script!=null && !spec.job_pick_script.isBlank());
+        String setup=method.description;
+        if (scripted) {
+            // Acceptance scripts can hand out cargo or advance quests. Only borrow a finished fleet.
+            // MagicLib 1.6.4's getActiveBounty() also cleans up expired jobs. Browsing must leave them alone.
+            var memory=Global.getSector().getMemoryWithoutUpdate();
+            var jobs=memory==null?null:memory.get("$MagicBounties_active_bounties");
+            if (jobs instanceof Map<?,?> map && map.get(id) instanceof ActiveBounty active
+                    && active.getStage()==ActiveBounty.Stage.Accepted && active.getFleet()!=null
+                    && active.getFleet().isAlive() && active.getFleet().getBattle()==null)
+                return new FleetChoice(id,label,List.of(Fleets.copy(active.getFleet(),1)),
+                        "These ships and captains come from your active bounty.");
+            setup="Opponent only. Black Box skips "+spec.job_pick_script+". Some officers or refits may be missing. "
+                    +"To use this fleet yourself, accept the bounty in a test save and wait until the target is out of combat.";
+        }
+        if ((method==Bounties.Reader.ADVERSARY || method==Bounties.Reader.ADVERSARY_OFFICERS)
+                && Global.getSettings().getModManager().isModEnabled("second_in_command"))
+            setup+=" No Second-in-Command preset in this fight.";
+        return new FleetChoice(id,label,Opponents.snapshot(id),setup,!scripted,!existing);
+    }
+
+    String roster() {
+        var counts=new LinkedHashMap<String,Integer>();
+        for (var fleet:fleets) for (var ship:fleet.getFleetData().getMembersListCopy()) {
+            if (ship.isFighterWing()) continue;
+            var hull=ship.getHullSpec();
+            String name=hull==null?ship.getHullId():hull.getHullName();
+            counts.merge(Objects.toString(name,ship.getShipName()),1,Integer::sum);
+        }
+        var names=new StringJoiner(", ");
+        counts.forEach((name,n)->names.add(n==1?name:n+"x "+name));
+        return names.toString();
+    }
+
+    static int dp(CampaignFleetAPI fleet) {
+        float dp=0;
+        for (var ship:fleet.getFleetData().getMembersListCopy())
+            if (!ship.isFighterWing()) dp+=ship.getDeploymentPointsCost();
+        return Math.round(dp);
+    }
+
+    String name() { return name(id,label); }
+
+    // A generated label includes the DP of the initial roll. Refits can change it.
+    private static String name(String id,String label) {
+        return id!=null && id.startsWith("generated/") ? label.replaceFirst(" / [0-9]+ DP$","") : label;
+    }
+
+    static String campaignName() {
+        String borrowed=PlayerFleetSwap.current();
+        if (borrowed!=null) return name(PlayerFleetSwap.currentId(),borrowed);
+        var flagship=Global.getSector().getPlayerFleet().getFlagship();
+        String name=flagship==null || PlayerFleetSwap.shuttle(flagship)?null:flagship.getShipName();
+        return name==null || name.isBlank()?"Campaign fleet":"Campaign fleet / "+name;
+    }
+
+    String summary() { return summary(fleets,false); }
+
+    static String summary(List<CampaignFleetAPI> fleets,boolean playerSide) {
         int count=0,captains=0,cores=0;
         float dp=0;
         for (var fleet:fleets) for (var ship:fleet.getFleetData().getMembersListCopy()) {
-            if (ship.isFighterWing()) continue;
+            if (ship.isFighterWing() || (playerSide && PlayerFleetSwap.shuttle(ship))) continue;
             count++;
             dp+=ship.getDeploymentPointsCost();
             var cap=ship.getCaptain();
@@ -47,11 +98,25 @@ record FleetChoice(String id,String label,List<CampaignFleetAPI> fleets,String s
         return count+(count==1?" ship":" ships")+"     /     "+Math.round(dp)+" DP     /     "+crew;
     }
 
-    String command() {
+    PersonAPI commander() {
         var commander=fleets.get(0).getCommander();
-        if (commander==null || commander.isDefault()) return "No admiral. Replacing your campaign fleet puts you at level 1 with no skills.";
+        return commander==null || commander.isDefault()?null:commander;
+    }
+
+    String command() {
+        var commander=commander();
+        if (commander==null) return "No admiral.";
         int skills=PlayerFleetSwap.skills(commander.getStats()).size();
-        return "Commander     "+commander.getName().getFullName()+"     /     Level "+commander.getStats().getLevel()
+        return (fleets.size()>1?"Lead commander     ":"Commander     ")+commander.getName().getFullName()+"     /     Level "+commander.getStats().getLevel()
                 +"     /     "+skills+(skills==1?" skill":" skills");
+    }
+
+    String admiralSkills() {
+        var commander=commander();
+        if (commander==null) return "None";
+        var names=new StringJoiner(", ").setEmptyValue("None");
+        for (var skill:commander.getStats().getSkillsCopy())
+            if (skill.getLevel()>0 && skill.getSkill().isAdmiralSkill()) names.add(skill.getSkill().getName());
+        return names.toString();
     }
 }

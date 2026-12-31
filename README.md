@@ -12,6 +12,9 @@
 *< Builder/Modder/Designer? Lucky you.*<br>
 *You have been cleared to conduct/undergo/partake. >* ◼️
 
+> **Shift + F9** opens Black Box on the campaign map. It's the only shortcut you need.<br>
+> **Shift + F8** is optional. It toggles the Admiral AI for ordinary campaign battles and has no effect on Black Box simulations.
+
 You want to find out how your faction/weapon/ship/fleet fares against the vanilla/any roster?<br>
 You're trying to balance a particularly nasty boss fleet?<br>
 You've spent three days arguing with yourself over whether a destroyer needs another five vents?<br>
@@ -25,7 +28,7 @@ Once/Fifty/Five Hundred/*Unknown* times.
 
 **After every completed fight, Black Box exports an [enhanced Detailed Combat Results (DCR) report](#what-black-box-adds-to-dcr) and automatically [updates the totals for the whole batch](#comparing-a-whole-batch).**
 
-Want the other fleet/enemy/Partner’s ships? Copy his fleet, refit it in the campaign and export the lot, officers included, so you can craft your own boss battles/encounters/surprises. *< Unknowers copy their variants like non-transient/fixed entities. Pathetic/Funny. >*
+Want the other fleet/enemy/Partner’s ships? Take his fleet into the campaign, refit it and export the lot, officers included, so you can craft your own boss battles/encounters/surprises. *< Unknowers copy their variants like non-transient/fixed entities. Pathetic/Funny. >*
 
 **Black Box also contains an add-on to DCR, tuned for our automated data collection, but you get the extra DCR stats in ordinary campaign battles too.** *< Surprise/Elation/Despair >*
 
@@ -46,91 +49,114 @@ Black Box lets you do ***A LOT*** of things.
 
 ## What you need
 
-> **As of 0.7.0, batch reports and fleet exports no longer use `.data`.** Open `summary.tsv` in your spreadsheet. Fleet exports give you a folder of `.variant`, `.json` and `.csv` files. No renaming or unpacking.<br>
+> **Open `Report.html` in your browser to read the results.** It works offline. The raw data and every individual fight are in the same [batch folder](#comparing-a-whole-batch).<br>
+> Batch reports and modding exports no longer use `.data`. You get ready-to-use `.tsv`, `.variant`, `.json` and `.csv` files.<br>
 *< The Friend/Handler/Overseer provides >*
 >
-> **Save fleet** still gives you one `.data` file to share.
+> **Save fleet in Black Box** still gives you one `.data` file to share.
 
 Black Box runs on **Starsector 0.98.5a RC10**. Put the mod folder in `mods` and enable it in the launcher along with **MagicLib**, **Detailed Combat Results**, **PatchLib** and **LazyLib**. MagicLib and Detailed Combat Results both need LazyLib.
 
-**Shift + F8** toggles the Admiral AI in ordinary campaign battles. You only need **LunaLib** if you want to enable **Deploy All** for those battles. You'll find it under **Black Box** in LunaLib's settings.
+**LunaLib** is optional. Under **Black Box**, you can enable **Deploy All** for ordinary campaign battles.
 
 **Updating?** Restore any borrowed campaign fleets first. If you still need to unpack old `.data` files in `Exports/`, use `Unpack Fleet.html` from [0.6.0](https://github.com/After-Aero/Black-Box/releases/tag/v0.6.0). Replace the old mod folder and enable Black Box in the launcher.
 
 Saved fleets from 0.6.0 stay where they are. Coming from 0.5.0? Move your old `Fleets` folder, including `index.data`, into `saves/common/Black Box/`. [Changelog](Changelog.txt)
 
-Depending on your mod list, you can also test your fleet against unique encounters from other mods.
+Depending on your mod list, you may also see **Modded encounters...** under **Shift + F9**. That’s where you’ll find unique fleets from other mods.<br>
+*< If they are supported/understood/worthy >*
 
-## Pick a fight
+## Pick a fleet
 
 On the campaign map, close any open menus and press **Shift + F9**.
 
-1. Pick an opponent. Try **Remnants → Ordo**. If you're feeling particularly confident, there's an option for ten.
-2. Choose how many battles to run, anywhere from 1 to 500. The default is 10 at 2× speed.
-3. Hit **Start**. The AI handles deployment, orders and piloting. The next fight starts three seconds after the last report lands.
+1. Pick a fleet. Try **Remnant, Threat and Dwellers... → Remnant → Ordo**. If you're feeling particularly confident, there's an option for ten.
+2. Check the lineup, then choose **Use as opponent...** to compare ship counts and DP on both sides. **Esc** takes you back to the same fleet.
+3. Choose 1 to 500 battles and hit **Start**. The default is 10 at 2× speed. The AI handles deployment, orders and piloting. The next fight starts three seconds after the last report lands.
+
+Want to fly it yourself? **Fight it myself** gives you one battle with normal controls, even if you have the campaign Admiral AI switched on. You choose what to deploy, give orders and fly your flagship. Your batch settings stay put. You get the same reports, marked **Manual** in Intel and `Data/batch.tsv`.
 
 Each fight starts with fresh copies of both fleets. Your ships bring their current fits, officers, hull damage and combat readiness. Losses stay in the simulation. You don't accept a contract, earn a bounty or get to keep the wrecks.
 
-Press **Shift + F9** during a fight to stop the batch and discard that fight. **Stop here** between fights keeps the last result. Completed reports are already on disk.
+Press **Shift + F9** during a fight to stop the batch and discard that fight. **Stop here** between fights keeps the last result. The first completed fight creates the report folder. Each result goes straight to disk.
 
-### Review a fight in game
+### Generate a faction fleet
 
-Close the picker, press **E** and select **Black Box**. The list shows your 20 most recent completed fights across batches, newest first. Pick a run to open its full DCR report. Each entry shows the opponent, run number, outcome and combat time.
+Choose **Shift + F9 → Generate faction fleet...**, search by faction name or ID and set a DP target. Black Box keeps the closest of up to three rolls. Check the actual DP before you pick a side. **Roll again** keeps your settings.
 
-Simulation reports stay out of DCR's **Combat** history and **L** statistics. You can save and keep reviewing reports. Loading a save clears the list. Every completed fight still gets a TSV export, even in a 500-fight batch.
+Starsector handles the loadouts and officers. You can change ship quality, request the faction's usual officer limit or turn off fleet-wide skills. S-mod counts are target averages. Remnants get a choice of AI cores instead of ship quality and officers.
+
+Want 240 DP of Tri-Tachyon against 240 DP of Hegemony? Generate Tri-Tachyon, choose **Use as my side**, then generate the Hegemony fleet. Your DP target and compatible settings carry over until you close Black Box. Both lineups stay fixed for the whole batch.
+
+### Review the results in game
+
+Close the picker and open **E → Black Box**. Your last five batches carry over between campaigns. Stop a batch early and only the fights you finished count.
+
+Open a batch and scroll through **Report** to see what each win cost you, which ships survived and which weapons did the most damage. The bars show how much of your deployed DP you lost in each fight.
+
+**Compare** puts two batches side by side. Under **Ships** and **Weapons**, click a column to sort or hover over a row for details. The [TSV exports](#comparing-a-whole-batch) go further.
+
+**Fights** lists every run, newest first. Click a row marked **DCR** to open the full report. Intel keeps the last 20 individual reports until you load a save. Every completed fight stays on disk, including single fights and manual battles.
+
+Simulations stay out of DCR's **Combat** history and **L** statistics.
 
 ### Getting a useful comparison
 
-**Fixed for batch** keeps the same enemy ships and captains for every fight in that batch. **Regenerate each battle** rolls the enemy fleet again. A hand-built fleet may come out exactly the same. Your side stays fixed either way.
+The first fight uses the fleet you previewed. **Fixed for batch** keeps it for every fight. **Regenerate each battle** rolls a new opponent from the second fight onwards. A hand-built fleet may come out exactly the same. Your side stays fixed either way.
 
 Under **Objectives**, choose **Random layout**, **Off** or a fixed layout. Hover to preview it. Comparing refits? Pick the same layout for both batches. The capture points stay put while terrain can still vary.
 
 **Player Deploy All** tells your admiral to send in reinforcements as deployment points free up. The usual DP limit still applies.
 
-**Speed** sets how many combat steps the game runs per frame. Selecting 30× doesn't mean you'll finish thirty times faster. Check **Effective speed** in `runs.tsv`. You can switch windows while the batch runs, provided your computer stays awake.
+**Speed** sets how many combat steps the game runs per frame. Selecting 30× doesn't mean you'll finish thirty times faster. Check **Effective speed** in `Data/runs.tsv`. You can switch windows while the batch runs, provided your computer stays awake.
 
-## Borrow somebody else's fleet
+## Use a fleet on your side
 
-Pick a fleet and select **Copy this fleet...**. Check the ship count, DP, captains, AI cores and commander in the preview.
-
-**Use for simulations only** puts that exact fleet on your side. Pick an opponent next. You can pit two bounties against each other this way. Close the menu or choose **Use campaign fleet again** to go back. Combined fleets keep their separate commanders in simulations.
+**Use as my side** puts the previewed fleet on your side for simulations. Pick an opponent next. You can pit two bounties against each other this way. Combined fleets keep their separate commanders. Close Black Box or choose **Use my campaign fleet** to switch back.
 
 **Replace my campaign fleet...** lets you refit and export the ships. **Use a test save.** Confirming **Replace my fleet and skills** changes your ships, officers, level, XP and skills. You take the lead admiral's build. If the fleet has no admiral, your skills are cleared. An AI core keeps its ship, so you may find yourself in a command shuttle.
 
-The first swap backs up your original fleet and character build. Further swaps keep that first backup. **Shift + F9 → Restore original fleet and skills** discards the test fleet, including any new ships and refits. Save or export anything you want to keep first. Restoring leaves purchases, story points and campaign progress alone. Restore before disabling Black Box.
+The first swap backs up your original fleet and character build. Further swaps keep that first backup. **E → Black Box → Original fleet in custody** shows what's stored and how to get it back, even after reloading.
+
+**Shift + F9 → Restore original fleet and skills** discards the test fleet, including any new ships, officers and refits. Save or export anything you want to keep first. Credits and story points spent stay spent. Quest progress carries over. Restore before disabling Black Box.
 
 ### A word about bounties
 
 **MagicBounties** lists the jobs loaded by MagicLib. Search by mod, name, faction or ID. Some jobs need a target that already exists in your save.
 
-Some mods assign officers or refit ships when you accept a bounty. Black Box reproduces those changes for supported jobs. It skips unfamiliar scripts, so the fleet you fight may differ from the one you'd meet in the campaign.
+Some mods assign officers or refit ships when you accept a bounty. Black Box reproduces those changes for supported jobs. If it skips an unfamiliar script, the preview flags the fleet as **Opponent only**. To use the finished fleet on your side, accept the job in a test save and open Black Box while the target is out of combat.
 
-## Save or export a fleet
+## Save, import or export a fleet
 
-Choose **Shift + F9 → Save or export fleet** and give it a name. All four buttons use your campaign fleet, even when you've picked a different one for simulations. Mothballed ships and command shuttles stay behind.
+Choose **Shift + F9 → Save, import or export fleet**. Enter a name for your save or export. Black Box uses your campaign fleet even if you've picked another for simulations. Mothballed ships and command shuttles stay behind.
 
-- **Variants only** gives you a `.variant` file for each ship and each of its modules.
-- **Save fleet** adds your lineup to **Shift + F9 → Saved fleets** across campaigns.
-- **Fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
-- **Diable export** *< For the author/pencil/slave. >*
+- **Save fleet in Black Box** adds your lineup to **Shift + F9 → Saved fleets** across campaigns.
+- **Export variants only** gives you a `.variant` file for each ship and each of its modules.
+- **Import Black Box Fleet by filename...** adds a shared fleet to **Saved fleets**.
+- **Export fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
+- **Diable export** (enable in **LunaLib → Black Box**) *< For the author/pencil/slave. >*
 
 ### Saved fleets
 
-Save your fleet, refit it and save it again. If you reuse the name, you keep both versions. Pick the first version under **Saved fleets → Copy this fleet... → Use for simulations only**. Pick the second as your opponent. Now you can settle the five vents argument without leaving the game.
+Save your fleet, refit it and save it again. If you reuse the name, you keep both versions. Under **Saved fleets**, pick the first version and choose **Use as my side**. Pick the second and choose **Use as opponent...**. Now you can settle the five vents argument without leaving the game.
 
-Each battle starts with the loadouts, captains, AI cores, hull damage and combat readiness you saved. To refit an old lineup, use **Copy this fleet... → Replace my campaign fleet...** on a test save. You'll need the mods that supply the ships, equipment and skills.
+Each battle starts with the loadouts, captains, AI cores, hull damage and combat readiness you saved. To refit an old lineup, choose **Replace my campaign fleet...** on a test save. You'll need the mods that supply the ships, equipment and skills.
 
-To share a fleet, send its `.data` file from `saves/common/Black Box/Fleets/`. Leave `index.data` alone. Put a fleet someone sent you in the same folder and enter its filename under **Saved fleets → Import by filename...**.
+To share a fleet, send its `.data` file from `saves/common/Black Box/Fleets/`. Leave `index.data` alone. Put a fleet someone sent you in the same folder and enter its filename under **Save, import or export fleet → Import Black Box Fleet by filename...**.
+
+To delete a version, open it in **Saved fleets** and choose **Delete saved fleet...**. Check the filename before you confirm. This permanently deletes that version across all campaigns.
 
 ### Exporting files for a mod
 
-Each export gets its own folder in `saves/common/Black Box/Exports/`. The `.variant`, `.json` and `.csv` files are ready to use.
+Each folder in `saves/common/Black Box/Exports/` shows the date, fleet name and export type. The `.variant`, `.json` and `.csv` files are ready to use.
 
 ## What Black Box adds to DCR
 
 **In game**, the combat summary separates damage to ships from damage to fighters for both fleets. The weapon table puts **Ship dmg** and **Fighter dmg** alongside the kill counts. Both damage columns include shields, armor and hull.
 
-You'll find a `.tsv` file for each fight in `saves/common/DetailedCombatResults/`.
+If either fleet deploys a Diable micromissile launcher, the summary also shows launches and how many missiles were airborne. Zero launches means the launchers never fired.
+
+For Black Box fights, open `DCR/` in the [batch folder](#comparing-a-whole-batch). Fight 3 is `003.tsv`. Exporting it again from Intel writes to the same place. Ordinary campaign exports stay in `saves/common/DetailedCombatResults/`.
 
 In **Damage**, filter **Target Ship** to **Fighters**. Each row totals the damage one ship dealt with one weapon to enemy fighters and fighter-sized drones. Shields, armor and hull have separate columns.
 
@@ -140,24 +166,37 @@ In **Micromissile launches**, filter **Scope** to **Fleet** for Diable's direct 
 
 ## Comparing a whole batch
 
-Open `saves/common/Black Box/` and find your batch by timestamp. Start with `summary.tsv`. If your spreadsheet asks for a delimiter, pick **Tab**.
+Open **`saves/common/Black Box/Reports/`**. Each folder tells you when you ran the test and which fleets fought.
+
+**Start with `Report.html`.** It works offline and stands on its own. Send it for a quick read or share the whole folder for a closer look. If you stop early, only completed fights count.
+
+Each fight saves its DCR report and updates the batch totals. Wait for the batch to finish or stop it with **Shift + F9** before copying the folder. That gives Black Box time to finish the larger tables and write the HTML summary.
+
+For the numbers behind the summary, open **`Data/`**. If your spreadsheet asks for a delimiter, pick **Tab**.
 
 | File | What to look for |
 | --- | --- |
-| `summary.tsv` | Win rate, ships lost, damage and EMP-only disables for each side across the batch. |
-| `runs.tsv` | One row per side for each completed fight. Both show the outcome from your perspective, the objectives and the actual speed. **DCR file** gives you the path to the full report. |
-| `settings.tsv` | Which fleets fought, battle size and the options you picked. |
-| `1_fleets.tsv` | The ships, weapons, officers and skills that went into fight 1. |
-| `1_ships.tsv` | How long each ship was on the field, what it did and whether it came home. |
-| `weapons.tsv` | Damage and interceptions by side, ship class and weapon across the batch. |
+| `batch.tsv` | One row per side. Settings, win rate, DP lost, damage, disables and how much fight times and losses varied. |
+| `runs.tsv` | Results, objectives and actual speed for each fight. Both sides show the outcome from your perspective. **DCR file** points to the full report from the batch folder. |
+| `fleets.tsv` | The ships, loadouts, officers and skills each side brought to each fight. |
+| `ships.tsv` | How long each ship was on the field, what it did and whether it came home. |
+| `weapons.tsv` | Damage, kills and interceptions by side, ship class and weapon across the batch. |
 
-A destroyer that spent half the fight in reserve had half the time to shoot. Check **Deployed seconds** before condemning the poor thing. The batch files count only hull damage under **Fighter hull**. For the full picture, check the shield and armor columns in the individual DCR export.
+Filter **Run** to isolate one fight. A destroyer that spent half the fight in reserve had half the time to shoot. Check **Deployed seconds** before condemning the poor thing.
+
+Large tables continue in numbered parts, each with its own header. If a DCR report splits, read `003_part001.tsv`, `003_part002.tsv` and so on in order.
+
+* **DP lost** counts disabled and destroyed ships. A 10 DP frigate deployed for two minutes costs 20 DP-minutes. **Ship damage per deployed DP-minute** divides damage to enemy shields, armor and hull by the fleet's total DP-minutes. Ships with zero DP or no recorded time sit this one out.
+* **Fighter damage** adds shields, armor and hull. You also get each separately, plus kills.
+* **Confirmed EMP through shields %** tells you what share of tracked ship EMP went through shields. **Unknown EMP contact %** tells you how much the tracker couldn't classify. Neither measures the odds of piercing a shield.
+* **Fights with launchers** tells you how many fights went into each side's launch rate, average airborne count and peaks. Under **Micros**, a blank means no direct launcher deployed. Zero means one deployed and never fired. Thrush splits count separately.
+* **Win %** comes with a 95% Wilson interval. A wide interval means the result is still imprecise. It assumes independent fights under the same conditions.
 
 ## Watch an ordinary battle
 
-Press **Shift + F8** on the campaign map to hand future battles to the Admiral AI. Press it again to take command back for the next fight. The AI starts switched off. Each save remembers your choice. These are real campaign battles. Anything you lose stays lost.
+Press **Shift + F8** on the campaign map to hand future battles to the Admiral AI. Press it again to take command back for the next fight. The AI starts switched off. Each save remembers your choice. The **Shift + F9** menu warns you when it's on. These are real campaign battles. Anything you lose stays lost.
 
-Black Box always uses the Admiral AI. The refit simulator remains unaffected.
+Shift + F8 leaves Black Box fights and the refit simulator alone.
 
 ## License
 

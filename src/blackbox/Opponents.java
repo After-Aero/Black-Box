@@ -9,7 +9,7 @@ import static com.fs.starfarer.api.impl.campaign.rulecmd.DwellerCMD.DwellerStren
 final class Opponents {
     enum Category {
         BOUNTIES("MagicBounties"), THREAT("Threat"), DWELLER("Shrouded Dwellers"),
-        REMNANT("Remnants"), DEFENSE("Faction defense fleets"), PATROLS("Faction armadas and patrols"),
+        REMNANT("Remnant"), VANILLA("Vanilla faction presets"),
         TANIA("Navarchy of Tania"), KOL("Knights of Ludd"), IBB("IBB"), SAVED("Saved fleets");
         final String label;
         Category(String label) { this.label=label; }
@@ -41,19 +41,19 @@ final class Opponents {
         remnant("double","Double Ordo",2,192);
         remnant("triple","Triple Ordo",3,192);
         remnant("ten","Decuple Ordo (10 Ordos)",10,192);
-        human("hegemony","Core Worlds Armada","Hegemony / XIV variants and an officer on every ship.",true,1);
-        human("league","All-League Aegis","Persean League / Extra officers and support doctrine.",true,1);
-        human("tritachyon","Capital Assurance Reserve","Tri-Tachyon / High tech and phase ships.",true,1);
-        human("church","Armada of the Ecumene","Luddic Church / Large fleet with carrier support.",true,1);
-        human("hyder","Askonia System Defense Armada","Sindrian Diktat / Oxana Hyder.",true,1);
-        human("caden","Lion's Guard Grand Armada","Sindrian Diktat / Horacio Caden and the Lion's Guard.",true,1);
-        human("pirates","Pirate Armada","Pirates / Large raiding force.",false,1);
-        human("path","Holy Armada","Luddic Path / Close-range pressure.",false,1);
-        human("independent","Elite Mercenary Company","Independents / High-quality ships and extra officers.",false,1);
-        human("knights","Crusading Armada","Knights of Ludd / Church warships with a heavy combat doctrine.",false,1);
-        human("hegemony","Hegemony - Double heavy patrol","Two heavy patrols, each with its own commander.",false,2);
-        human("tritachyon","Tri-Tachyon - Double heavy patrol","Two heavy patrols, each with its own commander.",false,2);
-        human("league","Persean League - Double heavy patrol","Two heavy patrols, each with its own commander.",false,2);
+        human("defense/hegemony","Core Worlds Armada","Hegemony / XIV variants and an officer on every ship.",1);
+        human("defense/league","All-League Aegis","Persean League / Extra officers and support doctrine.",1);
+        human("defense/tritachyon","Capital Assurance Reserve","Tri-Tachyon / High tech and phase ships.",1);
+        human("defense/church","Armada of the Ecumene","Luddic Church / Large fleet with carrier support.",1);
+        human("defense/hyder","Askonia System Defense Armada","Sindrian Diktat / Oxana Hyder.",1);
+        human("defense/caden","Lion's Guard Grand Armada","Sindrian Diktat / Horacio Caden and the Lion's Guard.",1);
+        human("patrol/pirates","Pirate Armada","Pirates / Large raiding force.",1);
+        human("patrol/path","Holy Armada","Luddic Path / Close-range pressure.",1);
+        human("patrol/independent","Elite Mercenary Company","Independents / High-quality ships and extra officers.",1);
+        human("patrol/knights","Crusading Armada","Knights of Ludd / Church warships with a heavy combat doctrine.",1);
+        human("patrol/hegemony","Hegemony - Double heavy patrol","Two heavy patrols, each with its own commander.",2);
+        human("patrol/tritachyon","Tri-Tachyon - Double heavy patrol","Two heavy patrols, each with its own commander.",2);
+        human("patrol/league","Persean League - Double heavy patrol","Two heavy patrols, each with its own commander.",2);
         for (var entry:Askonia.values()) add(entry.preset);
         for (var entry:Tania.values()) add(entry.preset);
         for (var entry:Kol.values()) add(entry.preset);
@@ -77,9 +77,8 @@ final class Opponents {
                 (n==10?" Expect a long fight and large exports.":" Total DP varies with the ships drawn."),
                 n,fp,null,null));
     }
-    private static void human(String id,String label,String desc,boolean defense,int n) {
-        add(new Preset((defense?"defense/":"patrol/")+id,defense?Category.DEFENSE:Category.PATROLS,
-                label,desc,n,0,null,null));
+    private static void human(String id,String label,String desc,int n) {
+        add(new Preset(id,Category.VANILLA,label,desc,n,0,null,null));
     }
     static String label(String key) {
         Preset p=presets.get(key);
@@ -122,6 +121,7 @@ final class Opponents {
         };
     }
     static void configure(String id,BattleCreationContext c) {
+        if (id.startsWith("generated/remnant/")) c.aiRetreatAllowed=false;
         if (Bounties.GULF_II.equals(id)) {
             c.aiRetreatAllowed=false;
             c.enemyDeployAll=true;

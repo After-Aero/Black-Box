@@ -28,7 +28,7 @@ public class KolTests {
         setup(player);
         picker(buttons);
         assert !buttons.contains(category) && Opponents.find(category,"").isEmpty();
-        assert Opponents.find(Opponents.Category.PATROLS,"crusading").equals(List.of("patrol/knights"));
+        assert Opponents.find(Opponents.Category.VANILLA,"crusading").equals(List.of("patrol/knights"));
 
         var mods=new HashSet<>(Set.of(Kol.MOD));
         setup(player,mods);
@@ -41,7 +41,9 @@ public class KolTests {
             default -> null;
         }));
         var ui=picker(buttons);
-        assert buttons.contains(category) && !buttons.contains("more");
+        assert !buttons.contains(category) && buttons.contains("more");
+        ui.optionSelected("","more");
+        assert buttons.equals(Set.of(category,"categories"));
         mods.add(Tania.MOD);
         ui.optionSelected("","categories");
         assert buttons.contains("more") && !buttons.contains(category);
@@ -49,8 +51,9 @@ public class KolTests {
         assert buttons.contains(category) && buttons.contains(Opponents.Category.TANIA);
         mods.remove(Tania.MOD);
         ui.optionSelected("","categories");
+        ui.optionSelected("","more");
         ui.optionSelected("",category);
-        assert buttons.contains("categories");
+        assert buttons.contains("more");
         var keys=Opponents.find(category,"");
         assert keys.size()==19:keys;
         var pages=new ArrayList<String>();
@@ -104,18 +107,13 @@ public class KolTests {
             }
         }
         assert checked==0 || checked==9;
-        ui.optionSelected("","job/kol/ninaya");
-        assert buttons.contains("fleet/preview") && buttons.contains("reroll") && !buttons.contains("objectives");
-        ui.optionSelected("","job/kol/dawn");
-        assert buttons.contains("objectives") && buttons.contains("start");
-
         missing.add(Kol.HEART.variant);
         assert Opponents.find(category,"").size()==18 && !Opponents.available("kol/heart");
         // Run without the optional jar. A stale enabled ID mustn't break another encounter.
-        try {
-            Opponents.snapshot("kol/scout");
-            throw new AssertionError("Missing KnightsExpeditionsManager");
-        } catch (IllegalStateException expected) { assert expected.getCause() instanceof LinkageError; }
+        ui.optionSelected("","job/kol/scout");
+        assert buttons.equals(Set.of("browse"));
+        ui.optionSelected("","browse");
+        assert buttons.contains("search") && !buttons.contains("job/kol/scout");
         assert !Opponents.available("kol/scout") && Opponents.available("kol/patrol");
         assert Opponents.find(Opponents.Category.REMNANT,"").size()==9;
         assert campaignSettings.isEmpty();

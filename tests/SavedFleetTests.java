@@ -64,6 +64,7 @@ final class SavedFleetTests {
             case "getShipName" -> name[0];
             case "setShipName" -> name[0]=(String)a[0];
             case "getVariant" -> fit;
+            case "getHullSpec" -> fit.getHullSpec();
             case "getId" -> id;
             case "getType" -> FleetMemberType.SHIP;
             case "getCaptain" -> captain[0];
@@ -104,6 +105,21 @@ final class SavedFleetTests {
         assert Tests.files.containsKey("Black Box/Fleets/bb_test_fleet_3");
         SavedFleets.refresh();
         assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==3;
+        var deletion=new SavedFleets.Deletion("saved/bb_test_fleet_2");
+        String second=SavedFleets.DIRECTORY+"bb_test_fleet_2";
+        Tests.files.put(second,json+" ");
+        try { deletion.confirm(); throw new AssertionError("Replaced file deleted"); }
+        catch (IOException expected) { assert expected.getMessage().contains("changed"); }
+        Tests.files.put(second,json);
+        // The game can return normally without deleting a read-only file.
+        try { deletion.confirm(); throw new AssertionError("Failed deletion reported success"); }
+        catch (IOException expected) { assert expected.getMessage().contains("Couldn't delete"); }
+        SavedFleets.refresh();
+        assert Opponents.find(Opponents.Category.SAVED,"test fleet").size()==3;
+        for (String invalid:List.of("saved/index","saved/../bb_test_fleet","patrol/knights")) {
+            try { new SavedFleets.Deletion(invalid); throw new AssertionError(invalid); }
+            catch (IOException expected) {}
+        }
 
         // An older fleet copied into the new folder keeps its original ID.
         var old=new org.json.JSONObject(json).put("format","fleet-legacy-save-1").put("id","tt_old");
@@ -118,15 +134,25 @@ final class SavedFleetTests {
         // Only a single .data file follows the fleet to another installation.
         Tests.files.clear();
         Tests.files.put(SavedFleets.DIRECTORY+"shared",json);
-        Tests.setup(Tests.fleet(true));
+        Tests.setup(Tests.fleet(false));
         SavedFleets.refresh();
         assert Opponents.find(Opponents.Category.SAVED,"").isEmpty();
         try { SavedFleets.addFile("../elsewhere"); throw new AssertionError(); }
         catch (IOException expected) {}
-        SavedFleets.addFile("shared.data");
-        SavedFleets.refresh();
+        String[] input={""};
+        var buttons=new LinkedHashSet<Object>();
+        var screen=new Tests.PickerScreen();
+        var menu=Tests.picker(buttons,new HashSet<>(),input,screen);
+        menu.optionSelected("","export/open");
+        assert buttons.equals(Set.of("import","categories"));
+        menu.optionSelected("","import");
+        input[0]="shared.data";
+        menu.optionSelected("","import/add");
+        assert buttons.equals(Set.of("search","job/saved/shared","categories")):buttons;
+        assert input[0].equals("shared") && screen.text().contains("Imported shared.data");
         String id="saved/shared";
         assert Opponents.find(Opponents.Category.SAVED,"test FLEET").equals(List.of(id));
+        Tests.setup(Tests.fleet(true));
         boolean[] missing={true};
         Global.setFactory(stub(FactoryAPI.class,(k,a)->switch(k) {
             case "createEmptyFleet" -> Tests.fleet(false);
@@ -137,6 +163,8 @@ final class SavedFleetTests {
         Global.setSettings(stub(SettingsAPI.class,(k,a)->switch(k) {
             case "fileExistsInCommon" -> Tests.files.containsKey(a[0]);
             case "readTextFileFromCommon" -> Tests.files.get(a[0]);
+            case "writeTextFileToCommon" -> Tests.files.put((String)a[0],(String)a[1]);
+            case "deleteTextFileFromCommon" -> Tests.files.remove(a[0]);
             case "getHullSpec" -> stub(ShipHullSpecAPI.class,(s,x)->s.equals("getHullId")?a[0]:null);
             case "createEmptyVariant" -> empty((String)a[0],(ShipHullSpecAPI)a[1]);
             case "getHullModSpec" -> stub(HullModSpecAPI.class,(s,x)->null);
@@ -150,6 +178,12 @@ final class SavedFleetTests {
         }));
         try { Opponents.snapshot(id); throw new AssertionError(); }
         catch (IllegalArgumentException expected) { assert expected.getMessage().contains("banishsmall"):expected; }
+        menu.optionSelected("","job/"+id);
+        assert buttons.contains("delete/"+id);
+        menu.optionSelected("","delete/"+id);
+        assert "browse".equals(screen.escape);
+        menu.optionSelected("",screen.escape);
+        assert buttons.contains("job/"+id);
         missing[0]=false;
         var copy=FleetChoice.prepare(id);
         var loaded=copy.fleets().get(0);
@@ -172,16 +206,16 @@ final class SavedFleetTests {
         assert v.getWeaponGroups().get(0).isAutofireOnByDefault();
 
         new SwapTests().compare(id,loaded);
-        var buttons=new HashSet<Object>();
-        var menu=Tests.picker(buttons);
         menu.optionSelected("",Opponents.Category.SAVED);
         menu.optionSelected("","job/"+id);
-        assert !buttons.contains("reroll") && buttons.contains("fleet/preview");
-        menu.optionSelected("","fleet/preview");
+        assert !buttons.contains("fleet/again") && buttons.contains("fleet/battle");
+        menu.optionSelected("","fleet/battle");
+        assert buttons.contains("start") && !buttons.contains("reroll");
+        menu.optionSelected("","fleet/view");
         assert buttons.containsAll(List.of("fleet/simulate","fleet/confirm"));
         menu.optionSelected("","fleet/simulate");
         assert buttons.contains("fleet/clear");
-        var batch=new Batch(id,20,2,false,false,ObjectiveLayout.RANDOM,copy);
+        var batch=new Batch(FleetChoice.prepare(id),20,2,false,false,ObjectiveLayout.RANDOM,copy,false);
         for (int i=0;i<20;i++) {
             batch.completed=i;
             batch.launch(stub(InteractionDialogAPI.class,(k,a)->null));
@@ -193,7 +227,37 @@ final class SavedFleetTests {
             right.getFleetData().removeFleetMember(right.getFlagship());
         }
         assert loaded.getFleetData().getMembersListCopy().size()==3;
+        for (int i=0;i<10;i++) SavedFleets.save("Test fleet",pack,3);
+        menu.optionSelected("",Opponents.Category.SAVED);
+        menu.optionSelected("","next");
+        assert buttons.size()==9 && buttons.containsAll(List.of("prev","next","search","categories"));
+        assert !buttons.contains("import");
+        menu.optionSelected("","next");
+        assert buttons.contains("job/saved/bb_test_fleet_9"):buttons;
+        menu.optionSelected("","job/saved/bb_test_fleet_9");
+        menu.optionSelected("","delete/saved/bb_test_fleet_9");
+        assert screen.text().contains("Test fleet (9)") && screen.text().contains("bb_test_fleet_9.data");
+        assert "fleet/view".equals(screen.escape);
+        menu.optionSelected("",screen.escape);
+        assert buttons.contains("fleet/battle") && Tests.files.containsKey(SavedFleets.DIRECTORY+"bb_test_fleet_9");
+        menu.optionSelected("","delete/saved/bb_test_fleet_9");
+        menu.optionSelected("",List.copyOf(buttons).get(1));
+        assert screen.text().contains("Deleted bb_test_fleet_9.data.") && screen.text().contains("Page 2 of 2");
+        assert !Tests.files.containsKey(SavedFleets.DIRECTORY+"bb_test_fleet_9");
+        assert Tests.files.get(SavedFleets.DIRECTORY+"bb_test_fleet").equals(json);
+        assert SavedFleets.save("Test fleet",pack,3).equals("bb_test_fleet_9");
+        input[0]="shared";
+        menu.optionSelected("","search");
+        missing[0]=true;
+        menu.optionSelected("","job/"+id);
+        menu.optionSelected("","delete/"+id);
+        assert screen.text().contains("You can still use this lineup");
+        menu.optionSelected("",List.copyOf(buttons).get(1));
+        assert !Tests.files.containsKey(SavedFleets.DIRECTORY+"shared");
+        assert !buttons.contains("job/"+id) && input[0].equals("shared");
+        menu.optionSelected("","categories");
+        assert buttons.contains("fleet/clear");
         assert Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy().size()==1;
-        System.out.println("Saved fleet round trip passed: import, missing mods, modules, CR, officers and 20 mirror matches.");
+        System.out.println("Saved fleet round trip passed: import, deletion, missing mods, modules, CR, officers and 20 mirror matches.");
     }
 }

@@ -22,7 +22,7 @@ enum Askonia {
     final Opponents.Preset preset;
 
     Askonia(String key,String label,String description) {
-        preset=new Opponents.Preset("askonia/"+key,Opponents.Category.PATROLS,label,description,1,0,null,null);
+        preset=new Opponents.Preset("askonia/"+key,Opponents.Category.VANILLA,label,description,1,0,null,null);
     }
 
     CampaignFleetAPI generate(Random random) {

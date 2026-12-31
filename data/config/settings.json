@@ -1,4 +1,7 @@
 {
   "plugins":{"aero_black_box":"blackbox.BlackBoxCombat"},
-  "graphics":{"aero_black_box":{"logo":"graphics/blackbox/illustration.png"}}
+  "graphics":{"aero_black_box":{
+    "logo":"graphics/blackbox/illustration.png",
+    "icon":"graphics/blackbox/icons/black-box.png"
+  }}
 }

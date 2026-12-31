@@ -38,6 +38,20 @@ final class PlayerFleetSwap {
         return saved==null?null:(String)saved.get("id");
     }
 
+    record Original(String flagship,int ships,int officers,int level) {}
+
+    static Original original() {
+        var saved=backup();
+        if (saved==null) return null;
+        var flagship=(FleetMemberAPI)saved.get("flagship");
+        String name=flagship==null?"None":flagship.getShipName();
+        if (name==null || name.isBlank()) name="Unnamed";
+        int ships=0;
+        for (var member:(List<?>)saved.get("ships"))
+            if (member instanceof FleetMemberAPI ship && !ship.isFighterWing() && !shuttle(ship)) ships++;
+        return new Original(name,ships,((List<?>)saved.get("officers")).size(),(int)saved.get("level"));
+    }
+
     static boolean usedAdversarySetup() {
         var saved=backup();
         return saved!=null && Boolean.TRUE.equals(saved.get(Adversary.APPLIED));
@@ -257,6 +271,7 @@ final class PlayerFleetSwap {
             }
             throw failure;
         }
+        SessionIntel.syncCustody(true);
     }
 
     private static void crew(CampaignFleetAPI fleet,int wanted) {

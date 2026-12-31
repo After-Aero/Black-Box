@@ -60,14 +60,15 @@ final class EmpTracker {
         } catch (RuntimeException | LinkageError e) { fail(e); }
     }
 
-    static void finish(DamageDetectorResult result) {
+    static String finish(DamageDetectorResult result) {
         Battle battle = active;
         active = null;
-        if (battle == null || result == null || result.combatId == null || battle.rows.isEmpty()) return;
+        if (battle == null || result == null || result.combatId == null || battle.rows.isEmpty()) return "";
         try {
             battle.confirm();
-            ROWS.store(result.combatId, battle.tsv(result.combatId));
+            return battle.tsv(result.combatId);
         } catch (RuntimeException | LinkageError e) { fail(e); }
+        return "";
     }
 
     private static void fail(Throwable error) {

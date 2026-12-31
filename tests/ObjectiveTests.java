@@ -53,11 +53,9 @@ public class ObjectiveTests {
         var unique=new HashSet<Set<ObjectiveLayout.Point>>();
         for (var layout:ObjectiveLayout.values()) {
             var enemy=fleet(true);
-            var b=new Batch("test",2,2,true,false,layout,player,List.of(enemy),"Test");
-            assert files.get(b.report.prefix+"settings.tsv").strip().endsWith("\t"+layout.label);
+            var b=new Batch(new FleetChoice("test","Test",List.of(enemy),""),2,2,true,false,layout,null,false);
             BlackBox.batch=b;
             for (int i=0;i<2;i++) {
-                b.completed=i;
                 b.launch(dialog);
                 assert b.context.objectivesAllowed==(layout!=ObjectiveLayout.OFF);
                 assert b.context.forceObjectivesOnMap==layout.fixed();
@@ -73,6 +71,10 @@ public class ObjectiveTests {
                 } else if (layout==ObjectiveLayout.RANDOM) assert points.size()>=3;
                 else assert points.isEmpty();
                 checkController(b,false,points,false);
+                if (i==0) {
+                    checkReport(b,true);
+                    assert files.get(b.report.prefix+"Data/batch.tsv").strip().endsWith("\t"+layout.label+"\tAdmiral AI");
+                }
                 enemy.getFleetData().addFleetMember(member(variant(),null));
             }
             if (layout.fixed()) {
@@ -81,11 +83,11 @@ public class ObjectiveTests {
                 changed.remove(0);
                 checkController(b,false,changed,true);
                 b.exportResult(null,null);
-                assert b.completed==1 && files.get(b.report.prefix+"runs.tsv").contains("objective layout");
+                assert b.completed==1 && files.get(b.report.prefix+"Data/runs.tsv").contains("objective layout");
             }
         }
         assert unique.size()==7;
-        var normal=new Batch("test",1,2,true,false,ObjectiveLayout.RANDOM,player,List.of(fleet(true)),"Normal");
+        var normal=new Batch(new FleetChoice("test","Normal",List.of(fleet(true)),""),1,2,true,false,ObjectiveLayout.RANDOM,null,false);
         normal.launch(dialog);
         assert place(normal,0).isEmpty();
         normal.context.forceObjectivesOnMap=true;

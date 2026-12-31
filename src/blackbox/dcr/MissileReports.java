@@ -1,5 +1,6 @@
 package blackbox.dcr;
 
+import data.scripts.combatanalytics.IntelCombatReport;
 import java.util.*;
 
 final class MissileReports {
@@ -17,14 +18,23 @@ final class MissileReports {
 
     record Summary(Totals player, Totals enemy, double duration) {}
 
-    static Summary summary(Set<String> ids) {
+    static Summary summary(IntelCombatReport report) {
+        Set<String> ids = report._combatResultIds;
         if (ids == null || ids.isEmpty()) return null;
+        if (report instanceof BlackBoxIntel entry) {
+            if (entry.results().isEmpty()) return null;
+            return summarize(List.of(CombatDetails.of(entry.results().get(0))));
+        }
+        return summarize(() -> ids.stream().map(CampaignReports::load).iterator());
+    }
+
+    static Summary summarize(Iterable<CombatDetails> fights) {
         Totals player = new Totals(0,0,0), enemy = player;
         double duration = 0;
         try {
-            for (String id : ids) {
+            for (var fight : fights) {
                 double battle = 0;
-                for (String row : ROWS.load(id).split("\\R")) {
+                for (String row : fight.missiles().split("\\R")) {
                     String[] cells = row.split("\t",-1);
                     if (cells.length != 16 || !cells[2].equals("Fleet")) continue;
                     if (cells[1].equals("Player")) player = player.add(cells);
@@ -38,6 +48,6 @@ final class MissileReports {
         } catch (NumberFormatException invalid) {
             return null;
         }
-        return new Summary(player, enemy, duration);
+        return duration > 0 ? new Summary(player, enemy, duration) : null;
     }
 }

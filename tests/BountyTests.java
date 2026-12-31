@@ -1,8 +1,13 @@
 package blackbox;
 
 import com.fs.starfarer.api.*;
+import com.fs.starfarer.api.campaign.CampaignClockAPI;
+import com.fs.starfarer.api.campaign.SectorAPI;
+import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import org.json.*;
+import org.magiclib.bounty.ActiveBounty;
 import org.magiclib.bounty.MagicBountyLoader;
+import org.magiclib.bounty.MagicBountyCoordinator;
 import org.magiclib.bounty.MagicBountySpec;
 import java.nio.file.*;
 import java.util.*;
@@ -187,12 +192,30 @@ final class BountyTests {
             assert AnswerJump.applies(Bounties.GULF_II) && !AnswerJump.applies("diable_gulf");
             var buttons=new LinkedHashSet<Object>();
             var ui=Tests.picker(buttons);
-            assert new ArrayList<>(buttons).subList(0,6).equals(List.of(Opponents.Category.THREAT,Opponents.Category.DWELLER,
-                    Opponents.Category.REMNANT,Opponents.Category.DEFENSE,Opponents.Category.PATROLS,Opponents.Category.BOUNTIES));
+            assert new ArrayList<>(buttons).subList(0,4).equals(List.of("generate",Opponents.Category.VANILLA,
+                    "special",Opponents.Category.BOUNTIES));
             ui.optionSelected("",Opponents.Category.BOUNTIES);
             assert buttons.contains("job/"+Bounties.GULF_II);
-            ui.optionSelected("","job/"+Bounties.GULF_II);
-            assert buttons.contains("start") && buttons.contains("fleet/preview");
+            sample.existing_target_memkey="$target";
+            MagicBountyCoordinator.addStagedFleet(Tests.fleet(true),sample.existing_target_memkey);
+            try {
+                ui.optionSelected("","job/"+sample.id);
+                assert buttons.containsAll(List.of("fleet/battle","fleet/simulate","fleet/confirm")) && !buttons.contains("fleet/again");
+                ui.optionSelected("","fleet/battle");
+                assert buttons.contains("start") && !buttons.contains("reroll");
+                ui.optionSelected("","fleet/view");
+                ui.optionSelected("","browse");
+                sample.job_pick_script="unknown_pick_trigger";
+                ui.optionSelected("","job/"+sample.id);
+                assert buttons.equals(Set.of("fleet/battle","browse")):buttons;
+                ui.optionSelected("","fleet/simulate");
+                assert !buttons.contains("fleet/clear");
+                ui.optionSelected("","fleet/battle");
+                assert buttons.contains("start") && buttons.contains("manual");
+                acceptedPreview(sample);
+            } finally {
+                Tests.campaignSettings.remove(MagicBountyCoordinator.STAGED_BOUNTY_FLEETS_KEY);
+            }
             enabled.remove("NSP");
             assert Bounties.find("XVP").isEmpty() && Bounties.find("").size()==5;
             enabled.clear();
@@ -200,6 +223,49 @@ final class BountyTests {
         } finally {
             MagicBountyLoader.BOUNTIES=previous;
             Bounties.reset();
+        }
+    }
+
+    private static void acceptedPreview(MagicBountySpec spec) throws Exception {
+        var sector=Global.getSector();
+        var singleton=MagicBountyCoordinator.class.getDeclaredField("instance");
+        singleton.setAccessible(true);
+        var original=MagicBountyCoordinator.getInstance();
+        var key=MagicBountyCoordinator.class.getDeclaredField("BOUNTIES_MEMORY_KEY");
+        key.setAccessible(true);
+        String memoryKey=(String)key.get(null);
+        var jobs=new HashMap<String,ActiveBounty>();
+        var memory=stub(MemoryAPI.class,(k,a)->{
+            assert k.equals("get") && a[0].equals(memoryKey);
+            return jobs;
+        });
+        try {
+            singleton.set(null,new MagicBountyCoordinator());
+            Global.setSector(stub(SectorAPI.class,(k,a)->switch(k) {
+                case "getClock" -> stub(CampaignClockAPI.class,(s,x)->null);
+                case "getPlayerFleet" -> sector.getPlayerFleet();
+                case "getMemoryWithoutUpdate" -> memory;
+                case "getPersistentData" -> sector.getPersistentData();
+                default -> null;
+            }));
+            var live=Tests.fleet(true);
+            live.getFlagship().getRepairTracker().setCR(.41f);
+            var bounty=new ActiveBounty(spec.id,live,live,List.of(),spec);
+            jobs.put(spec.id,bounty);
+            assert !FleetChoice.prepare(spec.id).canBorrow();
+            // Simulate a job already accepted in the save. Never run its pick script.
+            var stage=ActiveBounty.class.getDeclaredField("stage");
+            stage.setAccessible(true);
+            stage.set(bounty,ActiveBounty.Stage.Accepted);
+            var choice=FleetChoice.prepare(spec.id);
+            assert choice.canBorrow() && !choice.canRegenerate();
+            var fleet=choice.fleets().get(0);
+            assert fleet!=live && fleet.getFlagship().getRepairTracker().getBaseCR()==.41f;
+            fleet.getFleetData().removeFleetMember(fleet.getFlagship());
+            assert live.getFlagship()!=null && jobs.get(spec.id)==bounty;
+        } finally {
+            singleton.set(null,original);
+            Global.setSector(sector);
         }
     }
 }

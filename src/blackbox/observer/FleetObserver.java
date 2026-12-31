@@ -1,5 +1,6 @@
 package blackbox.observer;
 
+import blackbox.BlackBox;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignUIAPI;
 import com.fs.starfarer.api.campaign.SectorAPI;
@@ -9,7 +10,6 @@ import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import java.util.List;
 import org.lwjgl.input.Keyboard;
-import lunalib.lunaSettings.LunaSettings;
 
 public final class FleetObserver {
     private FleetObserver() {}
@@ -26,13 +26,13 @@ public final class FleetObserver {
 
     public static boolean shouldObserve(CombatEngineAPI engine) {
         if (!engine.isInCampaign() || engine.isSimulation() || engine.isMission()) return false;
-        return engine.getContext() instanceof ObservedBattle || enabled(Global.getSector());
+        if (engine.getContext() instanceof ObservedBattle battle) return !battle.manual;
+        return enabled(Global.getSector());
     }
 
     public static boolean deployAllFor(BattleCreationContext battle) {
         if (battle instanceof ObservedBattle observed) return observed.playerDeployAll;
-        return Global.getSettings().getModManager().isModEnabled("lunalib")
-                && Boolean.TRUE.equals(LunaSettings.getBoolean("aero_black_box", "afo_deployAll"));
+        return BlackBox.lunaOption("afo_deployAll");
     }
 
     public static void register() {

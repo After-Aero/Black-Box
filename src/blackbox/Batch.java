@@ -1,13 +1,12 @@
 package blackbox;
 
 import blackbox.observer.ObservedBattle;
-import blackbox.dcr.BlackBoxIntel;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.fleet.*;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
-import data.scripts.combatanalytics.CombatDataExporter;
+import data.scripts.combatanalytics.BlackBoxResult;
 import data.scripts.combatanalytics.damagedetection.DamageDetector;
 import data.scripts.combatanalytics.data.*;
 import java.util.*;
@@ -15,11 +14,11 @@ import java.util.*;
 final class Batch {
     final String id,label;
     final int count,speed;
-    final boolean deploy,reroll;
+    final boolean manual,deploy,reroll;
     final ObjectiveLayout objectives;
     final Reports report;
     final List<CampaignFleetAPI> playerTemplates;
-    final String playerId;
+    final String playerId,playerLabel;
     final boolean selectedPlayer;
     final Map<String,Integer> playerGroups=new HashMap<>();
     final Random random=new Random();
@@ -33,29 +32,21 @@ final class Batch {
     String stopped, layout;
     boolean attached;
 
-    Batch(String id,int count,int speed,boolean deploy,boolean reroll,ObjectiveLayout objectives,FleetChoice player) throws Exception {
-        this(id,count,speed,deploy,reroll,objectives,
-                player==null?List.of(Fleets.copy(Global.getSector().getPlayerFleet(),0)):player.fleets(),
-                Opponents.snapshot(id),Opponents.label(id),player==null?PlayerFleetSwap.currentId():player.id(),player!=null);
-    }
-    Batch(String id,int count,int speed,boolean deploy,boolean reroll,ObjectiveLayout objectives,
-          CampaignFleetAPI baseline,List<CampaignFleetAPI> opponent,String label) throws Exception {
-        this(id,count,speed,deploy,reroll,objectives,List.of(baseline),opponent,label,null,false);
-    }
-
-    Batch(String id,int count,int speed,boolean deploy,boolean reroll,ObjectiveLayout objectives,
-          List<CampaignFleetAPI> player,List<CampaignFleetAPI> opponent,String label,String playerId,boolean selected) throws Exception {
-        this.id=id;
-        this.label=label;
-        this.count=count;
-        this.speed=speed;
-        this.deploy=deploy;
-        this.reroll=reroll;
+    Batch(FleetChoice enemy,int count,int speed,boolean deploy,boolean reroll,ObjectiveLayout objectives,
+          FleetChoice player,boolean manual) throws Exception {
+        id=enemy.id();
+        label=enemy.label();
+        this.manual=manual;
+        this.count=manual?1:count;
+        this.speed=manual?Math.round(Global.getSettings().getFloat("combatStepsPerFrame")):speed;
+        this.deploy=!manual && deploy;
+        this.reroll=!manual && reroll && enemy.canRegenerate();
         this.objectives=Opponents.allowsObjectives(id)?objectives:ObjectiveLayout.OFF;
-        this.playerTemplates=player;
-        this.playerId=playerId;
-        this.selectedPlayer=selected;
-        this.opponent=opponent;
+        selectedPlayer=player!=null;
+        playerTemplates=selectedPlayer?player.fleets():List.of(Fleets.copy(Global.getSector().getPlayerFleet(),0));
+        playerId=selectedPlayer?player.id():PlayerFleetSwap.currentId();
+        playerLabel=selectedPlayer?player.label():FleetChoice.campaignName();
+        opponent=enemy.fleets();
         report=new Reports(this);
     }
 
@@ -74,7 +65,7 @@ final class Batch {
         layout="";
         seed=random.nextLong();
         enemy.getMemoryWithoutUpdate().set(MemFlags.SALVAGE_SEED,seed);
-        context=new ObservedBattle(player,enemy,deploy);
+        context=new ObservedBattle(player,enemy,manual,deploy);
         context.setPlayerCommandPoints((int)player.getCommanderStats().getCommandPoints().getModifiedValue());
         context.objectivesAllowed=objectives!=ObjectiveLayout.OFF;
         context.forceObjectivesOnMap=objectives.fixed();
@@ -108,21 +99,14 @@ final class Batch {
         var enemy=context.getOtherFleet();
         recordSide(ships,context.getPlayerFleet(),won?result.getWinnerResult():result.getLoserResult(),0);
         recordSide(ships,enemy,won?result.getLoserResult():result.getWinnerResult(),1);
-        var combat=new CombatResult(raw.combatId,enemy.getFaction().getDisplayNameLong(),enemy.getName(),
-                System.currentTimeMillis(),raw.damages,raw.combatDurationSeconds,CombatGoal.BATTLE,new ArrayList<>(ships.values()));
-        String path;
-        try {
-            path=CombatDataExporter.export(List.of(combat)).location;
-        } catch (IllegalStateException tooLarge) {
-            String tsv=data.scripts.combatanalytics.BlackBoxTsv.format(combat);
-            if (tsv.length()<=1048576) throw tooLarge;
-            path=report.writeParts((completed+1)+"_DCR",tsv);
-        }
-        report.complete(this,combat,won,path);
+        var combat=new BlackBoxResult(raw,enemy.getFaction().getDisplayNameLong(),enemy.getName(),
+                new ArrayList<>(ships.values()),report.prefix+"DCR/"+Reports.number(completed+1));
+        String path=combat.export().firstFile();
+        var fight=report.complete(this,combat,won,path.substring(report.prefix.length()));
         completed++;
         context=null;
         try {
-            BlackBoxIntel.publish(enemy.getFaction(),combat,label,completed,count,won);
+            SessionIntel.publish(enemy.getFaction(),combat,playerLabel,manual?"Manual / "+label:label,completed,count,won,fight);
         } catch (RuntimeException | LinkageError error) {
             // The files are already on disk. Keep the batch running if the Intel entry fails.
             Global.getLogger(BlackBox.class).warn("Could not display fight "+combat.combatId+" in Intel",error);

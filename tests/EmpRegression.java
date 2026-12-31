@@ -123,7 +123,7 @@ public final class EmpRegression {
         return new CombatResult(id,"","",0L,new data.scripts.combatanalytics.data.Damage[0],1f,data.scripts.combatanalytics.data.CombatGoal.BATTLE,List.of());
     }
 
-    static void fighterDamage() {
+    static CombatResult fighterDamage() {
         var source=new Ship("a","One",ShipAPI.HullSize.FRIGATE,"Vapor",100,80,0,6,"","vapor",ShipStatus.OK,"",0);
         var target=new Ship("b","Two",ShipAPI.HullSize.DESTROYER,"Coanda",100,0,1,10,"","coanda",ShipStatus.OK,"",0);
         var fighter=DamageByTarget.fighterTarget("separate",1);
@@ -134,6 +134,7 @@ public final class EmpRegression {
         var result=new CombatResult("separate","Test","Target",10000L,damages,2f,CombatGoal.BATTLE,List.of(source,target));
         var totals=DamageByTarget.from(Arrays.asList(result.weaponShipDamages));
         check(totals.ships()==60 && totals.fighters()==6,"physical ship and fighter damage counted once: "+totals);
+        return result;
     }
 
     public static void main(String[] args) {
@@ -161,29 +162,33 @@ public final class EmpRegression {
                 && g.weaponName.equals("Nocturne EMP Array") && g.emp==1350),"base arc attribution");
         var r=new DamageDetectorResult(); r.combatId="abc"; r.combatDurationSeconds=1;
         DetectionPatch.finishMicros(context(r));
-        String rows=disk.get("DetailedCombatResults/DCR_EMP_abc.data");
+        String rows=CombatDetails.take("abc").emp();
+        check(disk.isEmpty(),"EMP wrote an auxiliary file");
 
         check(rows.lines().count()==3,"aggregation");
         check(rows.contains("EMP_ARC\tThrough shield\t2\t900.0\t1\t0\t0\t0"),"piercing / delayed disable");
         check(rows.contains("EMP_ARC\tExposed\t1\t450.0\t0\t1\t0\t0"),"exposed / immediate disable");
         check(rows.contains("BEAM\tArmor + hull\t1\t90.0\t0\t0\t1\t0"),"mixed");
         check(rows.lines().allMatch(line->line.split("\t",-1).length==17),"columns");
+        // Existing campaign reports can still read either of the two historical locations.
+        disk.put("DetailedCombatResults/DCR_EMP_abc.data",rows);
         var select=List.of(result("old"),result("abc"));
         String originalTsv="original\r\n";
-        check(EmpTracker.ROWS.append(originalTsv,List.of(select.get(0)))==originalTsv,"no backfill");
-        String report=EmpTracker.ROWS.append(originalTsv,select);
+        check(ExportPatch.appendDetails(originalTsv,List.of(select.get(0)))==originalTsv,"no backfill");
+        String report=ExportPatch.appendDetails(originalTsv,select);
         check(report.startsWith(originalTsv+"\r\nEMP damage by target\r\n") && report.endsWith(rows),"multi export");
-        String header=report.split("\r\n")[3]+"\r\n";
-        check(new ReportRows("DCR_EMP_","EMP damage by target",header).append(originalTsv,select).equals(report),"disk reload");
-        check(EmpTracker.ROWS.load("abc").equals(rows),"cache");
+        CampaignReports.onLoad();
+        check(ExportPatch.appendDetails(originalTsv,select).equals(report),"disk reload");
+        check(CampaignReports.load("abc").emp().equals(rows),"cache");
         check(ReportRows.clean("=foo\n\t").equals("'=foo  "),"escaping");
         if (patched) {
             fighterDamage();
             String sample = "abc\tPlayer\tFleet\tAll\t\t\tDirect launchers\t10\t60\t1\t2\t6\t6\t\t\t0\r\n";
-            MissileReports.ROWS.store("abc",sample);
+            disk.put("DCR_Micros_abc.data",sample);
+            CampaignReports.onLoad();
             String full=data.scripts.combatanalytics.ExportCheck.tsv(select);
             check(full.contains(sample) && full.endsWith(rows) && full.contains("EMP damage by target"),"combined DCR TSV");
-            check(MissileReports.summary(Set.of("abc")).player().count()==10,"existing summary");
+            check(MissileReports.summarize(List.of(CampaignReports.load("abc"))).player().count()==10,"existing summary");
             check(!data.scripts.combatanalytics.ExportCheck.tsv(List.of(select.get(0))).contains("EMP damage by target"),"old DCR export");
             System.out.println("DCR TSV + micromissiles + EMP verified");
         }

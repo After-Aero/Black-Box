@@ -1,2 +1,3 @@
 fieldID,fieldName,fieldType,defaultValue,fieldDescription,minValue,maxValue,tab
 afo_deployAll,Deploy All (Shift + F8),Boolean,false,"In observed battles the admiral calls in more ships as DP become available. Black Box uses the setting in the batch menu instead. Normal DP limits still apply.",,,
+bb_showDiableExport,Show Diable export,Boolean,false,"Adds a button to the fleet export menu for writing Diable Avionics bounty files.",,,

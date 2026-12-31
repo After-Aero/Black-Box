@@ -16,7 +16,7 @@ final class Bounties {
         EXISTING("This fleet must exist in your save. Each fight copies its current ships and combat readiness."),
         SEEKER("Seeker's target fleet and its own escorts. Nearby patrols stay out of the fight. No campaign progress needed."),
         DIABLE_FACTORY("Diable Avionics builds this fleet with its usual ships and officers."),
-        GULF_PART_TWO("The First Relay jumps in after 30 seconds when you fight this fleet. Copying it gives you the escorts only."),
+        GULF_PART_TWO("The First Relay jumps in after 30 seconds when you fight this fleet. On your side, you get the escorts only."),
         DIABLE_DAMNED("Rise of the Damned brings its own ships, officers and paint jobs."),
         DIABLE_CREW("Diable Avionics assigns the captains for this bounty."),
         ADVERSARY("You get Adversary's officers and combat setup without triggering campaign events."),

@@ -32,18 +32,19 @@ public final class Micromissiles {
         }
     }
 
-    static void finish(DamageDetectorResult result) {
+    static String finish(DamageDetectorResult result) {
         Battle battle = active;
         active = null;
-        if (battle == null || result == null || result.combatId == null) return;
+        if (battle == null || result == null || result.combatId == null) return "";
         try {
             battle.flush();
             if (!battle.rows.isEmpty() && result.combatDurationSeconds > 0) {
-                MissileReports.ROWS.store(result.combatId, battle.tsv(result.combatId, result.combatDurationSeconds));
+                return battle.tsv(result.combatId, result.combatDurationSeconds);
             }
         } catch (RuntimeException e) {
-            Global.getLogger(Micromissiles.class).warn("Could not save micromissile counts", e);
+            Global.getLogger(Micromissiles.class).warn("Could not finish micromissile counts", e);
         }
+        return "";
     }
 
     private record Key(String side, String scope, String hull, String id, String name, String group) {}

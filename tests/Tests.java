@@ -72,6 +72,9 @@ public class Tests {
         });
     }
     static FleetMemberAPI member(ShipVariantAPI v,PersonAPI c){
+        return member(v,c,0);
+    }
+    static FleetMemberAPI member(ShipVariantAPI v,PersonAPI c,float dp){
         PersonAPI[] captain={c},admiral={null};
         String id="m"+(++ids);
         boolean[] flag={true};
@@ -84,6 +87,7 @@ public class Tests {
         });
         return stub(FleetMemberAPI.class,(k,a)->switch(k) {
             case "getVariant" -> v;
+            case "getDeploymentPointsCost" -> dp;
             case "getId" -> id;
             case "setFleetCommanderForStats" -> admiral[0]=(PersonAPI)a[0];
             case "getFleetCommanderForStats" -> admiral[0];
@@ -92,6 +96,13 @@ public class Tests {
             case "getRepairTracker" -> tracker;
             case "getStatus" -> stub(FleetMemberStatusAPI.class,(s,x)->s.equals("getHullFraction")?1f:null);
             case "getHullId" -> "test_hull";
+            case "getHullSpec" -> stub(ShipHullSpecAPI.class,(s,x)->switch(s) {
+                case "getHullName" -> "Vapor";
+                case "getHullId" -> "test_hull";
+                case "getHullSize" -> ShipAPI.HullSize.FRIGATE;
+                case "getHitpoints" -> 100f;
+                default -> null;
+            });
             case "getType" -> FleetMemberType.SHIP;
             case "getShipName" -> "A\tB";
             case "canBeDeployedForCombat" -> true;
@@ -134,6 +145,7 @@ public class Tests {
         });
         return stub(CampaignFleetAPI.class,(k,a)->switch(k){
             case "getCommander" -> commander[0];
+            case "isAlive" -> true;
             case "getTags" -> tags;
             case "addTag" -> tags.add((String)a[0]);
             case "hasTag" -> tags.contains(a[0]);
@@ -152,6 +164,10 @@ public class Tests {
         });
     }
     static final Map<Class<?>,Object> registered=new HashMap<>();
+    private static java.io.InputStream asset(String name) {
+        try { return Files.newInputStream(Path.of(name)); }
+        catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
+    }
     static void setup(CampaignFleetAPI original) {
         setup(original,Set.of());
     }
@@ -188,12 +204,19 @@ public class Tests {
             default -> null;
         }));
         Global.setSettings(stub(SettingsAPI.class,(k,a)->switch(k){
-            case "getBoolean","getFloat" -> settings.get(a[0]);
+            case "getInt" -> "officerAIMax".equals(a[0])?10:0;
+            case "getFloat" -> switch ((String)a[0]) {
+                case "officerAIMaxMercsMult" -> 1f;
+                case "qualityPerDMod" -> 0.2f;
+                default -> settings.get(a[0]);
+            };
+            case "getBoolean" -> settings.get(a[0]);
             case "setBoolean","setFloat" -> settings.put((String)a[0],a[1]);
             case "getBattleSize" -> 400;
+            case "openStream" -> asset((String)a[0]);
             case "getModManager" -> stub(ModManagerAPI.class,(s,x)->s.equals("isModEnabled") ? mods.contains(x[0]) : null);
             case "writeTextFileToCommon" -> files.put((String)a[0],(String)a[1]);
-            case "fileExistsInCommon" -> files.containsKey(a[0]);
+            case "fileExistsInCommon" -> files.containsKey(a[0]) || files.keySet().stream().anyMatch(f->f.startsWith(a[0]+"/"));
             case "readTextFileFromCommon" -> files.get(a[0]);
             default -> null;
         }));
@@ -237,8 +260,13 @@ public class Tests {
         })));
         assert end[0]==cancel;
     }
+    static void checkNoReport(Batch b) {
+        assert files.keySet().stream().noneMatch(path->path.startsWith(b.report.prefix)):b.report.prefix;
+    }
     static void checkReport(Batch b,boolean won) throws Exception {
-        String id="test"+b.completed;
+        checkReport(b,won,(b.manual?"manual":"test")+b.completed);
+    }
+    static void checkReport(Batch b,boolean won,String id) throws Exception {
         var player=b.context.getPlayerFleet().getFlagship();
         var enemy=b.context.getOtherFleet().getFlagship();
         var left=new Ship(player.getId(),"One",ShipAPI.HullSize.FRIGATE,"Vapor",100,80,0,6,"","vapor",ShipStatus.OK,"",0);
@@ -268,7 +296,7 @@ public class Tests {
         assert right.status==(won?ShipStatus.DISABLED:ShipStatus.OK);
         if (won) {
             assert station.status==ShipStatus.DESTROYED;
-            var detail=files.get(b.report.prefix+b.completed+"_ships.tsv");
+            var detail=files.get(b.report.prefix+"Data/ships.tsv");
             assert detail.lines().filter(line->line.contains("\t"+relay.getId()+"\t")).count()==1;
         }
     }
@@ -299,13 +327,27 @@ public class Tests {
     }
     private interface PickerPanel extends OptionPanelAPI,UIPanelAPI {}
 
+    static final class PickerScreen {
+        Object escape;
+        final List<String> lines=new ArrayList<>();
+        String text() { return String.join("\n",lines).replaceAll(" +"," "); }
+    }
+
     static TextPanelAPI pickerText(TooltipMakerAPI tooltip,List<String> italics) {
+        return pickerText(tooltip,italics,new PickerScreen());
+    }
+
+    static TextPanelAPI pickerText(TooltipMakerAPI tooltip,List<String> italics,PickerScreen screen) {
         return stub(TextPanelAPI.class,(k,a)->switch(k) {
             case "beginTooltip" -> tooltip;
-            case "addPara" -> stub(LabelAPI.class,(method,args)->{
-                if (method.equals("italicize")) italics.add((String)a[0]);
-                return null;
-            });
+            case "clear" -> { screen.lines.clear(); yield null; }
+            case "addPara" -> {
+                screen.lines.add((String)a[0]);
+                yield stub(LabelAPI.class,(method,args)->{
+                    if (method.equals("italicize")) italics.add((String)a[0]);
+                    return null;
+                });
+            }
             default -> null;
         });
     }
@@ -314,30 +356,53 @@ public class Tests {
         return picker(buttons,new HashSet<>());
     }
     static BlackBoxDialog picker(Set<Object> buttons,Set<Object> directEscape) {
+        return picker(buttons,directEscape,new String[]{""});
+    }
+    static BlackBoxDialog picker(Set<Object> buttons,Set<Object> directEscape,String[] value) {
+        return picker(buttons,directEscape,value,new PickerScreen());
+    }
+    static BlackBoxDialog picker(Set<Object> buttons,Set<Object> directEscape,String[] value,PickerScreen screen) {
         var rows=new ArrayList<ButtonAPI>();
         var options=stub(PickerPanel.class,(k,a)->{
             if (k.equals("clearOptions")) {
                 buttons.clear();
                 rows.clear();
                 directEscape.clear();
+                screen.escape=null;
             }
             if (k.equals("getChildrenCopy2")) return rows;
             if (k.equals("addOption")) {
+                if (a[1]==Opponents.Category.VANILLA) assert "Vanilla faction presets...".equals(a[0]);
+                if ("special".equals(a[1]) && buttons.contains(Opponents.Category.VANILLA))
+                    assert "Remnant, Threat and Dwellers...".equals(a[0]);
                 if ("exit".equals(a[1])) assert "Close/Contain".equals(a[0]);
+                if ("fleet/battle".equals(a[1])) assert "Use as opponent...".equals(a[0]);
+                if ("fleet/simulate".equals(a[1])) assert "Use as my side".equals(a[0]);
+                if ("fleet/confirm".equals(a[1])) assert "Replace my campaign fleet...".equals(a[0]);
+                if ("fleet/clear".equals(a[1])) assert "Use my campaign fleet".equals(a[0]);
                 buttons.add(a[1]);
                 rows.add(stub(ButtonAPI.class,(s,x)->{
-                    if (s.equals("setShortcut") && x[0].equals(Keyboard.KEY_ESCAPE)) directEscape.add(a[1]);
+                    if (s.equals("setShortcut") && x[0].equals(Keyboard.KEY_ESCAPE)) {
+                        directEscape.add(a[1]);
+                        screen.escape=a[1];
+                    }
                     return null;
                 }));
             }
-            if (k.equals("setShortcut") && "exit".equals(a[0]))
-                assert rows.size()<=9 : "No number key for exit on row "+rows.size();
+            if (k.equals("setShortcut") && a[1].equals(Keyboard.KEY_ESCAPE)) {
+                assert rows.size()<=9 : "No number key for "+a[0]+" on row "+rows.size();
+                screen.escape=a[0];
+            }
             return null;
         });
-        var field=stub(TextFieldAPI.class,(k,a)->"getText".equals(k)?"":null);
+        var field=stub(TextFieldAPI.class,(k,a)->switch(k) {
+            case "setText" -> value[0]=(String)a[0];
+            case "getText" -> value[0];
+            default -> null;
+        });
         var tooltip=stub(TooltipMakerAPI.class,(k,a)->"addTextField".equals(k)?field:null);
         var italics=new ArrayList<String>();
-        var panel=pickerText(tooltip,italics);
+        var panel=pickerText(tooltip,italics,screen);
         var pictures=new ArrayList<List<Object>>();
         var visual=stub(VisualPanelAPI.class,(k,a)->{
             if (k.equals("showImagePortion")) pictures.add(List.of(a));
@@ -351,25 +416,68 @@ public class Tests {
             default -> null;
         });
         var ui=new BlackBoxDialog();
+        boolean cleared=com.fs.starfarer.api.impl.SharedSettings.optBoolean("aero_black_box.cleared",false);
         ui.init(dialog);
-        assert italics.equals(List.of("< You have been cleared to conduct/undergo/partake. >"));
+        assert italics.size()==1 && !italics.get(0).isBlank();
+        if (!cleared) assert italics.get(0).equals("< You have been cleared to conduct/undergo/partake. >");
         assert pictures.equals(List.of(List.of("aero_black_box","logo",480f,300f,0f,0f,480f,300f)));
         return ui;
     }
 
-    static void menus() {
+    static void menus() throws Exception {
+        var lead=fleet(false);
+        lead.getFleetData().addFleetMember(member(variant(),null,30));
+        lead.getFleetData().addFleetMember(stub(FleetMemberAPI.class,(k,a)->switch(k) {
+            case "isFighterWing" -> true;
+            case "getDeploymentPointsCost" -> 100f;
+            default -> null;
+        }));
+        var escorts=fleet(false);
+        escorts.getFleetData().addFleetMember(member(variant(),null,15));
+        var shuttle=stub(ShipVariantAPI.class,(k,a)->k.equals("hasHullMod") && a[0].equals("FT_commandershuttle"));
+        escorts.getFleetData().addFleetMember(member(shuttle,null,7));
+        assert FleetChoice.summary(List.of(lead,escorts),true).matches("2 ships +/ +45 DP +/ +0 captains");
         var before=Map.copyOf(settings);
-        var buttons=new HashSet<Object>();
+        var buttons=new LinkedHashSet<Object>();
         var directEscape=new HashSet<Object>();
-        var ui=picker(buttons,directEscape);
-        assert !buttons.contains("more");
-        for (var c:Opponents.Category.values())
-            assert buttons.contains(c)==(c!=Opponents.Category.TANIA && c!=Opponents.Category.IBB && c!=Opponents.Category.KOL);
+        var screen=new PickerScreen();
+        String[] query={""};
+        var ui=picker(buttons,directEscape,query,screen);
+        assert "exit".equals(screen.escape);
+        assert buttons.equals(Set.of("generate",Opponents.Category.VANILLA,"special",
+                Opponents.Category.BOUNTIES,Opponents.Category.SAVED,"export/open","exit"));
+        ui.optionSelected("",Opponents.Category.VANILLA);
+        var presets=new LinkedHashSet<Object>();
+        for (int page=0;page<4;page++) {
+            if (page>0) ui.optionSelected("","next");
+            for (var button:buttons) if (button.toString().startsWith("job/")) presets.add(button);
+            assert buttons.contains("next")==(page<3);
+        }
+        assert presets.size()==16 && presets.containsAll(List.of("job/defense/caden","job/patrol/knights","job/askonia/mercenary"));
+        query[0]="Hegemony";
+        ui.optionSelected("","search");
+        assert buttons.equals(Set.of("search","job/defense/hegemony","job/patrol/hegemony","categories"));
+        ui.optionSelected("","categories");
+        ui.optionSelected("","special");
+        assert List.copyOf(buttons).equals(List.of(Opponents.Category.REMNANT,Opponents.Category.THREAT,Opponents.Category.DWELLER,"categories"));
         ui.optionSelected("",Opponents.Category.REMNANT);
+        assert buttons.contains("special");
         ui.optionSelected("","next");
         assert buttons.contains("job/remnant/ten");
-        ui.optionSelected("","job/remnant/ten");
-        assert buttons.contains("objectives");
+        ui.optionSelected("","special");
+        ui.optionSelected("",Opponents.Category.THREAT);
+        ui.optionSelected("","next");
+        ui.optionSelected("","job/threat/max");
+        assert buttons.containsAll(List.of("fleet/battle","fleet/confirm","fleet/simulate","fleet/again","browse")):buttons;
+        assert !buttons.contains("start");
+        ui.optionSelected("","fleet/battle");
+        assert buttons.size()==9 && buttons.contains("objectives") && directEscape.isEmpty();
+        assert "fleet/view".equals(screen.escape);
+        assert screen.text().contains("Your side Campaign fleet / A\tB / 1 ship / ") : screen.text();
+        ui.optionSelected("","count");
+        assert directEscape.equals(Set.of("back"));
+        ui.optionSelected("",screen.escape);
+        assert buttons.contains("start");
         for (var layout:ObjectiveLayout.values()) {
             ui.optionSelected("","objectives");
             assert buttons.containsAll(List.of(ObjectiveLayout.values())) && buttons.size()==10;
@@ -390,26 +498,43 @@ public class Tests {
         ui.optionSelected("","lower");
         assert buttons.contains("speed/10");
         ui.optionSelected("","back");
+        assert buttons.contains("fleet/view");
+        ui.optionSelected("","fleet/view");
         assert buttons.contains("browse");
         ui.optionSelected("","browse");
-        ui.optionSelected("","categories");
+        assert buttons.contains("job/threat/max") && buttons.contains("prev");
+        ui.optionSelected("","special");
+        assert buttons.contains(Opponents.Category.DWELLER);
         ui.optionSelected("",Opponents.Category.DWELLER);
         ui.optionSelected("","job/dweller/high");
         assert !buttons.contains("objectives");
-        assert buttons.contains("fleet/preview");
-        ui.optionSelected("","fleet/preview");
+        assert buttons.contains("fleet/battle");
         assert buttons.contains("fleet/confirm") && buttons.contains("fleet/simulate"):buttons;
         ui.optionSelected("","fleet/confirm");
-        assert buttons.contains("fleet/apply");
-        ui.optionSelected("","back");
-        assert campaignSettings.isEmpty();
-        ui.optionSelected("","fleet/preview");
+        assert buttons.contains("fleet/apply") && buttons.contains("fleet/view");
+        ui.optionSelected("","fleet/view");
+        assert campaignSettings.isEmpty() && buttons.contains("fleet/simulate");
         ui.optionSelected("","fleet/simulate");
         assert buttons.contains("fleet/clear");
+        ui.optionSelected("","special");
         ui.optionSelected("",Opponents.Category.DWELLER);
         ui.optionSelected("","job/dweller/high");
+        ui.optionSelected("","fleet/battle");
+        assert buttons.contains("manual") && !buttons.contains("objectives");
+        ui.optionSelected("","manual");
+        var manual=BlackBox.batch;
+        assert manual.manual && manual.selectedPlayer && manual.count==1 && !manual.deploy;
+        assert manual.context.enemyDeployAll && manual.speed==3 && settings.equals(before);
+        manual.stopped="Interrupted";
+        ui.backFromEngagement(null);
+        assert BlackBox.batch==null && buttons.contains("back");
+        assert screen.text().contains("No battles completed") && !screen.text().contains("saves/common/");
+        checkNoReport(manual);
+        ui.optionSelected("","back");
         ui.optionSelected("","start");
-        assert BlackBox.batch!=null && BlackBox.batch.context.enemyDeployAll;
+        assert BlackBox.batch!=null && BlackBox.batch.context.enemyDeployAll && !BlackBox.batch.manual;
+        assert BlackBox.batch.count==10 && BlackBox.batch.deploy;
+        assert BlackBox.batch.opponent==manual.opponent && BlackBox.batch.playerTemplates==manual.playerTemplates;
         assert BlackBox.batch.objectives==ObjectiveLayout.OFF && !BlackBox.batch.context.forceObjectivesOnMap;
         assert settings.get("combatStepsPerFrame").equals(30f);
         assert settings.get("combatSpeedMult").equals(1f);
@@ -418,13 +543,29 @@ public class Tests {
         assert BlackBox.batch.playerTemplates.get(0)!=BlackBox.batch.opponent.get(0);
         assert BlackBox.batch.context.getPlayerFleet()!=BlackBox.batch.playerTemplates.get(0);
         assert campaignSettings.isEmpty();
-        assert BlackBox.batch.report.prefix.startsWith("Black Box/");
-        assert files.get(BlackBox.batch.report.prefix+"settings.tsv").contains("Picker\tdweller/high");
-        assert files.get(BlackBox.batch.report.prefix+"settings.tsv").contains("\t30\t");
+        var pending=BlackBox.batch;
+        assert pending.report.prefix.startsWith("Black Box/Reports/");
+        checkNoReport(pending);
         assert settings.get("idleWhileWindowNotVisible").equals(false);
         BlackBox.batch.stopped="Interrupted";
         ui.backFromEngagement(null);
         assert BlackBox.batch==null && settings.equals(before) && buttons.contains("back");
+        assert screen.text().contains("No battles completed") && !screen.text().contains("saves/common/");
+        checkNoReport(pending);
+        ui.optionSelected("",screen.escape);
+        ui.optionSelected("","start");
+        var saved=BlackBox.batch;
+        saved.attached=true;
+        checkReport(saved,true,"picker");
+        assert files.get(saved.report.prefix+"Data/batch.tsv").contains("Picker\tdweller/high");
+        assert files.get(saved.report.prefix+"Data/batch.tsv").contains("\t30\t");
+        ui.optionSelected("","stop");
+        assert files.containsKey(saved.report.prefix+"Report.html") && screen.text().contains("Open Report.html");
+        assert "back".equals(screen.escape) && buttons.contains("categories");
+        ui.optionSelected("","categories");
+        assert buttons.contains("generate") && buttons.contains("fleet/clear");
+        assert screen.lines.get(screen.lines.size()-1).matches("< .+ >") : screen.lines;
+        assert screen.lines.stream().filter(s->s.startsWith("< ")).count()==1;
         System.out.println("Both speed pages, 30x activation, reporting and interrupt cleanup passed.");
     }
     static void presets(CampaignFleetAPI original,CampaignFleetAPI enemy) throws Exception {
@@ -449,10 +590,11 @@ public class Tests {
         BlackBoxSettings.begin(10);
         BlackBoxSettings.restore();
         assert settings.equals(before);
-        int[] counts={0,8,5,9,6,10,0,0,0,0};
+        var counts=Map.of(Opponents.Category.THREAT,8,Opponents.Category.DWELLER,5,
+                Opponents.Category.REMNANT,9,Opponents.Category.VANILLA,16);
         for(var c:Opponents.Category.values()) if (c!=Opponents.Category.BOUNTIES) {
             var keys=Opponents.find(c,"");
-            assert keys.size()==counts[c.ordinal()];
+            assert keys.size()==counts.getOrDefault(c,0):c;
             for(String key:keys) {
                 var ctx=new BattleCreationContext(original,FleetGoal.ATTACK,enemy,FleetGoal.ATTACK);
                 ctx.objectivesAllowed=true;
@@ -534,6 +676,7 @@ public class Tests {
         var enemy=fleet(true);
         presets(original,enemy);
         menus();
+        GeneratorTests.run(original);
         var sector=Global.getSector();
         var normal=new BattleCreationContext(original,FleetGoal.ATTACK,enemy,FleetGoal.ATTACK);
         var campaign=stub(CombatEngineAPI.class,(k,a)->switch(k) {
@@ -555,7 +698,8 @@ public class Tests {
         assert registered.keySet().equals(Set.of(BlackBox.Hotkey.class,FleetObserver.Toggle.class));
         ((BlackBox.Hotkey)registered.get(BlackBox.Hotkey.class)).processCampaignInputPreCore(List.of(key(Keyboard.KEY_F9)));
         assert dialogs==1 && campaignSettings.isEmpty();
-        var b=new Batch("test",3,2,true,false,ObjectiveLayout.RANDOM,original,List.of(enemy),"Test");
+        var opponent=new FleetChoice("test","Test",List.of(enemy),"");
+        var b=new Batch(opponent,3,2,true,false,ObjectiveLayout.RANDOM,null,false);
         var dialog=stub(InteractionDialogAPI.class,(k,a)->null);
         BlackBox.batch=b;
         var seen=new HashSet<String>();
@@ -571,57 +715,61 @@ public class Tests {
             if (i<2) checkReport(b,i==0);
             else b.exportResult(null,null);
         }
+        assert files.values().stream().anyMatch(x->x.contains("Firing Ship ID") && x.contains("test1"));
         assert campaignSettings.isEmpty() && !FleetObserver.shouldObserve(campaign);
         var toggle=(FleetObserver.Toggle)registered.get(FleetObserver.Toggle.class);
         for(boolean enabled:new boolean[]{true,false}) {
             toggle.processCampaignInputPreCore(List.of(key(Keyboard.KEY_F8)));
+            var screen=new PickerScreen();
+            picker(new HashSet<>(),new HashSet<>(),new String[]{""},screen);
+            assert screen.text().contains("Campaign Admiral AI is on")==enabled;
+            assert screen.text().contains("Shift + F8")==enabled;
             assert FleetObserver.shouldObserve(campaign)==enabled;
             assert !FleetObserver.shouldObserve(mission);
             assert !FleetObserver.shouldObserve(refit);
             var saved=new HashMap<>(campaignSettings);
-            var second=new Batch("test",1,2,false,false,ObjectiveLayout.RANDOM,original,List.of(enemy),"Test");
+            var second=new Batch(opponent,1,2,false,false,ObjectiveLayout.RANDOM,null,false);
             BlackBox.batch=second;
             second.launch(dialog);
             checkController(second,true);
             second.exportResult(null,null);
+            var manual=new Batch(opponent,20,30,true,true,ObjectiveLayout.RANDOM,null,true);
+            BlackBox.batch=manual;
+            manual.launch(dialog);
+            assert manual.count==1 && !manual.reroll && !manual.deploy;
+            assert manual.context.getPlayerFleet()!=original && manual.context.getOtherFleet()!=enemy;
+            GeneratorTests.checkManual(manual,false);
             assert campaignSettings.equals(saved) && FleetObserver.shouldObserve(campaign)==enabled;
         }
         BlackBox.batch=null;
         System.out.println("Observer checks passed. Default off, Shift+F9 when off, saved on/off, manual missions and refit, simulation Deploy All on/off, cancellation.");
         assert b.report.score().contains("50.0%");
-        String[] summary=files.get(b.report.prefix+"summary.tsv").split("\\R");
+        String[] summary=files.get(b.report.prefix+"Data/batch.tsv").split("\\R");
         String[] player=summary[1].split("\t");
         assert player[7].equals("160.0") && player[12].equals("60.0") && player[13].equals("160.0") && player[14].equals("1"):Arrays.toString(player);
         String[] other=summary[2].split("\t");
         assert other[14].equals("1") && other[15].equals("1"):Arrays.toString(other);
-        assert files.get(b.report.prefix+"runs.tsv").contains("Interrupted");
-        assert files.values().stream().anyMatch(x->x.contains("Firing Ship ID") && x.contains("test1"));
-        for (String file:files.values()) {
-            if(file.contains("Firing Ship ID")) continue;
+        assert files.get(b.report.prefix+"Data/runs.tsv").contains("Interrupted");
+        for (var entry:files.entrySet()) {
+            if (!entry.getKey().contains("/Data/")) continue;
+            String file=entry.getValue();
             int n=file.split("\\R")[0].split("\t",-1).length;
             for(String line:file.split("\\R")) assert line.split("\t",-1).length==n:line;
         }
         String large="record\tline\r\n".repeat(185000);
-        var path=b.report.writeParts("big",large);
+        var path=ExportFiles.writeParts("parts/big",large);
         assert path.contains("part003");
         StringBuilder reconstructed=new StringBuilder();
         for(int part=1;part<=3;part++) {
-            var fragment=files.get(b.report.prefix+"big_part00"+part+".tsv");
+            var fragment=files.get("parts/big_part00"+part+".tsv");
             assert fragment.length()<=900000 && fragment.endsWith("\r\n");
             reconstructed.append(fragment);
         }
         assert reconstructed.toString().equals(large);
-        var stats=new Reports.Stats[]{new Reports.Stats(),new Reports.Stats()};
-        Reports.includeRows(stats,"a","a\tPlayer\tFleet\tAll\t\t\tDirect launchers\t7\t0\t0\t0\t12.5\t3\t\t\t0");
-        assert stats[0].micros==7 && stats[0].airtime==12.5;
-        Reports.includeRows(stats,"a","a\tOther\tFleet\tAll\t\t\tDirect launchers\t8\t0\t0\t0\t10\t3\t\t\t0");
-        String emp="a\ts\tShip\t%s\tGun\tt\tTarget\t%s\tCRUISER\tEMP_ARC\tThrough shield\t1\t42\t2\t1\t0\t0";
-        for (String from:List.of("Player","Enemy","Other")) for (String to:List.of("Player","Enemy","Other"))
-            Reports.includeRows(stats,"a",emp.formatted(from,to));
-        assert stats[0].micros==7 && stats[1].micros==0;
-        for (var side:stats) assert side.pierce==42 && side.weapons==2 && side.engines==1;
+        AggregateTests.run(summary,files.get(b.report.prefix+"Data/runs.tsv"));
+        ReportTests.run(b,dialog);
         if(args.length>0){
-            stats=new Reports.Stats[]{new Reports.Stats(),new Reports.Stats()};
+            var stats=new FleetStats[]{new FleetStats(),new FleetStats()};
             for(String kind:List.of("Micros","EMP")) Reports.includeRows(stats,"40eeeff5",Files.readString(Path.of(args[0],"DCR_"+kind+"_40eeeff5.data.data")));
             assert stats[0].micros==7058 && stats[1].micros==7394;
             assert stats[0].pierce>=1350 && stats[0].weapons>=11;

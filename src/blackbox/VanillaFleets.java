@@ -26,26 +26,34 @@ final class VanillaFleets {
                 case THREAT -> DisposableThreatFleetManager.createThreatFleet(p.budget(),0,0,p.escorts(),random);
                 case DWELLER -> DwellerCMD.createDwellerFleet(p.strength(),random);
                 case REMNANT -> remnant(p.budget(),random);
-                case DEFENSE, PATROLS -> human(p,random);
+                case VANILLA -> human(p,random);
                 default -> throw new IllegalArgumentException(p.id());
             };
             if (f==null || f.isEmpty()) throw new IllegalStateException("Could not generate "+p.label());
-            f.inflateIfNeeded();
-            f.forceSync();
-            for (var ship:f.getFleetData().getMembersListCopy())
-                ship.getRepairTracker().setCR(ship.getRepairTracker().getMaxCR());
+            ready(f);
             f.setName(p.label());
             fleets.add(f);
         }
         return fleets;
     }
 
-    private static CampaignFleetAPI remnant(int fp,Random random) {
+    static void ready(CampaignFleetAPI fleet) {
+        fleet.inflateIfNeeded();
+        fleet.forceSync();
+        for (var ship:fleet.getFleetData().getMembersListCopy())
+            ship.getRepairTracker().setCR(ship.getRepairTracker().getMaxCR());
+    }
+
+    static FleetParamsV3 remnantParams(int fp,Random random) {
         String type=fp>128?FleetTypes.PATROL_LARGE:fp>64?FleetTypes.PATROL_MEDIUM:FleetTypes.PATROL_SMALL;
         var loc=new Vector2f(Global.getSector().getPlayerFleet().getLocationInHyperspace());
         var params=new FleetParamsV3(null,loc,Factions.REMNANTS,1f,type,fp,0,0,0,0,0,0);
         params.random=random;
-        var f=FleetFactoryV3.createFleet(params);
+        return params;
+    }
+
+    private static CampaignFleetAPI remnant(int fp,Random random) {
+        var f=FleetFactoryV3.createFleet(remnantParams(fp,random));
         if (f!=null) RemnantSeededFleetManager.initRemnantFleetProperties(random,f,false);
         return f;
     }
@@ -92,7 +100,7 @@ final class VanillaFleets {
             admiral.setPostId(Ranks.POST_FLEET_COMMANDER);
             m.triggerSetFleetCommander(admiral);
             for(String skill:d.skills) m.triggerFleetAddCommanderSkill(skill,1);
-        } else if (p.category()==Opponents.Category.DEFENSE) {
+        } else if (caden || key.equals("hyder")) {
             m.triggerCreateFleet(FleetSize.HUGE,caden?FleetQuality.VERY_HIGH:FleetQuality.DEFAULT,
                     caden?Factions.LIONS_GUARD:Factions.DIKTAT,FleetTypes.PATROL_LARGE,loc);
             m.triggerSetFleetOfficers(OfficerNum.MORE,OfficerQuality.DEFAULT);

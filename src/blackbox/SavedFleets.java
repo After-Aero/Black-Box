@@ -63,13 +63,14 @@ final class SavedFleets {
         return name;
     }
 
-    static void addFile(String input) throws Exception {
+    static String addFile(String input) throws Exception {
         String name=input.strip().replaceFirst("[.]data$","");
         if (!valid(name)) throw new IOException("Enter just the filename, without the folder.");
         var entries=index();
-        var file=read(name);
+        var file=parse(contents(name));
         if (entries.has(name)) throw new IOException("Already listed. Search for "+name+" instead.");
         register(entries,name,file.getString("name"),file.getInt("ships"));
+        return name;
     }
 
     private static void register(JSONObject entries,String name,String title,int ships) throws Exception {
@@ -81,23 +82,61 @@ final class SavedFleets {
         }
     }
 
-    private static JSONObject read(String name) throws Exception {
+    private static String contents(String name) throws IOException {
         var settings=Global.getSettings();
         if (!valid(name) || !settings.fileExistsInCommon(DIRECTORY+name))
             throw new IOException("Couldn't find "+name+".data in saves/common/"+DIRECTORY);
-        var file=new JSONObject(settings.readTextFileFromCommon(DIRECTORY+name));
+        return settings.readTextFileFromCommon(DIRECTORY+name);
+    }
+
+    private static JSONObject parse(String json) throws Exception {
+        var file=new JSONObject(json);
         String format=file.optString("format");
         // Saved fleets from 0.5.0 use the same roster with a different format prefix.
         boolean legacy=format.matches("fleet-[a-z]+-save-1") && file.optString("id").startsWith("tt_");
         if ((!FORMAT.equals(format) && !legacy) || file.getString("name").isBlank()
                 || file.getString("name").length()>60 || file.getInt("ships")<1
                 || !file.getJSONObject("files").getJSONObject("Source/officers.json").has("crew"))
-            throw new IOException("Choose a file made with Save fleet.");
+            throw new IOException("Choose a fleet .data file saved by Black Box.");
         return file;
     }
 
+    static final class Deletion {
+        final String name;
+        private final String original;
+
+        Deletion(String id) throws Exception {
+            if (!id.startsWith(PREFIX)) throw new IOException("Choose a saved fleet.");
+            name=id.substring(PREFIX.length());
+            original=contents(name);
+            parse(original);
+        }
+
+        void confirm() throws Exception {
+            var entries=index();
+            if (entries.optJSONObject(name)==null || !original.equals(contents(name)))
+                throw new IOException("The saved fleet changed. Open it again before deleting it.");
+
+            var settings=Global.getSettings();
+            String previous=entries.toString(0);
+            entries.remove(name);
+            String updated=entries.toString(0);
+            settings.writeTextFileToCommon(INDEX,updated);
+            if (!updated.equals(settings.readTextFileFromCommon(INDEX).strip()))
+                throw new IOException("Couldn't update Saved fleets. The fleet file is still there.");
+            try {
+                settings.deleteTextFileFromCommon(DIRECTORY+name);
+                if (settings.fileExistsInCommon(DIRECTORY+name))
+                    throw new IOException("Couldn't delete "+name+".data.");
+            } catch (Exception e) {
+                settings.writeTextFileToCommon(INDEX,previous);
+                throw e;
+            }
+        }
+    }
+
     static CampaignFleetAPI load(String id) throws Exception {
-        var file=read(id.substring(PREFIX.length()));
+        var file=parse(contents(id.substring(PREFIX.length())));
         return new FleetReader(file.getJSONObject("files")).fleet(file.getString("name"),file.getInt("ships"));
     }
 }
