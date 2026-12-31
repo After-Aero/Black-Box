@@ -30,6 +30,11 @@ public final class BlackBox extends BaseModPlugin {
         Bounties.reset();
         BlackBoxSettings.restore();
         batch = null;
+        try {
+            ExportFiles.prepareImports();
+        } catch (java.io.IOException | RuntimeException error) {
+            Global.getLogger(BlackBox.class).warn("Could not create Imported Fleets",error);
+        }
     }
 
     @Override public void beforeGameSave() {

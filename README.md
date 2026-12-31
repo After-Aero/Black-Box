@@ -133,11 +133,10 @@ The first swap backs up your original fleet and character build. Further swaps k
 
 Black Box saves and exports your **campaign fleet** even if you've picked another for simulations. Mothballed ships and command shuttles stay behind.
 
-Choose **Ctrl + B → Save, import or export fleet**. Enter a name for your save or export.
+Choose **Ctrl + B → Save or export fleet**. Enter a name for your save or export.
 
 - **Save fleet in Black Box** adds your lineup to **Ctrl + B → Saved fleets** across campaigns.
 - **Export variants only** gives you a `.variant` file for each ship and each of its modules.
-- **Import Black Box Fleet by filename...** adds a shared fleet to **Saved fleets**.
 - **Export fleet + officers** gives you the variants and `Source/officers.json` with captain assignments, your officers' skills and your own. You're the admiral even if you're sitting in a shuttle.
 - **Diable export** (enable in **LunaLib → Black Box**) *< for the author/pencil/slave. >*
 
@@ -147,11 +146,11 @@ A player/tester/liability tells you your boss fleet is impossible to beat. Ask t
 
 **To share a fleet**, send its `.data` file from `mods/Black Box Files/Saved Fleets/`. Keep `Fleet Index.json` where it is.
 
-**To import a fleet**, choose **Save, import or export fleet → Import Black Box Fleet by filename...**. Put the file in `mods/Black Box Files/Imported Fleets/` and enter its filename. If asked, keep both files and enter the name you see in the folder.
+**To import fleets**, drop their `.data` files in `mods/Black Box Files/Imported Fleets/`. Open **Ctrl + B → Saved fleets**. They appear automatically with the **[Imported]** tag.
 
-Leave the file there. Your fleet and theirs can have the same filename. Both appear in **Saved fleets**. Theirs carries the **[Imported]** tag.
+Select the imported fleet and choose **Use as my side**. Pick your boss fleet as the opponent.
 
-Open **Ctrl + B → Saved fleets**, select the imported fleet and choose **Use as my side**. Pick your boss fleet as the opponent.
+Leave the files there. Your fleet and theirs can have the same filename. If two imports share a name, choose **Keep Both** when copying them.
 
 Save your fleet, refit it and save it again. If you reuse the name, you keep both versions. Under **Saved fleets**, pick the first version and choose **Use as my side**. Pick the second and choose **Use as opponent...**. Now you can settle the five vents argument without leaving the game.
 

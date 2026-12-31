@@ -4,8 +4,7 @@ UNRELEASED
 
 One place for your files
 * Open mods/Black Box Files/ next to the mod. Battle Reports/ holds each batch by date and fleet names. Files for Modders/ holds variants, officers and Diable exports.
-* Send a .data file from Saved Fleets/. Put fleets you receive in Imported Fleets/ and import them by filename. They appear in game with an [Imported] tag. Your copy can keep the same filename.
-* Updating? Before your first save or import, move the contents of saves/common/Black Box/Fleets/ to Saved Fleets/ and rename index.data to Fleet Index.json. Already have a new index? Keep it and import the old fleets individually.
+* Send a .data file from Saved Fleets/. Drop as many as you like in Imported Fleets/ and open Saved fleets. They appear automatically with an [Imported] tag. If asked, keep both files.
 * If Black Box can't write a report or modding export there, it uses saves/common/Black Box/ and shows you the path. Earlier exports stay put.
 * Stop during the first fight and Black Box leaves no folder behind. Stop later and you keep every completed fight.
 * Black Box automatically saves Report.html after every batch. The title names both fleets. You can read it offline or send it on its own.
@@ -47,7 +46,7 @@ Menus and fleet saves
 * The main menu highlights "Restore original fleet and skills" when available. It also warns you if campaign Admiral AI is on.
 * The command shuttle stays out of simulations and exports after you reload a save.
 * Go straight back to the main menu after a batch. Esc still takes you back to setup.
-* Saving and importing share a menu. "Save fleet in Black Box" comes first.
+* "Save fleet in Black Box" comes first under "Save or export fleet".
 * Diable export is hidden by default. Turn it on under LunaLib > Black Box.
 * "Saved fleets" numbers duplicate names and blocks deletion if the file changed since preview. Deleting a version affects every campaign.
 

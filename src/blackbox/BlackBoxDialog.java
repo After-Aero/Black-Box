@@ -23,7 +23,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
     private static final MenuGreetings GREETINGS=new MenuGreetings(new Random());
     private static final String SPECIAL_TITLE="Remnant, Threat and Dwellers";
     private static final String MODDED_TITLE="Modded encounters";
-    private static final String EXPORT_TITLE="Save, import or export fleet";
+    private static final String EXPORT_TITLE="Save or export fleet";
     private static final String SAVE_FLEET="Save fleet in Black Box";
     private static final List<Opponents.Category> SPECIAL=List.of(REMNANT,THREAT,DWELLER);
     private InteractionDialogAPI dialog;
@@ -90,10 +90,10 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         options.addOption(BOUNTIES.label,BOUNTIES);
         var extra=extraCategories();
         if (!extra.isEmpty()) options.addOption(MODDED_TITLE+"...","more",String.join(", ",extra.stream().map(c->c.label).toList()));
-        options.addOption(SAVED.label,SAVED);
+        options.addOption(SAVED.label,SAVED,"Use a saved fleet on either side. Shared fleets appear here automatically.");
         if (player!=null) options.addOption("Use my campaign fleet","fleet/clear");
         if (swapped) options.addOption("Restore original fleet and skills","fleet/restore",GOLD,null);
-        options.addOption(EXPORT_TITLE,"export/open",GOLD,"Save your campaign fleet, import a shared fleet or export files for a mod.");
+        options.addOption(EXPORT_TITLE,"export/open",GOLD,"Save your campaign fleet or export files for a mod.");
         escapeOption("Close/Contain","exit");
     }
 
@@ -150,7 +150,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         if (player!=null) text.addPara("Save and export use your campaign fleet. Your other fleet stays selected for simulations.",GOLD);
         text.addPara(units(export.ships.size(),"active ship")+"     /     "+units(export.mothballed,"mothballed ship")+" excluded");
         if (export.ships.isEmpty()) {
-            text.addPara("You need an active ship to save or export. You can still import a fleet.",GOLD);
+            text.addPara("You need an active ship to save or export. Open Saved fleets to use a shared fleet.",GOLD);
         } else {
             text.addPara("Fleet name for saves and exports (1 to 60 characters)");
             field=text.beginTooltip().addTextField(320,5);
@@ -159,9 +159,6 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             if (export.flagship!=null) detail("Flagship",export.flagship.name());
             fileOption(SAVE_FLEET,"export/save","Use this fleet on either side in any campaign. Reusing a name keeps both versions.");
             fileOption("Export variants only","export/variants","One .variant file per ship and module.");
-        }
-        fileOption("Import Black Box Fleet by filename...","import","Add a shared .data file to Saved fleets.");
-        if (!export.ships.isEmpty()) {
             fileOption("Export fleet + officers","export/crew","Variants and officers.json with captain assignments and skills for you and every officer.");
             if (BlackBox.lunaOption("bb_showDiableExport"))
                 fileOption("Diable export","export/diable","Writes a fleet definition for Diable Avionics.");
@@ -462,9 +459,14 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             escapeOption("Back to fleet list","browse");
             return;
         }
-        SavedFleets.refresh();
-        browse();
+        refreshList();
         text.addPara("Deleted "+deletion.name+".data.",GOLD);
+    }
+
+    private void refreshList() throws Exception {
+        String warning=category==SAVED?SavedFleets.refresh():null;
+        browse();
+        if (warning!=null) text.addPara(warning,GOLD);
     }
 
     private void browse() {
@@ -485,6 +487,10 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             case KOL -> "Pick a boss, an abyssal patrol or a Knights expedition. Elysian capacitors can recharge faster if your campaign fleet is near a star.";
             case IBB -> "Even bounties you've already collected are fair game. This list depends on your enabled mods.";
         });
+        if (category==SAVED) {
+            text.addPara("Leave shared .data files here and reopen Saved fleets. They'll be marked [Imported].");
+            text.addPara(ExportFiles.location(ExportFiles.IMPORTED),GOLD);
+        }
         text.addPara(switch (category) {
             case SAVED -> "Search by fleet name or filename";
             case BOUNTIES -> "Search by mod, bounty, faction or ID";
@@ -498,7 +504,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         } else if (!query.isBlank()) {
             text.addPara("No matches. Clear the field and press Search to see the whole list.",GOLD);
         } else if (category==Opponents.Category.SAVED) {
-            text.addPara("No saved fleets yet. Choose "+EXPORT_TITLE+" on the main menu to save or import one.",GOLD);
+            text.addPara("No saved fleets yet. Choose "+EXPORT_TITLE+" on the main menu to save your fleet.",GOLD);
         } else if (category==Opponents.Category.BOUNTIES) {
             text.addPara("No bounties loaded. Check that MagicBounties is enabled.",GOLD);
         } else {
@@ -706,8 +712,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                 category=c;
                 query="";
                 page=0;
-                if (category==Opponents.Category.SAVED) SavedFleets.refresh();
-                browse();
+                refreshList();
                 return;
             }
             String cmd=String.valueOf(data);
@@ -723,42 +728,10 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
                 case "special" -> group(true);
                 case "more" -> group(false);
                 case "exit" -> { BlackBoxSettings.restore(); BlackBox.batch=null; dialog.dismiss(); }
-                case "import" -> {
-                    if (field!=null) exportTitle=field.getText();
-                    screen("Import a saved fleet");
-                    try {
-                        ExportFiles.prepareImports();
-                    } catch (java.io.IOException | RuntimeException error) {
-                        Global.getLogger(BlackBox.class).warn("Could not create the import folder",error);
-                        text.addPara("Black Box couldn't create the folder. Check that you can write to it.",GOLD);
-                    }
-                    text.addPara("Put the .data file here. If asked, keep both files. Enter the filename you see in the folder.");
-                    text.addPara(ExportFiles.location(ExportFiles.IMPORTED),GOLD);
-                    text.addPara("Leave the file there. You'll find the fleet under Saved fleets, marked [Imported].");
-                    field=text.beginTooltip().addTextField(340,5);
-                    text.addTooltip();
-                    options.addOption("Add to saved fleets","import/add");
-                    escapeOption("Back","export/back");
-                }
-                case "import/add" -> {
-                    try {
-                        query=SavedFleets.addFile(field.getText());
-                        category=SAVED;
-                        SavedFleets.refresh();
-                        page=0;
-                        browse();
-                        text.addPara("Imported "+query+".data.",GOLD);
-                    } catch (Exception e) {
-                        text.addPara("Could not import that file. "+e.getMessage(),GOLD);
-                    }
-                }
                 case "search" -> { query=field.getText().strip(); page=0; browse(); }
                 case "prev" -> { page--; browse(); }
                 case "next" -> { page++; browse(); }
-                case "browse" -> {
-                    if (category==SAVED) SavedFleets.refresh();
-                    browse();
-                }
+                case "browse" -> refreshList();
                 case "back" -> configure();
                 case "speed" -> speeds(speed>10);
                 case "higher" -> speeds(true);

@@ -9,10 +9,16 @@ import patchlib.api.patch.Patch;
 import patchlib.api.patch.RedirectMethodCall;
 
 import java.io.IOException;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.spi.FileSystemProvider;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 @Patch(target=@ClassMatch(subtype=SettingsAPI.class))
 public final class ExportFiles {
@@ -133,6 +139,29 @@ public final class ExportFiles {
         deleteFile(temp);
     }
 
+    // SettingsAPI reads a named file but can't tell us which ones the player dropped here.
+    static Map<String,String> incoming() throws IOException {
+        prepareImports();
+        var folder=Path.of(modsDirectory(),IMPORTED);
+        var disk=FileSystemProvider.installedProviders().get(0);
+        var files=new TreeMap<String,String>();
+        try (var contents=disk.newDirectoryStream(folder,p->true)) {
+            for (var entry:contents) {
+                String name=entry.getFileName().toString();
+                if (name.startsWith(".") || !name.endsWith(".data")) continue;
+                String stem=name.substring(0,name.length()-5);
+                try {
+                    var info=disk.readAttributes(entry,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+                    if (!info.isRegularFile()) continue;
+                    files.put(stem,info.size()>1_048_576?null:info.size()+"@"+info.lastModifiedTime());
+                } catch (IOException error) {
+                    files.put(stem,null);
+                }
+            }
+        }
+        return files;
+    }
+
     static String label(String name,int max) {
         String s=name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+"," ").replaceAll("\\.{2,}"," ").replaceAll("\\s+"," ").strip();
         // Leave room for both names, the date and a part number on Windows and UTF-8 filesystems.
@@ -152,6 +181,12 @@ public final class ExportFiles {
     }
 
     // The launcher gives us the installed folder, which can include a version number.
+    private static String modsDirectory() {
+        var mod=Global.getSettings().getModManager().getModSpec("aero_black_box");
+        if (mod==null) throw new IllegalStateException("Could not locate the mods folder.");
+        return modsDirectory(mod.getPath());
+    }
+
     static String modsDirectory(String install) {
         int separator=Math.max(install.lastIndexOf('/'),install.lastIndexOf('\\'));
         if (separator<0 || separator==install.length()-1)
@@ -171,11 +206,10 @@ public final class ExportFiles {
             if (".data".equals(part)) context.setCallArg(0,"");
             else if (".data.inprogress".equals(part)) context.setCallArg(0,".inprogress");
             else if (part==file && file.startsWith(ROOT)) {
-                var mod=Global.getSettings().getModManager().getModSpec("aero_black_box");
                 StringBuilder path=context.getInferredCallReceiver();
-                if (mod==null || !path.toString().endsWith("/common/"))
+                if (!path.toString().endsWith("/common/"))
                     throw new IllegalStateException("Could not locate the mods folder.");
-                path.replace(0,path.length(),modsDirectory(mod.getPath()));
+                path.replace(0,path.length(),modsDirectory());
             }
         }
         context.setResult(context.call());

@@ -1,5 +1,6 @@
 package blackbox;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import org.json.JSONObject;
 
@@ -13,7 +14,7 @@ final class SavedFleets {
     private static final String INDEX=ExportFiles.SAVED+"Fleet Index.json";
     private static final String PREFIX="saved/";
     private static final String IMPORT="imported/";
-    private static final Pattern NAME=Pattern.compile("[a-zA-Z0-9_() -]{1,100}");
+    private static final Pattern NAME=Pattern.compile("[\\p{L}\\p{M}\\p{N}_() .'-]{1,150}");
 
     private static JSONObject index() throws Exception {
         String text=ExportFiles.readFile(INDEX);
@@ -23,7 +24,8 @@ final class SavedFleets {
     }
 
     private static boolean valid(String name) {
-        return NAME.matcher(name).matches() && !name.isBlank() && !name.equalsIgnoreCase("index");
+        return NAME.matcher(name).matches() && !name.isBlank() && !name.equalsIgnoreCase("index")
+                && !name.startsWith(".") && !name.endsWith(".") && !name.contains("..");
     }
 
     static boolean imported(String id) {
@@ -39,8 +41,16 @@ final class SavedFleets {
         return (key.startsWith(IMPORT)?ExportFiles.IMPORTED:ExportFiles.SAVED)+nameOf(key)+".data";
     }
 
-    static void refresh() throws Exception {
+    static String refresh() throws Exception {
         var entries=index();
+        String warning=null;
+        try {
+            warning=syncImports(entries);
+        } catch (Exception error) {
+            Global.getLogger(BlackBox.class).warn("Could not refresh Imported Fleets",error);
+            entries=index();
+            warning="Couldn't update imported fleets. Check folder permissions and try again.";
+        }
         var list=new ArrayList<Opponents.Preset>();
         for (var it=entries.keys();it.hasNext();) {
             String key=(String)it.next();
@@ -54,6 +64,7 @@ final class SavedFleets {
         list.sort(Comparator.comparing(Opponents.Preset::label,String.CASE_INSENSITIVE_ORDER));
         Opponents.presets.values().removeIf(p->p.category()==Opponents.Category.SAVED);
         list.forEach(Opponents::add);
+        return warning;
     }
 
     record Saved(String name,String title) {}
@@ -106,18 +117,50 @@ final class SavedFleets {
         return new Saved(name,label);
     }
 
-    static String addFile(String input) throws Exception {
-        String name=input.strip().replaceFirst("(?i)[.]data$","");
-        if (!valid(name)) throw new IOException("Enter just the filename, without the folder.");
-        String key=IMPORT+name;
-        var entries=index();
-        if (filenames(entries).contains(key)) throw new IOException("Already listed. Search for "+name+" instead.");
-        var file=parse(contents(key));
+    private static String syncImports(JSONObject entries) throws Exception {
+        var incoming=ExportFiles.incoming();
+        boolean changed=false;
+        // Deleting Echo (2) shouldn't renumber Echo (3).
+        for (var it=entries.keys();it.hasNext();) {
+            String key=(String)it.next();
+            if (!key.startsWith(IMPORT)) continue;
+            String name=nameOf(key);
+            String stamp=incoming.get(name);
+            var row=entries.optJSONObject(key);
+            if (stamp!=null && row!=null && stamp.equals(row.optString("stamp"))) {
+                incoming.remove(name);
+            } else {
+                it.remove();
+                changed=true;
+            }
+        }
+        if (!changed && incoming.isEmpty()) return null;
+        var names=filenames(entries);
         var titles=titles(entries);
-        String title=file.getString("name"),label=title;
-        for (int n=2;titles.contains(label);n++) label=version(title,n);
-        register(entries,key,label,file.getInt("ships"));
-        return name;
+        var skipped=new ArrayList<String>();
+        for (var item:incoming.entrySet()) {
+            String name=item.getKey(),key=IMPORT+name;
+            String stamp=item.getValue();
+            JSONObject file;
+            try {
+                file=stamp==null || names.contains(key)?null:parse(contents(key));
+            } catch (Exception error) {
+                file=null;
+            }
+            if (file==null) {
+                skipped.add(name+".data");
+                continue;
+            }
+            String title=file.getString("name"),label=title;
+            for (int n=2;!titles.add(label);n++) label=version(title,n);
+            entries.put(key,new JSONObject().put("name",label).put("ships",file.getInt("ships")).put("stamp",stamp));
+            names.add(key);
+            changed=true;
+        }
+        if (changed) write(INDEX,entries.toString(0));
+        if (skipped.isEmpty()) return null;
+        if (skipped.size()==1) return "Couldn't import "+skipped.get(0)+".";
+        return "Couldn't import "+skipped.size()+" files, including "+skipped.get(0)+".";
     }
 
     private static void write(String file,String text) throws IOException {
