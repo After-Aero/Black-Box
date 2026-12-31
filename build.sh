@@ -8,18 +8,36 @@ patch="$mods/! PatchLib ! -1.1.2/jars"
 dcr="$mods/Detailed Combat Results-6.0.2/jars/StarSectorDetailedCombatResults.jar"
 cp="$mods/../Contents/Resources/Java/*:$mods/MagicLib-1.6.4/jars/*:$dcr:$mods/Diable Avionics Original Flavor/jars/*:$mods/LazyLib-3.0.0/jars/*:$patch/PatchLibAPI.jar:$mods/LunaLib-2.1.0/jars/*"
 compile=(javac --release 17 -proc:none -implicit:none -sourcepath '' -encoding UTF-8)
-# Only the tests run with these optional mod stand-ins. Never ship them in the jar.
-"${compile[@]}" -cp "$cp" -d "$work/tania" tests/tania/*.java
-"${compile[@]}" -cp "$cp" -d "$work/swp" tests/swp/*.java
-kolcp="$work/kol"
-for jar in "$mods"/*/jars/KnightsOfSelkie.jar; do
-  if [[ -f "$jar" ]]; then kolcp="$jar"; break; fi
-done
-if [[ -d tests/kol && ! -f "$kolcp" ]]; then
-  "${compile[@]}" -cp "$cp" -d "$kolcp" tests/kol/*.java
+mod_jar() {
+  local jar
+  for jar in "$mods"/*/jars/"$1"; do
+    if [[ -f "$jar" && -f "${jar%/jars/*}/mod_info.json" ]]; then
+      echo "$jar"
+      return
+    fi
+  done
+  return 1
+}
+
+# These mods are optional in game. The compiler needs their classes or the local test stand-ins.
+if [[ -d tests ]]; then
+  "${compile[@]}" -cp "$cp" -d "$work/tania" tests/tania/*.java
+  "${compile[@]}" -cp "$cp" -d "$work/swp" tests/swp/*.java
+  if ! kolcp=$(mod_jar KnightsOfSelkie.jar); then
+    kolcp="$work/kol"
+    "${compile[@]}" -cp "$cp" -d "$kolcp" tests/kol/*.java
+  fi
+  compilecp="$cp:$work/tania:$work/swp:$kolcp"
+else
+  echo "Building without local tests."
+  compilecp="$cp"
+  for name in tania.jar SWP.jar KnightsOfSelkie.jar; do
+    jar=$(mod_jar "$name") || { echo "Missing $name in $mods. Required to compile from source." >&2; exit 1; }
+    compilecp="$compilecp:$jar"
+  done
 fi
 find src -name '*.java' > "$work/sources"
-"${compile[@]}" -cp "$cp:$work/tania:$work/swp:$kolcp" -d "$work/classes" @"$work/sources"
+"${compile[@]}" -cp "$compilecp" -d "$work/classes" @"$work/sources"
 jar cf "$work/black-box.jar" -C "$work/classes" .
 if [ -d tests ]; then
   if [[ -z "${TEST_JAVA:-}" && -x /usr/libexec/java_home ]]; then
