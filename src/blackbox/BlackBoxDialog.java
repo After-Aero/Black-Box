@@ -102,6 +102,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         if (Ibb.load()) extra.add(IBB);
         if (Tania.enabled()) extra.add(TANIA);
         if (Kol.enabled()) extra.add(KOL);
+        if (Hmi.enabled()) extra.add(HMI);
         return extra;
     }
 
@@ -485,6 +486,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             case VANILLA -> "Search for Askonia to find Hyder's defense fleet and three quest fleets with level 15 commanders. No quest progress needed.";
             case TANIA -> "Tania supplies the ships and officers. You can use them on either side without starting the quests.";
             case KOL -> "Pick a boss, an abyssal patrol or a Knights expedition. Elysian capacitors can recharge faster if your campaign fleet is near a star.";
+            case HMI -> "Pick a boss, patrol or station defense. Search for HMI under MagicBounties to find its bounties.";
             case IBB -> "Even bounties you've already collected are fair game. This list depends on your enabled mods.";
         });
         if (category==SAVED) {
@@ -521,7 +523,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         if ((page+1)*PAGE<ids.size()) options.addOption("Next page","next");
         switch (category) {
             case THREAT, REMNANT, DWELLER -> escapeOption("Back to "+SPECIAL_TITLE,"special");
-            case IBB, TANIA, KOL -> escapeOption("Back to "+MODDED_TITLE,"more");
+            case IBB, TANIA, KOL, HMI -> escapeOption("Back to "+MODDED_TITLE,"more");
             default -> escapeOption("Back to categories","categories");
         }
     }

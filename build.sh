@@ -27,11 +27,15 @@ if [[ -d tests ]]; then
     kolcp="$work/kol"
     "${compile[@]}" -cp "$cp" -d "$kolcp" tests/kol/*.java
   fi
-  compilecp="$cp:$work/tania:$work/swp:$kolcp"
+  if ! hmicp=$(mod_jar HMI.jar); then
+    hmicp="$work/hmi"
+    "${compile[@]}" -cp "$cp" -d "$hmicp" tests/hmi/*.java
+  fi
+  compilecp="$cp:$work/tania:$work/swp:$kolcp:$hmicp"
 else
   echo "Building without local tests."
   compilecp="$cp"
-  for name in tania.jar SWP.jar KnightsOfSelkie.jar; do
+  for name in tania.jar SWP.jar KnightsOfSelkie.jar HMI.jar; do
     jar=$(mod_jar "$name") || { echo "Missing $name in $mods. Required to compile from source." >&2; exit 1; }
     compilecp="$compilecp:$jar"
   done
@@ -62,6 +66,18 @@ if [ -d tests ]; then
     exit 1
   }
   tail -1 "$work/ibb.log"
+  "${run[@]}" -cp "$work/ibb:$cp" blackbox.HmiTests >"$work/hmi.log" 2>&1 || {
+    cat "$work/hmi.log"
+    exit 1
+  }
+  tail -1 "$work/hmi.log"
+  if [[ -f "$hmicp" ]]; then
+    "${run[@]}" -cp "$work/ibb:$cp:$hmicp" blackbox.HmiTests "${hmicp%/jars/*}" >"$work/hmi.log" 2>&1 || {
+      cat "$work/hmi.log"
+      exit 1
+    }
+    tail -1 "$work/hmi.log"
+  fi
   # Missing optional classes and a changed boss are expected in these tests.
   for kept in 7 6 0; do
     if [[ "$kept" == 6 ]]; then
