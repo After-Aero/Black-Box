@@ -11,7 +11,7 @@ final class Opponents {
         BOUNTIES("MagicBounties"), THREAT("Threat"), DWELLER("Shrouded Dwellers"),
         REMNANT("Remnant"), VANILLA("Vanilla faction presets"),
         TANIA("Navarchy of Tania"), KOL("Knights of Ludd"), HMI("Hazard Mining Incorporated"),
-        IBB("IBB"), SAVED("Saved fleets");
+        BULTACH("Bultach Coalition"), IBB("IBB"), SAVED("Saved fleets");
         final String label;
         Category(String label) { this.label=label; }
     }
@@ -59,6 +59,7 @@ final class Opponents {
         for (var entry:Tania.values()) add(entry.preset);
         for (var entry:Kol.values()) add(entry.preset);
         for (var entry:Hmi.values()) add(entry.preset);
+        for (var entry:Bultach.values()) add(entry.preset);
     }
     static void add(Preset p) {
         if (presets.putIfAbsent(p.id,p)!=null) throw new IllegalArgumentException(p.id);
@@ -100,6 +101,7 @@ final class Opponents {
             case TANIA -> Tania.encounter(id).available();
             case KOL -> Kol.encounter(id).available();
             case HMI -> Hmi.encounter(id).available();
+            case BULTACH -> Bultach.encounter(id).available();
             case IBB -> Ibb.available(id);
             default -> true;
         };
@@ -111,6 +113,7 @@ final class Opponents {
         if (p.category==Category.TANIA) return List.of(Tania.encounter(key).snapshot());
         if (p.category==Category.KOL) return List.of(Kol.encounter(key).snapshot());
         if (p.category==Category.HMI) return List.of(Hmi.encounter(key).snapshot());
+        if (p.category==Category.BULTACH) return List.of(Bultach.encounter(key).snapshot());
         if (p.category==Category.IBB) return List.of(Ibb.snapshot(key));
         return VanillaFleets.generate(p,new Random());
     }
@@ -153,6 +156,7 @@ final class Opponents {
             case TANIA -> Tania.encounter(id).configure(c);
             case KOL -> Kol.encounter(id).configure(c);
             case HMI -> Hmi.encounter(id).configure(c);
+            case BULTACH -> Bultach.encounter(id).configure(c);
             default -> {}
         }
     }

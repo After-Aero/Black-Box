@@ -103,6 +103,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         if (Tania.enabled()) extra.add(TANIA);
         if (Kol.enabled()) extra.add(KOL);
         if (Hmi.enabled()) extra.add(HMI);
+        if (Bultach.enabled()) extra.add(BULTACH);
         return extra;
     }
 
@@ -474,7 +475,10 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         preview=null;
         selection=null;
         var ids=Opponents.find(category,query);
-        page=Math.min(page,Math.max(0,(ids.size()-1)/PAGE));
+        // A single page can use the two slots normally reserved for Previous and Next.
+        int pageSize=ids.size()<=7?7:PAGE;
+        int pages=(ids.size()+pageSize-1)/pageSize;
+        page=Math.min(page,Math.max(0,pages-1));
         screen(category.label);
         detail("Your side",playerLabel());
         text.addPara(switch (category) {
@@ -487,6 +491,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
             case TANIA -> "Tania supplies the ships and officers. You can use them on either side without starting the quests.";
             case KOL -> "Pick a boss, an abyssal patrol or a Knights expedition. Elysian capacitors can recharge faster if your campaign fleet is near a star.";
             case HMI -> "Pick a boss, patrol or station defense. Search for HMI under MagicBounties to find its bounties.";
+            case BULTACH -> "For every Gestalt patrol destroyed in Hubris, new patrols get 12 extra fleet points (FP). The bonus caps at 240 FP. The ranges show the budget before Bultach trims escorts from fleets with capitals.";
             case IBB -> "Even bounties you've already collected are fair game. This list depends on your enabled mods.";
         });
         if (category==SAVED) {
@@ -502,7 +507,7 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         });
         searchField();
         if (!ids.isEmpty()) {
-            text.addPara(units(ids.size(),"fleet")+(ids.size()>PAGE?"     /     Page "+(page+1)+" of "+((ids.size()+PAGE-1)/PAGE):""));
+            text.addPara(units(ids.size(),"fleet")+(pages>1?"     /     Page "+(page+1)+" of "+pages:""));
         } else if (!query.isBlank()) {
             text.addPara("No matches. Clear the field and press Search to see the whole list.",GOLD);
         } else if (category==Opponents.Category.SAVED) {
@@ -512,18 +517,20 @@ final class BlackBoxDialog implements InteractionDialogPlugin {
         } else {
             text.addPara("No compatible fleets found. Check starsector.log for details.",GOLD);
         }
-        options.addOption("Search","search");
-        for (int i=page*PAGE;i<Math.min(ids.size(),(page+1)*PAGE);i++) {
+        if (category!=BULTACH) options.addOption("Search","search");
+        for (int i=page*pageSize;i<Math.min(ids.size(),(page+1)*pageSize);i++) {
             var key=ids.get(i);
             String label=fleetLabel(key,Opponents.label(key));
             if (key.startsWith("diable_damned_")) label+=" ("+key.substring(key.lastIndexOf('_')+1)+")";
-            options.addOption(label,"job/"+key,key);
+            String tooltip=category==BULTACH?Opponents.presets.get(key).description():key;
+            options.addOption(label,"job/"+key,tooltip);
         }
+        if (category==BULTACH) options.addOption("Search","search");
         if (page>0) options.addOption("Previous page","prev");
-        if ((page+1)*PAGE<ids.size()) options.addOption("Next page","next");
+        if (page+1<pages) options.addOption("Next page","next");
         switch (category) {
             case THREAT, REMNANT, DWELLER -> escapeOption("Back to "+SPECIAL_TITLE,"special");
-            case IBB, TANIA, KOL, HMI -> escapeOption("Back to "+MODDED_TITLE,"more");
+            case IBB, TANIA, KOL, HMI, BULTACH -> escapeOption("Back to "+MODDED_TITLE,"more");
             default -> escapeOption("Back to categories","categories");
         }
     }

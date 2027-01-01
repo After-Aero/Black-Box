@@ -19,23 +19,24 @@ mod_jar() {
   return 1
 }
 
+test_dependency() {
+  if mod_jar "$1"; then return; fi
+  "${compile[@]}" -cp "$cp" -d "$work/$2" "tests/$2/"*.java >&2 || return 1
+  echo "$work/$2"
+}
+
 # These mods are optional in game. The compiler needs their classes or the local test stand-ins.
 if [[ -d tests ]]; then
   "${compile[@]}" -cp "$cp" -d "$work/tania" tests/tania/*.java
   "${compile[@]}" -cp "$cp" -d "$work/swp" tests/swp/*.java
-  if ! kolcp=$(mod_jar KnightsOfSelkie.jar); then
-    kolcp="$work/kol"
-    "${compile[@]}" -cp "$cp" -d "$kolcp" tests/kol/*.java
-  fi
-  if ! hmicp=$(mod_jar HMI.jar); then
-    hmicp="$work/hmi"
-    "${compile[@]}" -cp "$cp" -d "$hmicp" tests/hmi/*.java
-  fi
-  compilecp="$cp:$work/tania:$work/swp:$kolcp:$hmicp"
+  kolcp=$(test_dependency KnightsOfSelkie.jar kol)
+  hmicp=$(test_dependency HMI.jar hmi)
+  bultachcp=$(test_dependency ORKS.jar bultach)
+  compilecp="$cp:$work/tania:$work/swp:$kolcp:$hmicp:$bultachcp"
 else
   echo "Building without local tests."
   compilecp="$cp"
-  for name in tania.jar SWP.jar KnightsOfSelkie.jar HMI.jar; do
+  for name in tania.jar SWP.jar KnightsOfSelkie.jar HMI.jar ORKS.jar; do
     jar=$(mod_jar "$name") || { echo "Missing $name in $mods. Required to compile from source." >&2; exit 1; }
     compilecp="$compilecp:$jar"
   done
@@ -66,18 +67,24 @@ if [ -d tests ]; then
     exit 1
   }
   tail -1 "$work/ibb.log"
-  "${run[@]}" -cp "$work/ibb:$cp" blackbox.HmiTests >"$work/hmi.log" 2>&1 || {
-    cat "$work/hmi.log"
-    exit 1
-  }
-  tail -1 "$work/hmi.log"
-  if [[ -f "$hmicp" ]]; then
-    "${run[@]}" -cp "$work/ibb:$cp:$hmicp" blackbox.HmiTests "${hmicp%/jars/*}" >"$work/hmi.log" 2>&1 || {
-      cat "$work/hmi.log"
+  # Check the picker without the mod, then exercise its installed fleet builders.
+  test_encounters() {
+    local suite=$1 dependency=$2
+    "${run[@]}" -cp "$work/ibb:$cp" "blackbox.$suite" >"$work/$suite.log" 2>&1 || {
+      cat "$work/$suite.log"
       exit 1
     }
-    tail -1 "$work/hmi.log"
-  fi
+    tail -1 "$work/$suite.log"
+    if [[ -f "$dependency" ]]; then
+      "${run[@]}" -cp "$work/ibb:$cp:$dependency" "blackbox.$suite" "${dependency%/jars/*}" >"$work/$suite.log" 2>&1 || {
+        cat "$work/$suite.log"
+        exit 1
+      }
+      tail -1 "$work/$suite.log"
+    fi
+  }
+  test_encounters HmiTests "$hmicp"
+  test_encounters BultachTests "$bultachcp"
   # Missing optional classes and a changed boss are expected in these tests.
   for kept in 7 6 0; do
     if [[ "$kept" == 6 ]]; then

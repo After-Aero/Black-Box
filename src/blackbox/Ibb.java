@@ -81,11 +81,7 @@ final class Ibb {
             if (source.getFlagship()==null || source.getFlagship().getCaptain()!=captain)
                 throw new IllegalStateException("Missing IBB flagship or captain");
             source.removeEventListener(intel);
-            // Let SWP finish the refits without notifying campaign listeners.
-            if (!source.isInflated() && source.getInflater()!=null) {
-                source.getInflater().inflate(source);
-                source.setInflated(true);
-            }
+            Fleets.inflatePreview(source);
             return Fleets.copy(source,1);
         }
     }

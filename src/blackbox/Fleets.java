@@ -11,6 +11,13 @@ import java.util.*;
 final class Fleets {
     private Fleets() {}
 
+    // Finish the refits without notifying campaign listeners about a fleet that only exists here.
+    static void inflatePreview(CampaignFleetAPI fleet) {
+        if (fleet.isInflated() || fleet.getInflater()==null) return;
+        fleet.getInflater().inflate(fleet);
+        fleet.setInflated(true);
+    }
+
     static PersonAPI person(PersonAPI from) {
         if (from==null) throw new IllegalArgumentException("Required character is unavailable in this save");
         var p = Global.getFactory().createPerson();
@@ -22,6 +29,9 @@ final class Fleets {
         p.setPortraitSprite(from.getPortraitSprite());
         p.setVoice(from.getVoice());
         p.setAICoreId(from.getAICoreId());
+        String mult=AICoreOfficerPlugin.AUTOMATED_POINTS_MULT;
+        if (from.getAICoreId()!=null && from.getMemoryWithoutUpdate().get(mult) instanceof Number value)
+            p.getMemoryWithoutUpdate().set(mult,value);
         p.setPersonality(from.getPersonalityAPI().getId());
         from.getTags().forEach(p::addTag);
         if (from.getMemoryWithoutUpdate().getBoolean("$virtuous")) p.getMemoryWithoutUpdate().set("$virtuous",true);

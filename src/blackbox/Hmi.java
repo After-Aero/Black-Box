@@ -67,10 +67,7 @@ enum Hmi {
         try {
             var fleet=Builders.build(this);
             if (fleet==null || fleet.isEmpty()) throw new IllegalStateException("No ships generated for "+preset.label());
-            if (!fleet.isInflated() && fleet.getInflater()!=null) {
-                fleet.getInflater().inflate(fleet);
-                fleet.setInflated(true);
-            }
+            Fleets.inflatePreview(fleet);
             fleet.forceSync();
             return Fleets.copy(fleet,1);
         } catch (ReflectiveOperationException | LinkageError | AssertionError error) {

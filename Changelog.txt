@@ -1,4 +1,12 @@
 ===============================================================================
+DATE: 02/01/2027
+VERSION: Version 0.8.3 - Bultach Coalition
+===============================================================================
+
+* Open Modded encounters > Bultach Coalition to fight the DòrnDhè and its escorts or one of five Gestalt patrols. Each patrol shows its FP range.
+* Up to seven fleets now fit on one page with Search and Back.
+
+===============================================================================
 DATE: 01/01/2027
 VERSION: Version 0.8.1 - HMI
 ===============================================================================
