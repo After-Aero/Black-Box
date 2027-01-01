@@ -2,7 +2,7 @@
   "id":"aero_black_box",
   "name":"Black Box",
   "author":"After/Aero",
-  "version":"0.8.0",
+  "version":"0.8.1",
   "gameVersion":"0.98.5a-RC10",
   "utility":true,
   "description":"THE MOTHER OF ALL BALANCE TESTING AND FLEET DESIGN TOOLS. Save, share and pit fleets against each other in up to 500 AI battles. Export ships and officers. Get an expanded and enhanced DCR report after every fight and an HTML summary after every batch. Ctrl + B opens Black Box. Ctrl + A toggles Admiral AI for campaign battles. Requires MagicLib, Detailed Combat Results, PatchLib and LazyLib.",

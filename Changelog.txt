@@ -1,4 +1,8 @@
-Unreleased
+===============================================================================
+DATE: 01/01/2027
+VERSION: Version 0.8.1 - HMI
+===============================================================================
+
 * Black Box now recognizes HMI's fleet generation code. You can test your fleets against 18 HMI encounters under Modded encounters.
 
 ===============================================================================
